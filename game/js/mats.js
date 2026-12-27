@@ -1,11 +1,18 @@
 import { THREE } from './util.js';
 
-export const U = { night: { value: 0 }, time: { value: 0 }, pedra: { value: null } };
+export const U = { night: { value: 0 }, time: { value: 0 }, pedra: { value: null }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() } };
 const NOISE = `
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 `;
 const swap = (s, a, b) => s.replace(`#include <${a}>`, b);
+
+// Tratamento de cor do jogo, feito no mesmo passo do desenho (não custa nada a mais): tons de verão seco,
+// verdes puxados para azeitona, luzes quentes e sombras frias. Para afinar o ambiente do jogo, é aqui.
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+  float verde=clamp((color.g-max(color.r,color.b))/max(color.g,.001)*2.2,0.,1.); color=mix(color,color*vec3(1.22,.90,.95),verde);
+  color=ACESFilmicToneMapping(color); float l=dot(color,vec3(.2126,.7152,.0722)); color=mix(vec3(l),color,.80);
+  color*=mix(vec3(.92,.99,1.10),vec3(1.045,1.0,.925),smoothstep(.02,.62,l)); return clamp(color+vec3(.0025,.003,.0045),0.,1.); }`);
 
 // Sombras com a mesma suavidade e menos leituras: cinco pontos primeiro, e só nas orlas os dezassete do costume.
 { const C = THREE.ShaderChunk, k = 'shadowmap_pars_fragment', i = C[k].indexOf('shadow = (', C[k].indexOf('defined( SHADOWMAP_TYPE_PCF )')), j = C[k].indexOf('#elif', i), t = (x, y) => `texture2DCompare( shadowMap, shadowCoord.xy + vec2( ${x}, ${y} ), shadowCoord.z )`;

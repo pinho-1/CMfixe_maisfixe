@@ -2,10 +2,10 @@ import { pick, dist, clamp } from './util.js';
 import { LOOK, Person } from './actors.js';
 
 export const CAST = {
-  bia: { name: 'Dona Bia', look: LOOK({ skin: 0xe2b592, hair: 0xc9c5bd, long: true, top: 0x3a2f4a, leg: 0x22222a, skirt: true, fat: 1.2 }) },
-  quim: { name: 'Quim da carrinha', look: LOOK({ skin: 0xc78c64, hair: 0x2a1d16, top: 0x4a5a3c, leg: 0x3a3a3e, hat: 0x5a4a38, vest: 0x2a2a22, fat: 1.05 }) },
-  toino: { name: 'Mister Toino', look: LOOK({ skin: 0xc78c64, hair: 0x8c8a86, top: 0x8e1f22, leg: 0x1b1c20, shoe: 0xe8e6e2, hat: 0x8e1f22, fat: 1.14 }) },
-  ze: { name: 'Zé Biela', look: LOOK({ skin: 0xd9a27c, hair: null, top: 0x2f4f7a, leg: 0x2f4f7a, hat: 0xa03030, fat: 1.18 }) },
+  bia: { name: 'Dona Bia', look: LOOK({ tipo: 'vizinha', skin: 0xe2b592, hair: 0xc9c5bd, long: true, top: 0x3a2f4a, leg: 0x22222a, skirt: true, fat: 1.2 }) },
+  quim: { name: 'Quim da carrinha', look: LOOK({ tipo: 'velhote', skin: 0xc78c64, hair: 0x2a1d16, top: 0x4a5a3c, leg: 0x3a3a3e, hat: 0x5a4a38, boina: true, vest: 0x2a2a22, fat: 1.05 }) },
+  toino: { name: 'Mister Toino', look: LOOK({ tipo: 'homem', skin: 0xc78c64, hair: 0x8c8a86, top: 0x6e2f2c, leg: 0x1b1c20, shoe: 0xe8e6e2, hat: 0x6e2f2c, fat: 1.14 }) },
+  ze: { name: 'Zé Biela', look: LOOK({ tipo: 'mecanico', skin: 0xd9a27c, hair: null, top: 0x2f4f7a, leg: 0x2f4f7a, hat: 0x7a3430, barba: 0x2a1d16, fat: 1.18 }) },
 };
 // Poucas missões e curtas: a vizinha, o café, a bola e o carro. at(w) diz onde está a pessoa.
 export const START = [

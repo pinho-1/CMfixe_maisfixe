@@ -13,7 +13,7 @@ const abre = (v, s) => { if (!v.t.porta) return; if (v.porta) { v.porta.to = 1; 
 const fecha = v => { if (v.porta) v.porta.to = 0; };
 
 export function comeca(G, v) {
-  const P = G.P, k = -Math.cos(v.h) * (P.x - v.x) + Math.sin(v.h) * (P.z - v.z) < 0 ? 1 : -1, s = [k, -k].find(s => livre(G, v, s)); if (P.pose) P.setPose(null); P.air = 0;
+  const P = G.P, k = -Math.cos(v.h) * (P.x - v.x) + Math.sin(v.h) * (P.z - v.z) < 0 ? 1 : -1, s = [k, -k].find(s => livre(G, v, s)); if (P.pose) P.setPose(null); P.air = P.prep = P.cai = P.agacha = 0;
   if (s === undefined) { G.senta(v); return; } // encostado dos dois lados: entra como dantes
   G.mont = { v, s, fase: 'ir', t: 0, ai: v.ai }; if (v.ai) { v.ai = null; v.thr = v.steer = 0; v.hand = 1; }
 }

@@ -65,14 +65,14 @@ export async function loadWorld(scene, onp, small = false) {
     const L = Math.hypot(bx - ax, bz - az); if (L < .05) return;
     const e = { ax, az, bx, bz, L, dx: (bx - ax) / L, dz: (bz - az) / L, top, th, q: 0 };
     const i0 = ids(Math.min(ax, bx) - 2), i1 = ids(Math.max(ax, bx) + 2), j0 = ids(Math.min(az, bz) - 2), j1 = ids(Math.max(az, bz) + 2);
-    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = key(i, j); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(e); }
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = key(i, j); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(e); } return e;
   };
   // Empurra um círculo para fora das paredes. Devolve a normal do último contacto.
   const hit = { n: 0, x: 0, z: 0, px: 0, pz: 0 };
   w.push = (x, z, r, y = -1e9) => {
     hit.n = 0; hit.px = x; hit.pz = z; const a = grid.get(key(ids(x), ids(z))); if (!a) return hit;
     for (const e of a) {
-      if (y > e.top) continue;
+      if (y > e.top || y < e.bot || r < e.largo) continue;   // bot: paredes que só existem num andar de cima; largo: portas por onde passa gente mas não carros
       const rx = hit.px - e.ax, rz = hit.pz - e.az, t = clamp(rx * e.dx + rz * e.dz, 0, e.L), qx = rx - e.dx * t, qz = rz - e.dz * t, d2 = qx * qx + qz * qz, R = r + e.th;
       const side = rx * -e.dz + rz * e.dx;
       if (!e.th && side < 0) { // por dentro de um edifício: só corrige se acabou de atravessar
@@ -89,10 +89,10 @@ export async function loadWorld(scene, onp, small = false) {
     for (let s = 0; s <= st; s++) {
       const a = grid.get(key(ids(x + dx * s / st), ids(z + dz * s / st))); if (!a) continue;
       for (const e of a) {
-        if (e.q === stamp) continue; e.q = stamp;
+        if (e.q === stamp || e.largo) continue; e.q = stamp;
         const ex = e.bx - e.ax, ez = e.bz - e.az, den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue;
         const t = ((e.ax - x) * ez - (e.az - z) * ex) / den, u = ((e.ax - x) * dz - (e.az - z) * dx) / den;
-        if (t > 0 && t < best && u > -.02 && u < 1.02 && lerp(y0, y1, t) < e.top) best = t;
+        if (t > 0 && t < best && u > -.02 && u < 1.02 && lerp(y0, y1, t) < e.top && !(lerp(y0, y1, t) < e.bot)) best = t;
       }
     }
     return best;

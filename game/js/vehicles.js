@@ -96,6 +96,9 @@ float parte(vec2 p, vec2 c, float px, out float furo){
 
 
 
+// Lugares: 0 volante, 1 ao lado, 2 atrás do volante, 3 atrás do outro. Só há banco de trás onde ele cabe (ver interior); na mota vai-se à pendura
+export const lugares = t => t.bike ? 2 : t.open ? 1 : !t.van && t.seat[2] - 1.12 > t.cab[0][0] + .1 ? 4 : 2;
+export const banco = (t, n) => { const [x, y, z] = t.seat; return !n ? [x, y, z] : t.bike ? [0, y + .03, z - .37] : n === 1 ? [-x, y, z] : [n === 2 ? x : -x, y - .03, z - .74]; };
 const m4 = () => new THREE.Matrix4(), MV = m4(), MW = m4(), T = m4(), R = m4(), Sc = m4(), cc = new THREE.Color(), MAX = 46;
 export class Garage {
   constructor(scene) {

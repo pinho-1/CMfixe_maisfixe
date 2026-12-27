@@ -51,7 +51,7 @@ export function raio(G, o, d, max) {
 const mais = (o, d, t) => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t }), rumo = (a, b) => { const l = dist3(a, b) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l, z: (b.z - a.z) / l }; }, dist3 = (a, b) => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
 
 // ---------- disparar
-export const pode = G => G.weapon === 1 && G.state === 'play' && !G.veh && !G.mont && !G.busy && !G.P.nada && G.P.pose !== 'down' && !(G.P.comeT > 0);
+export const pode = G => G.weapon === 1 && G.state === 'play' && !G.dentro && !G.mont && !G.busy && !G.P.nada && G.P.pose !== 'down' && !(G.P.comeT > 0);
 export const mira = G => pode(G) && (G.keys.has('Aim') || G.time < (G.aimU || 0));
 export function gatilho(G, dt) {
   const P = G.P; P.arma = G.weapon === 1; P.coice = Math.max(0, (P.coice || 0) - dt * 9); P.mira = Math.atan2(.2 - Math.sin(G.camPitch) * 10, Math.cos(G.camPitch) * 10); G.balaT = Math.max(0, (G.balaT || 0) - dt); abre(G, dt); if (!pode(G)) { G.rajada = 0; P.recarga = 0; return; }

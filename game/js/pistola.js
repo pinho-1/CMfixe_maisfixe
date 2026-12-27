@@ -83,7 +83,7 @@ function dispara(G) {
   let q = mais(o, d, r.t); const boca = { x: P.x + Math.sin(P.h) * .62 - Math.cos(P.h) * .06, y: peito.y + .1 + Math.sin(P.mira) * .6, z: P.z + Math.cos(P.h) * .62 + Math.sin(P.h) * .06 };
   // se houver uma parede ou um carro entre a arma e o alvo, a bala fica aí
   const f = rumo(peito, q), e = raio(G, peito, f, Math.max(.01, dist3(peito, q) - .12)); if (e.tipo && e.tipo !== 'chao' && !(e.tipo === 'pessoa' && e.p === r.p)) { r = e; q = mais(peito, f, e.t); }
-  P.coice = 1; G.camPitch = clamp(G.camPitch - W.coice, -.55, 1.25); G.camYaw += rnd(-.004, .004); if (!G.keys.has('Aim')) G.recuo = Math.min(.04, (G.recuo || 0) + PRECISAO.tiro); G.snd.sfx('tiro');
+  P.coice = 1; G.online.tiro(); G.camPitch = clamp(G.camPitch - W.coice, -.55, 1.25); G.camYaw += rnd(-.004, .004); if (!G.keys.has('Aim')) G.recuo = Math.min(.04, (G.recuo || 0) + PRECISAO.tiro); G.snd.sfx('tiro');
   G.glow.emit({ ...boca, life: .05, s: .75, r: 1, gg: .8, b: .42 }); G.glow.emit({ ...boca, life: .09, s: .35, r: 1, gg: .95, b: .8 }); G.smoke.emit({ ...boca, life: .5, s: .12, grow: .5, a: .3, vy: .4, r: .75, gg: .75, b: .75 });
   G.smoke.emit({ x: boca.x - Math.sin(P.h) * .2, y: boca.y + .05, z: boca.z - Math.cos(P.h) * .2, vx: -Math.cos(P.h) * rnd(1.2, 2), vy: rnd(1.4, 2.2), vz: Math.sin(P.h) * rnd(1.2, 2), g: 9, life: .5, s: .045, r: .85, gg: .62, b: .22 }); // cápsula
   const L = dist3(boca, q), n = Math.min(10, L | 0), u = rumo(boca, q); for (let i = 1; i <= n; i++) G.glow.emit({ ...mais(boca, u, L * i / (n + 1)), life: .05, s: .09, r: 1, gg: .85, b: .55 });

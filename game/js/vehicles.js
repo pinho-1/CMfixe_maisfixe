@@ -50,21 +50,50 @@ const wheelGeo = () => {
   for (let i = 0; i < 8; i++) for (const s of [-1, 1]) g.tri([s * .5, 0, 0], P(.15, i / 8 * TAU, s * .48), P(.15, (i + 1) / 8 * TAU, s * .48), [.5, .51, .52], e, e, e, [s, 0, 0]); return g.build();
 };
 
+// ---------- porta que abre: o carro que a tem aberta é desenhado à parte, com um buraco no lugar dela e um interior
+const PRETO = [.05, .05, .053], BANCO = rgb(0x5a5148), TAB = rgb(0x2b2c2e);
+const face = (g, P, c, e, dir) => { const [a, b, , d] = P, u = b.map((v, i) => v - a[i]), v = d.map((q, i) => q - a[i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const Q = n[0] * dir[0] + n[1] * dir[1] + n[2] * dir[2] < 0 ? [P[3], P[2], P[1], P[0]] : P; g.quad(...Q, c, e); };
+function medePorta(t) { const c = t.cab[0], z0 = (t.mz ?? .55) + .02, hw = t.w / 2; return { zf: z0, zr: z0 - .02 - (t.van ? 1 : 1.12), yb: t.sec[1][1] + .19, ym: c[4] - .03, yt: c[5] - .07, zm: Math.min(z0, c[1] - .07), zt: Math.min(z0, c[3] - .04), X: hw, xt: y => lerp(hw * (c[6] ?? .92), hw * (c[7] ?? .76), clamp((y - c[4]) / (c[5] - c[4]), 0, 1)) }; }
+function portaGeo(p, s) { // origem na dobradiça, à frente
+  const g = new Geo({ aP: 1 }), X = p.X, V = (x, y, z, f = 0) => [s * (x + f - X), y, z - p.zf], R = [[p.yb, X], [lerp(p.yb, p.ym, .5), X * 1.012], [p.ym, X]], fora = [s, 0, 0], dentro = [-s, 0, 0];
+  for (let i = 0; i < 2; i++) { const [y0, x0] = R[i], [y1, x1] = R[i + 1]; face(g, [V(x0, y0, p.zr, .006), V(x0, y0, p.zf, .006), V(x1, y1, p.zf, .006), V(x1, y1, p.zr, .006)], WHT, P1, fora); face(g, [V(x0, y0, p.zr, -.06), V(x0, y0, p.zf, -.06), V(x1, y1, p.zf, -.06), V(x1, y1, p.zr, -.06)], TAB, P0, dentro); for (const [z, d] of [[p.zr, -1], [p.zf, 1]]) face(g, [V(x0, y0, z, .006), V(x0, y0, z, -.06), V(x1, y1, z, -.06), V(x1, y1, z, .006)], [.55, .55, .55], P1, [0, 0, d]); }
+  face(g, [V(X, p.yb, p.zr, .006), V(X, p.yb, p.zf, .006), V(X, p.yb, p.zf, -.06), V(X, p.yb, p.zr, -.06)], DARK, P0, [0, -1, 0]);
+  const xm = p.xt(p.ym) + .012, xt = p.xt(p.yt) + .012, A = [xm, p.ym, p.zr], B = [xm, p.ym, p.zm], C = [xt, p.yt, p.zt], D = [xt, p.yt, p.zr], cz = (p.zr + p.zm + p.zt + p.zr) / 4, cy = (p.ym + p.yt) / 2, enc = ([x, y, z], f) => { const Y = lerp(cy, y, f); return [p.xt(Y) + .012, Y, lerp(cz, z, f)]; }; face(g, [V(X, p.ym, p.zr, .006), V(X, p.ym, p.zf, .006), V(xm, p.ym, p.zf), V(xm, p.ym, p.zr)], WHT, P1, [0, 1, 0]);
+  const O = [A, B, C, D], I = O.map(q => enc(q, .8)); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; for (const [f, d, c, e] of [[0, fora, WHT, P1], [-.03, dentro, DARK, P0]]) face(g, [V(...O[i], f), V(...O[j], f), V(...I[j], f), V(...I[i], f)], c, e, d); } for (const [f, d] of [[-.004, fora], [-.02, dentro]]) face(g, I.map(q => V(...q, f)), GLASS, PV, d);
+  g.box(s * .012, p.ym - .1, p.zr - p.zf + .13, .024, .028, .13, DARK, P0); g.box(s * -.075, lerp(p.yb, p.ym, .62), (p.zr - p.zf) * .5, .05, .05, .42, DARK, P0); return g.build();
+}
+function interior(t) {
+  const g = new Geo({ aP: 1 }), [x, y, z] = t.seat, p = t.porta, dz = Math.min(p.zf + .02, z + .95), dy = p.ym - .04; for (const s of [-1, 1]) { g.box(s * x, Math.max(y - .2, .24), z + .1, .46, .13, .5, BANCO, P0); for (let i = 0; i < 4; i++) g.box(s * x, Math.max(y - .08, .3) + i * .15, z - .2 - i * .035, .45, .155, .13, BANCO, P0); g.box(s * x, y + .54, z - .35, .25, .14, .09, BANCO, P0); }
+  g.box(0, dy - .24, dz + .1, t.w * .86, .27, .3, TAB, P0); g.box(0, Math.max(.24, t.sec[1][1] + .03), z + .1, t.w * .84, .03, 2, PRETO, P0); g.box(0, Math.max(y - .15, .24), z + .35, .14, .2, .75, TAB, P0); { const c1 = t.cab[0][1]; g.box(0, p.ym - .05, (dz + c1) / 2, t.w * .9, .085, Math.abs(c1 - dz) + .2, TAB, P0); }
+  const cy = dy - .02, cz = dz - .16, r = .17, a = i => { const q = i / 12 * TAU; return [x + Math.cos(q) * r, cy + Math.sin(q) * r * .92, cz + Math.sin(q) * r * .4]; }; for (let i = 0; i < 12; i++) { const A = a(i), B = a(i + 1), m = A.map((v, k) => (v + B[k]) / 2); g.box(m[0], m[1] - .013, m[2], .05, .026, .03, PRETO, P0); } g.box(x, cy - .02, cz, .3, .035, .02, PRETO, P0); g.box(x, cy - .05, cz + .07, .05, .05, .16, PRETO, P0); return g.build();
+}
+
 const m4 = () => new THREE.Matrix4(), MV = m4(), MW = m4(), T = m4(), R = m4(), Sc = m4(), cc = new THREE.Color(), MAX = 46;
 export class Garage {
   constructor(scene) {
-    const mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 55, specular: 0x4a4a4a, side: THREE.DoubleSide }); mat.onBeforeCompile = s => { s.uniforms.uCeu = U.top; s.uniforms.uHor = U.hor; s.uniforms.uNight = U.night; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aP; varying float vAP;').replace('#include <color_vertex>', 'vColor=color; vAP=aP;\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb*=mix(vec3(1.),instanceColor.rgb,max(aP,0.));\n#endif');
+    // so: material de uma só peça, com a cor em u.uCor; vao: abre um buraco no sítio da porta
+    const faz = (so, vao) => { const u = { uCor: { value: new THREE.Color() }, uP: { value: new THREE.Vector4() }, uQ: { value: new THREE.Vector4() }, uR: { value: new THREE.Vector2() } }, mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 55, specular: 0x4a4a4a, side: THREE.DoubleSide }); mat.u = u; if (so) mat.defines = { SO: '' }; if (vao) mat.defines.VAO = ''; mat.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.uniforms.uCeu = U.top; s.uniforms.uHor = U.hor; s.uniforms.uNight = U.night; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aP; varying float vAP; varying vec3 vL; varying float vCima; uniform vec3 uCor;').replace('#include <color_vertex>', 'vColor=color; vAP=aP; vL=position; vCima=normal.y;\n#ifdef SO\nvColor.rgb*=mix(vec3(1.),uCor,max(aP,0.));\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb*=mix(vec3(1.),instanceColor.rgb,max(aP,0.));\n#endif');
       // reflexo simples do céu, do horizonte e da rua, sem textura
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAP; uniform vec3 uCeu,uHor; uniform float uNight;').replace('#include <opaque_fragment>', `{ vec3 V=normalize(vViewPosition), Nn=normalize(normal), Rr=reflect(-V,Nn); float up=dot(Rr,viewMatrix[1].xyz), fr=pow(1.-clamp(dot(V,Nn),0.,1.),4.);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAP; varying vec3 vL; varying float vCima; uniform vec2 uR; uniform vec3 uCeu,uHor; uniform vec4 uP,uQ; uniform float uNight; float dentro=0.;').replace('#include <color_fragment>', `#include <color_fragment>
+        #ifdef VAO
+        { float X=vL.x*sign(uQ.w), y=vL.y, zf=y<uP.w?uP.x:mix(uQ.x,uQ.y,(y-uP.w)/(uQ.z-uP.w)); if(X>uQ.w*sign(uQ.w)*.62&&X<uQ.w*sign(uQ.w)+.045&&y>uP.z&&y<uQ.z&&vL.z>uP.y&&vL.z<zf) discard; if(vCima>.3&&vL.z>uR.x&&vL.z<uR.y&&y>uP.w-.2&&y<uP.w+.17&&abs(vL.x)<abs(uQ.w)*.87) discard; if(dot(normalize(vNormal),normalize(vViewPosition))<0.){ dentro=1.; diffuseColor.rgb=vAP<-.5?vec3(.16,.19,.2):vec3(.05,.05,.053); } }
+        #endif`).replace('#include <opaque_fragment>', `{ vec3 V=normalize(vViewPosition), Nn=normalize(normal), Rr=reflect(-V,Nn); float up=dot(Rr,viewMatrix[1].xyz), fr=pow(1.-clamp(dot(V,Nn),0.,1.),4.);
         vec3 env=mix(uHor*.95,mix(uCeu,vec3(dot(uCeu,vec3(.33))),.55),smoothstep(.12,.7,up)); env=mix(vec3(.13,.12,.11)*(1.-uNight*.8),env,smoothstep(-.02,.1,up+.025*sin(atan(Rr.x,Rr.z)*7.)));
-        float g=vAP<-.5?.05+.13*smoothstep(-.1,.9,up)+.6*fr:vAP>.5?.05+.40*fr:.02*fr; if(vAP<-.5) outgoingLight-=reflectedLight.directSpecular*.85; outgoingLight=mix(outgoingLight,env,g); }
-        #include <opaque_fragment>`); };
+        float g=vAP<-.5?.05+.13*smoothstep(-.1,.9,up)+.6*fr:vAP>.5?.05+.40*fr:.02*fr; if(vAP<-.5) outgoingLight-=reflectedLight.directSpecular*.85; outgoingLight=mix(outgoingLight,env,g*(1.-dentro)); }
+        #include <opaque_fragment>`); }; return mat; }, mat = faz();
+    for (const k in TYPES) { const t = TYPES[k]; if (!t.bike && !t.open) t.porta = medePorta(t); }
+    // dois carros podem ter a porta aberta ao mesmo tempo
+    const peca = (so, vao) => { const m = new THREE.Mesh(new THREE.BufferGeometry(), faz(so, vao)); m.visible = m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }; this.ab = [0, 1].map(() => ({ c: peca(1, 1), p: peca(1), i: peca(1) })); this.geo = {};
     this.m = {}; for (const k in TYPES) { const t = TYPES[k]; const m = this.m[k] = new THREE.InstancedMesh(t.custom ? t.custom() : body(t), mat, MAX); m.setColorAt(0, cc); m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }
     this.w = new THREE.InstancedMesh(wheelGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), 400); this.w.frustumCulled = false; this.w.castShadow = true; scene.add(this.w);
   }
+  aberto(a, v) {
+    const t = v.t, p = t.porta, s = v.porta.s, G = this.geo, k = v.type, c = cc.copy(v.col).multiplyScalar(v.hp <= 0 ? .15 : 1), e = v.porta.a, q = e * e * (3 - 2 * e) * 1.12; G[k] ||= { 1: portaGeo(p, 1), '-1': portaGeo(p, -1), i: interior(t) }; a.c.geometry = this.m[k].geometry; a.p.geometry = G[k][s]; a.i.geometry = G[k].i;
+    a.c.matrix.copy(MV); a.i.matrix.copy(MV); a.p.matrix.copy(MV).multiply(T.makeTranslation(s * p.X, 0, p.zf)).multiply(R.makeRotationY(-s * q)); for (const m of [a.c, a.p, a.i]) { m.visible = true; m.matrixWorldNeedsUpdate = true; m.material.u.uCor.value.copy(c); } const u = a.c.material.u; u.uP.value.set(p.zf, p.zr, p.yb, p.ym); u.uR.value.set(t.cab[0][0] + .02, t.cab[0][1] - .06); u.uQ.value.set(p.zm, p.zt, p.yt, s * p.X);
+  }
   draw(list) {
-    for (const k in this.m) this.m[k].count = 0; let n = 0;
-    for (const v of list) { const m = this.m[v.type], t = v.t; if (m.count >= MAX) continue; MV.makeRotationY(v.h).setPosition(v.x, v.y, v.z).multiply(R.makeRotationX(v.pitch)).multiply(R.makeRotationZ(v.roll)); v.mat.copy(MV); m.setMatrixAt(m.count, MV); m.setColorAt(m.count++, cc.copy(v.col).multiplyScalar(v.hp <= 0 ? .15 : 1));
+    for (const k in this.m) this.m[k].count = 0; let n = 0, ab = 0; for (const a of this.ab) a.c.visible = a.p.visible = a.i.visible = false;
+    for (const v of list) { const m = this.m[v.type], t = v.t; if (m.count >= MAX) continue; MV.makeRotationY(v.h).setPosition(v.x, v.y, v.z).multiply(R.makeRotationX(v.pitch)).multiply(R.makeRotationZ(v.roll)); v.mat.copy(MV); if (v.porta && ab < 2) this.aberto(this.ab[ab++], v); else m.setMatrixAt(m.count, MV), m.setColorAt(m.count++, cc.copy(v.col).multiplyScalar(v.hp <= 0 ? .15 : 1));
       for (let i = 0; i < t.wh.length; i++) { const [, z, r] = t.wh[i]; for (const s of t.bike ? [0] : [-1, 1]) { if (n >= 400) break; const wd = t.bike ? .1 : t.trator ? (i ? .42 : .24) : .22; MW.copy(MV).multiply(T.makeTranslation(s * (t.trator ? .72 : t.w / 2 - .09), r, z)); if (!i) MW.multiply(R.makeRotationY(-v.st * .55)); MW.multiply(R.makeRotationX(v.spin / r)).multiply(Sc.makeScale(wd, r, r)); this.w.setMatrixAt(n++, MW); } } }
     for (const k in this.m) { this.m[k].instanceMatrix.needsUpdate = true; this.m[k].instanceColor.needsUpdate = true; } this.w.count = n; this.w.instanceMatrix.needsUpdate = true;
   }

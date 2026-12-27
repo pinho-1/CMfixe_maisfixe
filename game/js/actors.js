@@ -11,6 +11,14 @@ class Lote {
   put(M, a, b = a) { const m = this.m, i = m.count; if (i >= m.instanceMatrix.count) return; m.setMatrixAt(i, M); this.a.setXYZ(i, a.r, a.g, a.b); this.b.setXYZ(i, b.r, b.g, b.b); m.count++; }
   end() { const m = this.m; m.visible = m.count > 0; if (m.visible) { m.instanceMatrix.needsUpdate = this.a.needsUpdate = this.b.needsUpdate = true; } }
 }
+const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// Perna que chega a um ponto: dado o tornozelo (baixo, frente) a contar da anca, devolve os ângulos da coxa e do joelho
+const alcanca = (y, z, a, b) => { const d = clamp(Math.hypot(y, z), Math.abs(a - b) + .02, a + b - .003); return [-(Math.atan2(z, y) + Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1))), Math.PI - Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1))]; };
+// Um pé a correr, com u de 0 a 1: apoia à frente, recua assente no chão, sai pela ponta e volta dobrado. Devolve [frente, altura, inclinação]
+const passada = (u, d, F, B, H) => {
+  if (u < d) { const w = u / d, p = w < .18 ? lerp(-.22, 0, w / .18) : sm(.5, 1, w) * .8; return [lerp(F, -B, w), Math.max(0, Math.sin(p)) * .13, p]; }
+  const w = (u - d) / (1 - d); return [lerp(-B, F, sm(0, 1, w)) + Math.sin(w * Math.PI) * F * .25, H * Math.sin(Math.PI * w ** .72) + .093 * (1 - w) ** 2, lerp(.8, -.22, sm(.15, .95, w))];
+};
 const LONGE = 18, BRANCO = new THREE.Color(1, 1, 1);
 
 export class Crowd {
@@ -31,12 +39,29 @@ export class Crowd {
     const s = Math.sin(ph), c = Math.cos(ph), run = clamp((sp - 1.8) / 3, 0, 1), am = clamp(sp / 1.4, 0, 1) * lerp(.52 * passo, .95, run);
     l1 = -s * am; l2 = s * am; k1 = Math.max(0, c) * am * lerp(.9, 1.7, run); k2 = Math.max(0, -c) * am * lerp(.9, 1.7, run); a1 = s * am * .85; a2 = -s * am * .85; e1 = e2 = -.2 - run * 1.25; lean = run * .2; bob = Math.abs(c) * .035 * am;
     if (sp < .1) { bob = Math.sin(p.t * 1.7 + p.id) * .004; a1 = a2 = .03; }
+    // correr: passos compridos com os pés assentes, ancas e ombros a rodar ao contrário e braços dobrados
+    const rb = p.pose === 'swim' || p.air ? 0 : sm(1.9, 3.1, sp); let r1 = 0, r2 = 0, pel = 0, nod = p.nod || 0, w1 = 0, w2 = 0;
+    if (rb > 0) {
+      const J = sm(3.4, 6.4, sp), len = .835 * Q.q, d = lerp(.42, .3, J), am = (Q.saia ? .62 : 1) * lerp(passo, 1, .6), F = len * lerp(.34, .44, J) * am, K = len * lerp(.48, .7, J) * am, H = len * lerp(.26, .5, J) * am, u = ph / TAU - Math.floor(ph / TAU), P1 = passada(u, d, F, K, H), P2 = passada((u + .5) % 1, d, F, K, H);
+      const hq = Q.perna - len * lerp(.025, .05, J), sb = -len * lerp(.03, .045, J) * Math.cos(2 * ph - TAU * d), pe = ([z, y]) => alcanca(hq + sb - .075 - y, z, .43 * Q.q, .405 * Q.q), [m1, n1] = pe(P1), [m2, n2] = pe(P2), fr = clamp((P1[0] - P2[0]) / (F + K), -1, 1);
+      hip = lerp(hip, hq, rb); bob = lerp(bob, sb, rb); l1 = lerp(l1, m1, rb); l2 = lerp(l2, m2, rb); k1 = lerp(k1, n1, rb); k2 = lerp(k2, n2, rb); r1 = P1[2]; r2 = P2[2]; pel = -.14 * fr * rb; tw = lerp(.2, .34, J) * fr * rb;
+      const br = lerp(.55, .92, J); lean = lerp(lean, lerp(.13, .27, J) + Math.cos(2 * ph) * .025, rb); nod -= lean * .6 * rb; a1 = lerp(a1, .12 - fr * br, rb); a2 = lerp(a2, .12 + fr * br, rb); e1 = lerp(e1, -1.45 - .4 * fr, rb); e2 = lerp(e2, -1.45 + .4 * fr, rb); f1 = f2 = -.22 * rb;
+    }
     const st = p.pose, calmo = !st && !p.air && !(p.punch > 0) && !(p.kick > 0); let baston = 0, some = 0;
     // cada um tem o seu modo de estar parado: mãos nas ancas, no bolso ou apoiado na bengala
     if (calmo && sp < .1) { if (parado === 'ancas') { z1 = z2 = .72; f1 = f2 = -1.5; a1 = a2 = .12; e1 = e2 = -.35; } else if (parado === 'bolso') { a1 = .22; e1 = -.62; z1 = .16; f1 = -.2; some = 1; } }
     if (calmo && parado === 'bengala' && sp < 2.4) { baston = 1; a2 = -.38 - (sp < .1 ? 0 : s * am * .3); e2 = -.75; }
-    if (st === 'sit') { hip = .02; l1 = l2 = -1.45; k1 = k2 = 1.25; a1 = a2 = -1.0; e1 = e2 = -.5; sx = .04; bob = 0; }
+    if (st === 'volante') { hip = .02; l1 = l2 = -1.5; k1 = k2 = .48; a1 = a2 = -1.05; e1 = e2 = -.45; sx = .03; bob = 0; }
+    else if (st === 'sit') { hip = .02; l1 = l2 = -1.45; k1 = k2 = 1.25; a1 = a2 = -1.0; e1 = e2 = -.5; sx = .04; bob = 0; }
     else if (st === 'ride') { hip = .02; l1 = l2 = -1.1; k1 = k2 = 1.5; a1 = a2 = -1.05; e1 = e2 = -.25; sx = .16; lean = .22; bob = 0; }
+    else if (st === 'monta' && p.m) { // entre estar de pé e sentado ao volante: entra primeiro a perna de dentro, com a cabeça baixa
+      const { q, r, s: g, k: tp } = p.m, mota = tp === 'mota', dentro = sm(.02, .55, q), fora = sm(.42, 1, q), B1 = Math.sin(clamp(q / .55, 0, 1) * Math.PI), B2 = Math.sin(clamp((q - .42) / .58, 0, 1) * Math.PI), L0 = mota ? -1.1 : tp === 'carro' ? -1.5 : -1.45, K0 = mota ? 1.5 : tp === 'carro' ? .48 : 1.25, sobe = tp === 'trator' ? .75 : .3;
+      hip = lerp(Q.perna, .02, mota ? sm(.35, 1, q) : tp === 'trator' ? sm(.1, .75, q) : sm(.25, .95, q)); const cai = Math.sin(clamp(q / .9, 0, 1) * Math.PI) * (mota ? .1 : .5), leg = (e, b) => [L0 * e - sobe * b - cai * .5 * (1 - e), K0 * e + (sobe + .25) * b + cai * (1 - e)]; let i, o;
+      if (mota) { const v = Math.sin(clamp(q / .7, 0, 1) * Math.PI); i = [lerp(0, L0, sm(.3, .8, q)) + .35 * v, lerp(0, K0, sm(.3, .9, q)) + .5 * v]; o = [L0 * sm(.5, 1, q), K0 * sm(.5, 1, q)]; g > 0 ? w2 = 1.05 * v : w1 = 1.05 * v; } else { i = leg(dentro, B1); o = leg(fora, B2); }
+      [[l1, k1], [l2, k2]] = g > 0 ? [o, i] : [i, o]; const z = Math.sin(q * Math.PI); lean = (mota ? .25 : tp === 'trator' ? .3 : .62) * z + (mota ? .22 * q : 0); nod = tp === 'carro' ? .35 * z : 0; sx = lerp(.06, mota ? .16 : .04, q); bob = 0;
+      // o braço do lado da porta puxa o puxador; depois os dois vão ao volante
+      const vo = sm(.35, .95, q), A0 = mota ? -1.05 : -1, E0 = mota ? -.25 : -.5, pux = [lerp(0, -1.0, r), lerp(-.18, -.55, r)], apoia = tp === 'trator' ? -1.9 * z : -.35 * z; const x = [lerp(pux[0], A0, vo), lerp(pux[1], E0, vo)], y = [lerp(.03, A0, vo) + apoia, lerp(-.18, E0, vo) - .3 * z];
+      if (g > 0) { [a2, e2] = x; [a1, e1] = y; } else { [a1, e1] = x; [a2, e2] = y; } }
     else if (st === 'bench') { hip = Math.min(.5, .1 + .43 * Q.q); l1 = l2 = -1.5; k1 = k2 = 1.45; a1 = a2 = -.5; e1 = e2 = -.7; bob = 0; }
     else if (st === 'down') { root = -1.5 * clamp(p.poseT * 3.4, 0, 1); hip = lerp(Q.perna, .16, clamp(p.poseT * 3.4, 0, 1)); l1 = -.3; l2 = .15; k1 = .6; k2 = .2; a1 = -.6; a2 = .5; sx = .4; bob = 0; lean = 0; }
     else if (st === 'hands') { a1 = a2 = -2.7; e1 = e2 = -.5; }
@@ -48,16 +73,16 @@ export class Crowd {
     if (p.punch > 0) { const q = Math.sin(clamp(1 - p.punch / .32, 0, 1) * Math.PI); if (p.arm) { a2 = -1.55 * q; e2 = -1.6 * (1 - q); a1 = -.7; e1 = -1.8; } else { a1 = -1.55 * q; e1 = -1.6 * (1 - q); a2 = -.7; e2 = -1.8; } tw = (p.arm ? -1 : 1) * .5 * q; }
     if (p.kick > 0) { const q = 1 - p.kick / .3; l2 = q < .35 ? q * 2.2 : lerp(.77, -1.35, (q - .35) / .65); k2 = q < .35 ? q * 3 : lerp(1.05, .05, (q - .35) / .65); l1 = .12; k1 = .15; a1 = -.9 * q; a2 = .5 * q; lean = -.12; }
     if (p.air) { l1 = -.7; l2 = .3; k1 = 1; k2 = .5; a1 = -.9; a2 = -.6; }
-    const gin = calmo ? s * bal * am * 1.6 : 0; A.makeRotationY(p.h); A.setPosition(p.x, p.y + (hip + bob) * k, p.z); if (p.roll || gin) A.multiply(R.makeRotationZ((p.roll || 0) + gin)); if (p.pitch) A.multiply(R.makeRotationX(p.pitch)); if (root) A.multiply(R.makeRotationX(root)); A.multiply(R.makeScale(k * larg, k, k * larg));
-    const o = this.olho, perto = !o || (p.x - o.x) ** 2 + (p.z - o.z) ** 2 < LONGE * LONGE, n = Q.nome, l = this.l, sentado = st === 'sit' || st === 'ride' || st === 'bench', saia = Q.saia && !sentado, dois = L.vest || (Q.dois ? DOIS.setRGB(...Q.dois) : L.top);
+    const gin = (calmo ? s * bal * am * 1.6 * (1 - rb * .5) : 0) - (p.inc || 0); A.makeRotationY(p.h + pel); A.setPosition(p.x, p.y + (hip + bob) * k, p.z); if (p.roll || gin) A.multiply(R.makeRotationZ((p.roll || 0) + gin)); if (p.pitch) A.multiply(R.makeRotationX(p.pitch)); if (root) A.multiply(R.makeRotationX(root)); A.multiply(R.makeScale(k * larg, k, k * larg));
+    const o = this.olho, perto = !o || (p.x - o.x) ** 2 + (p.z - o.z) ** 2 < LONGE * LONGE, n = Q.nome, l = this.l, sentado = st === 'sit' || st === 'volante' || st === 'monta' && p.m?.q > .3 || st === 'ride' || st === 'bench', saia = Q.saia && !sentado, dois = L.vest || (Q.dois ? DOIS.setRGB(...Q.dois) : L.top);
     // pernas: cada par é [lado, coxa, joelho]
     if (saia) l[n + 'saia'].put(A, L.leg, dois); else l[n + 'anca'].put(A, L.leg);
-    for (const [x, c1, c2] of [[Q.px, l1, k1], [-Q.px, l2, k2]]) { const q = saia ? .6 : 1, nu = saia || Q.saia; this.limb('coxa', A, x, 0, 0, c1 * q, Math.sign(x) * (sx * .4 + Q.ab), .43 * Q.q, saia ? .066 * Q.lm : Q.coxa, saia ? L.skin : L.leg, C); this.limb('canela', C, 0, -.43 * Q.q, 0, c2 * q, 0, .405 * Q.q, (nu || L.shorts ? .055 : .068) * Q.lm, nu || L.shorts ? L.skin : L.leg, D); C.copy(D); D.multiplyMatrices(C, T.makeTranslation(0, -.405 * Q.q + .005, .012)); const r = clamp(-(c1 + c2) * .35, -.3, .45); if (r) D.multiply(R.makeRotationX(r)); this.put('sapato', D, L.shoe); }
+    for (const [x, c1, c2, rr, ww] of [[Q.px, l1, k1, r1, w1], [-Q.px, l2, k2, r2, w2]]) { const q = saia ? lerp(.6, 1, rb) : 1, nu = saia || Q.saia; this.limb('coxa', A, x, 0, 0, c1 * q, Math.sign(x) * ((sx * .4 + Q.ab) * (1 - rb * .7) + ww), .43 * Q.q, saia ? .066 * Q.lm : Q.coxa, saia ? L.skin : L.leg, C); this.limb('canela', C, 0, -.43 * Q.q, 0, c2 * q, 0, .405 * Q.q, (nu || L.shorts ? .055 : .068) * Q.lm, nu || L.shorts ? L.skin : L.leg, D); C.copy(D); D.multiplyMatrices(C, T.makeTranslation(0, -.405 * Q.q + .005, .012)); const r = lerp(clamp(-(c1 + c2) * .35, -.3, .45), clamp(rr - (c1 + c2) * q, -.75, .75), rb); if (r) D.multiply(R.makeRotationX(r)); this.put('sapato', D, L.shoe); }
     C.multiplyMatrices(A, R.makeRotationX(lean)); if (tw) C.multiply(R.makeRotationY(tw)); l[n + 'tronco'].put(C, L.top, dois);
     const u = .28 * Q.br, v = .235 * Q.br, m = Q.lm; for (const [x, a, e, za, fa, d] of [[-Q.ox, a1, e1, z1, f1, some], [Q.ox, a2, e2, z2, f2, 0]]) {
       const g = Math.sign(x), z = g * (sx + .09 + za); if (L.slv) { this.limb('manga', C, x, Q.oy, Q.oz, a, z, u, .06 * m, L.top, D); this.limb('punho', D, 0, -u, 0, e, g * fa, v, .048 * m, L.top, R1); } else { this.limb('braco', C, x, Q.oy, Q.oz, a, z, u, .05 * m, L.skin, D); this.put('curta', S.multiplyMatrices(D, B.makeScale(.062 * m, u, .062 * m)), L.top); this.limb('antebraco', D, 0, -u, 0, e, g * fa, v, .044 * m, L.skin, R1); }
-      if (d) continue; S.multiplyMatrices(R1, T.makeTranslation(0, -v, 0)).multiply(B.makeScale(Q.mao * (g > 0 ? -1 : 1), Q.mao, Q.mao)); l[perto ? 'mao' : 'luva'].put(S, L.skin); if (baston && x > 0) { const E = S.elements, X = E[12], Y = E[13] - .06, Z = E[14]; B.makeRotationY(p.h).setPosition(X, Y, Z).multiply(R.makeScale(1, Math.max(.2, Y - p.y - .02), 1)); l.bengala.put(B, BRANCO); } }
-    D.multiplyMatrices(C, T.makeTranslation(0, Q.py, Q.pz)); if (p.nod) D.multiply(R.makeRotationX(p.nod)); l[n + (perto ? 'perto' : 'longe')].put(D, L.skin, L.hair || L.barba || CINZA);
+      if (d) continue; S.multiplyMatrices(R1, T.makeTranslation(0, -v, 0)).multiply(B.makeScale(Q.mao * (g > 0 ? -1 : 1) * (1 + .15 * rb), Q.mao * (1 - .34 * rb), Q.mao)); l[perto ? 'mao' : 'luva'].put(S, L.skin); if (baston && x > 0) { const E = S.elements, X = E[12], Y = E[13] - .06, Z = E[14]; B.makeRotationY(p.h).setPosition(X, Y, Z).multiply(R.makeScale(1, Math.max(.2, Y - p.y - .02), 1)); l.bengala.put(B, BRANCO); } }
+    D.multiplyMatrices(C, T.makeTranslation(0, Q.py, Q.pz)); if (nod) D.multiply(R.makeRotationX(nod)); l[n + (perto ? 'perto' : 'longe')].put(D, L.skin, L.hair || L.barba || CINZA);
     if (L.hat) { const [w, h, f, y, z] = Q.chapeu; D.multiply(T.makeTranslation(0, y, z)).multiply(B.makeScale(w, h, f)); l[L.boina ? 'boina' : 'bone'].put(D, L.hat); }
   }
 }
@@ -73,7 +98,7 @@ export const LOOK = (o) => { const r = { tipo: 'homem', shoe: c3(0x1d1a18), slv:
 let ID = 0;
 export class Person {
   constructor(x, z, look, o = {}) { Object.assign(this, { x, z, y: 0, h: rnd(TAU), look: look || randomLook(), t: rnd(10), id: ++ID, phase: rnd(6), anim: 0, pose: null, poseT: 0, punch: 0, hp: 60, vx: 0, vz: 0, vy: 0, say: null, scale: rnd(.95, 1.05) }, o); }
-  tick(dt) { this.t += dt; this.poseT += dt; this.phase += dt * (this.anim < .1 ? 0 : 3.6 + this.anim * 1.75); if (this.punch > 0) this.punch -= dt; if (this.kick > 0) this.kick -= dt; }
+  tick(dt) { this.t += dt; this.poseT += dt; this.phase += dt * (this.anim < .1 ? 0 : this.anim < 1.8 ? 3.6 + this.anim * 1.75 : 6.75 + (this.anim - 1.8) * .95); if (this.punch > 0) this.punch -= dt; if (this.kick > 0) this.kick -= dt; }
   setPose(p) { if (this.pose !== p) { this.pose = p; this.poseT = 0; } }
 }
 

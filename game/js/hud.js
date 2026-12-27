@@ -55,6 +55,8 @@ export class Hud {
   banner(t, s, k = '') { const b = $('banner'); b.className = k; $('bt').textContent = t; $('bs').textContent = s || ''; b.hidden = false; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; clearTimeout(this.bT); this.bT = setTimeout(() => b.hidden = true, 4600); }
   street(n) { if (this.last.st === n) return; this.last.st = n; const e = $('street'); if (!n) return; e.textContent = n; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
   money(v) { this.set('money', fmt(v)); }
+  // quanto entrou (verde) ou saiu (vermelho), ao lado do dinheiro; o que entra no mesmo instante soma-se
+  troco(n) { const e = $('troco'), t = performance.now(); if (t - (this.trT ?? -999) < 250 && n > 0 === this.trN > 0) n += this.trN; this.trT = t; this.trN = n; e.textContent = (n > 0 ? '+' : '−') + fmt(Math.abs(n)); e.className = n > 0 ? 'mais' : 'menos'; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
   frame() {
     const { G } = this, P = G.P; $('hpb').style.transform = `scaleX(${clamp(P.hp / 100, 0, 1)})`; $('fob').style.transform = `scaleX(${clamp(G.fome / 100, 0, 1)})`; $('seb').style.transform = `scaleX(${clamp(G.sede / 100, 0, 1)})`; this.cls('fo', 'low', G.fome < 20); this.cls('se', 'low', G.sede < 20); this.money(G.money); const h = Math.floor(G.clock), m = Math.floor((G.clock % 1) * 60 / 5) * 5; this.set('clock', String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'));
     const s = G.stars; if (this.last.stars !== s) { this.last.stars = s;[...$('stars').children].forEach((e, i) => e.classList.toggle('on', i < s)); $('stars').hidden = !s; } this.cls('stars', 'ev', G.evade > 0 && s > 0);

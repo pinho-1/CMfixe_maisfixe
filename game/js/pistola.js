@@ -18,18 +18,18 @@ export const PRECISAO = { mirar: 0, mirarAndar: .012, parado: .02, andar: .04, c
 
 
 // carregador, para a mão esquerda ao recarregar
-export const PENTE = (() => { const P = [], N = [], C = []; for (const [w, h, d, y, c] of [[.022, .1, .04, 0, [.03, .055, .095]], [.012, .012, .03, .055, [.72, .42, .09]]]) { const q = new THREE.BoxGeometry(w, h, d).translate(0, y, 0).toNonIndexed().attributes; P.push(...q.position.array); N.push(...q.normal.array); for (let i = 0; i < q.position.count; i++) C.push(...c); } const g = new THREE.BufferGeometry(); for (const [n, a] of [['position', P], ['normal', N], ['color', C]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, 3)); return g; })();
+export const PENTE = (() => { const P = [], N = [], C = []; for (const [w, h, d, y, c] of [[.022, .1, .04, 0, [.014, .014, .016]], [.012, .012, .03, .055, [.72, .42, .09]]]) { const q = new THREE.BoxGeometry(w, h, d).translate(0, y, 0).toNonIndexed().attributes; P.push(...q.position.array); N.push(...q.normal.array); for (let i = 0; i < q.position.count; i++) C.push(...c); } const g = new THREE.BufferGeometry(); for (const [n, a] of [['position', P], ['normal', N], ['color', C]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, 3)); return g; })();
 
 // ---------- modelo: cano para +z, punho para baixo, origem no meio do punho
 export const PISTOLA = (() => {
-  const ACO = [.035, .075, .135], AREIA = [.45, .235, .078], P = [], N = [], C = [], junta = (pts, larg, cor, furo, z = 0) => {
+  const ACO = [.016, .017, .019], POLIMERO = [.009, .009, .01], P = [], N = [], C = [], junta = (pts, larg, cor, furo, z = 0) => {
     const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); if (furo) s.holes.push(new THREE.Path(furo.map(p => new THREE.Vector2(...p)))); const b = .0035, g = new THREE.ExtrudeGeometry(s, { depth: larg - 2 * b, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, curveSegments: 1 }).translate(0, 0, z - (larg - 2 * b) / 2).rotateY(-Math.PI / 2), q = g.index ? g.toNonIndexed() : g;
     P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); for (let i = 0; i < q.attributes.position.count; i++) C.push(...cor);
   };
-  junta([[-.052, .043], [.15, .043], [.158, .051], [.158, .078], [.15, .084], [-.046, .084], [-.052, .078]], .031, ACO); // corrediça de aço azulado
-  junta([[-.05, .028], [-.058, .041], [.146, .041], [.146, .022], [.082, .018], [.074, -.024], [.062, -.031], [.028, -.031], [.02, -.022], [-.006, -.098], [-.052, -.09], [-.03, .005]], .028, AREIA, [[.03, -.018], [.064, -.018], [.07, .014], [.03, .014]]); // punho e guarda-mato, cor de areia
-  for (const z of [-.0155, .0155]) { for (let i = 0; i < 4; i++) junta([[-.042 + i * .01, .05], [-.037 + i * .01, .05], [-.037 + i * .01, .078], [-.042 + i * .01, .078]], .0082, [.012, .024, .045], null, z); junta([[-.028, -.004], [.004, -.012], [-.014, -.084], [-.043, -.079]], .0082, [.25, .12, .038], null, z * .9); }
-  junta([[.04, .066], [.082, .066], [.082, .0855], [.04, .0855]], .02, [.72, .42, .09], null, -.007); junta([[.044, .018], [.051, .018], [.049, -.01], [.043, -.012]], .008, [.02, .03, .045]); // janela com a bala à vista e gatilho
+  junta([[-.052, .043], [.15, .043], [.158, .051], [.158, .078], [.15, .084], [-.046, .084], [-.052, .078]], .031, ACO); // corrediça de aço preto
+  junta([[-.05, .028], [-.058, .041], [.146, .041], [.146, .022], [.082, .018], [.074, -.024], [.062, -.031], [.028, -.031], [.02, -.022], [-.006, -.098], [-.052, -.09], [-.03, .005]], .028, POLIMERO, [[.03, -.018], [.064, -.018], [.07, .014], [.03, .014]]); // punho e guarda-mato, de polímero
+  for (const z of [-.0155, .0155]) { for (let i = 0; i < 4; i++) junta([[-.042 + i * .01, .05], [-.037 + i * .01, .05], [-.037 + i * .01, .078], [-.042 + i * .01, .078]], .0082, [.003, .003, .003], null, z); junta([[-.028, -.004], [.004, -.012], [-.014, -.084], [-.043, -.079]], .0082, [.004, .004, .004], null, z * .9); }
+  junta([[.04, .066], [.082, .066], [.082, .0855], [.04, .0855]], .02, [.05, .052, .056], null, -.007); junta([[.044, .018], [.051, .018], [.049, -.01], [.043, -.012]], .008, [.02, .02, .022]); // janela e gatilho
   junta([[.158, .058], [.163, .058], [.163, .072], [.158, .072]], .015, [.015, .015, .016]); junta([[.134, .083], [.144, .083], [.144, .091], [.137, .091]], .006, [.6, .58, .5]); junta([[-.046, .083], [-.034, .083], [-.036, .092], [-.046, .092]], .02, [.03, .03, .034]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g.scale(1.12, 1.12, 1.12);
 })();

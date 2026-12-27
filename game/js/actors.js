@@ -2,7 +2,7 @@ import { THREE, clamp, lerp, rnd, pick, TAU } from './util.js';
 import { CORPO, QUANTAS } from './corpo.js';
 import { fazGente, SOLTAS } from './gente.js';
 import { U } from './mats.js';
-import { sm, corrida, altura, voo } from './movimento.js';
+import { sm, corrida, altura, voo, cadencia, furtivo } from './movimento.js';
 
 // Todas as pessoas são desenhadas com poucas malhas instanciadas: uma chamada por tipo de peça, sejam 5 ou 80 pessoas.
 const M = () => new THREE.Matrix4(), R = M(), T = M(), S = M(), A = M(), B = M(), C = M(), D = M(), col = new THREE.Color();
@@ -35,7 +35,7 @@ export class Crowd {
     l1 = -s * am; l2 = s * am; k1 = Math.max(0, c) * am * lerp(.9, 1.7, run); k2 = Math.max(0, -c) * am * lerp(.9, 1.7, run); a1 = s * am * .85; a2 = -s * am * .85; e1 = e2 = -.2 - run * 1.25; lean = run * .2; bob = Math.abs(c) * .035 * am;
     if (sp < .1) { bob = Math.sin(p.t * 1.7 + p.id) * .004; a1 = a2 = .03; }
     // correr: as pernas seguem as curvas de movimento.js e a altura da anca vem da perna apoiada, por isso os pés não escorregam nem flutuam
-    const rb = p.pose === 'swim' || p.air ? 0 : sm(1.9, 3.1, sp), cr = p.agacha || 0, ca = .43 * Q.q, cn = .405 * Q.q; let r1 = 0, r2 = 0, pf = rb, pel = 0, anca = 0, inc = 0, nod = p.nod || 0, w1 = 0, w2 = 0;
+    const bx = p.air || p.pose === 'down' ? 0 : p.baixa || 0, rb = p.pose === 'swim' || p.air ? 0 : sm(1.9, 3.1, sp) * (1 - sm(0, .6, bx)), cr = p.agacha || 0, ca = .43 * Q.q, cn = .405 * Q.q; let r1 = 0, r2 = 0, pf = rb, pel = 0, anca = 0, inc = 0, nod = p.nod || 0, w1 = 0, w2 = 0;
     if (rb > 0) {
       const J = sm(3.7, 6.3, sp), q = (Q.saia ? .66 : 1) * lerp(passo, 1, .65) * (1 + .04 * Math.sin(ph * .31 + p.id)), { p1, p2, anca: hq, d } = corrida(ph, J, ca, cn, q, cr), fr = Math.cos(ph + .2), ap = Math.cos(ph - Math.PI * d);
       hip = lerp(hip, hq, rb); bob *= 1 - rb; l1 = lerp(l1, p1[0], rb); l2 = lerp(l2, p2[0], rb); k1 = lerp(k1, p1[1], rb); k2 = lerp(k2, p2[1], rb); r1 = p1[2]; r2 = p2[2];
@@ -52,6 +52,11 @@ export class Crowd {
     // cada um tem o seu modo de estar parado: mãos nas ancas, no bolso ou apoiado na bengala
     if (calmo && sp < .1) { if (parado === 'ancas') { z1 = z2 = .72; f1 = f2 = -1.5; a1 = a2 = .12; e1 = e2 = -.35; } else if (parado === 'bolso') { a1 = .22; e1 = -.62; z1 = .16; f1 = -.2; some = 1; } }
     if (calmo && parado === 'bengala' && sp < 2.4) { baston = 1; a2 = -.38 - (sp < .1 ? 0 : s * am * .3); e2 = -.75; }
+    if (bx > .01) { // agachado: ancas em baixo, tronco para a frente, cabeça levantada e um pé sempre bem assente
+      const v = sm(.05, .7, sp), len = ca + cn, m = sm(0, .35, bx), [P1, P2] = furtivo(ph, sp, len), x = Math.cos(ph + .15) * v, ar = Math.sin(p.t * 1.9), h = lerp(Q.perna, .075 + len * (lerp(.62, .765, v) + .012 * ar * (1 - v) + .022 * v * Math.cos(2 * ph + 1.2)), bx); hip = lerp(hip, h, m); bob *= 1 - m;
+      const [L1, K1] = alcanca(hip - P1[1], P1[0], ca, cn), [L2, K2] = alcanca(hip - P2[1], P2[0], ca, cn); l1 = lerp(l1, L1, m); k1 = lerp(k1, K1, m); l2 = lerp(l2, L2, m); k2 = lerp(k2, K2, m); r1 = lerp(r1, P1[2], m); r2 = lerp(r2, P2[2], m); pf = Math.max(pf, m); w1 = w2 = .07 * bx;
+      lean = lerp(lean, lerp(.56, .5, v) + .015 * ar, bx); nod -= .44 * bx; pel = lerp(pel, .1 * (1 - v) - .1 * x, bx); tw = lerp(tw, -.12 * (1 - v) + .2 * x, bx); inc = .045 * Math.cos(ph - 1.6) * v * bx; some = 0;
+      if (st !== 'aim') { a1 = lerp(a1, -.5 - .3 * x + .03 * ar, bx); a2 = lerp(a2, -.42 + .3 * x + .03 * ar, bx); e1 = lerp(e1, -1.25 - .15 * x, bx); e2 = lerp(e2, -1.15 + .15 * x, bx); z1 = lerp(z1, .1, bx); z2 = lerp(z2, .1, bx); f1 = lerp(f1, -.32, bx); f2 = lerp(f2, -.32, bx); } }
     if (st === 'volante') { hip = .02; l1 = l2 = -1.5; k1 = k2 = .48; a1 = a2 = -1.05; e1 = e2 = -.45; sx = .03; bob = 0; }
     else if (st === 'sit') { hip = .02; l1 = l2 = -1.45; k1 = k2 = 1.25; a1 = a2 = -1.0; e1 = e2 = -.5; sx = .04; bob = 0; }
     else if (st === 'ride') { hip = .02; l1 = l2 = -1.1; k1 = k2 = 1.5; a1 = a2 = -1.05; e1 = e2 = -.25; sx = .16; lean = .22; bob = 0; }
@@ -84,8 +89,8 @@ export class Crowd {
     C.multiplyMatrices(A, R.makeRotationX(lean)); if (tw) C.multiply(R.makeRotationY(tw)); if (inc) C.multiply(R.makeRotationZ(-inc * 1.5)); l[n + 'tronco'].put(C, L.top, dois);
     const u = .28 * Q.br, v = .235 * Q.br, m = Q.lm; for (const [x, a, e, za, fa, d] of [[-Q.ox, a1, e1, z1, f1, some], [Q.ox, a2, e2, z2, f2, 0]]) {
       const g = Math.sign(x), z = g * (sx + .09 + za); if (L.slv) { this.limb('manga', C, x, Q.oy, Q.oz, a, z, u, .06 * m, L.top, D); this.limb('punho', D, 0, -u, 0, e, g * fa, v, .048 * m, L.top, R1); } else { this.limb('braco', C, x, Q.oy, Q.oz, a, z, u, .05 * m, L.skin, D); this.put('curta', S.multiplyMatrices(D, B.makeScale(.062 * m, u, .062 * m)), L.top); this.limb('antebraco', D, 0, -u, 0, e, g * fa, v, .044 * m, L.skin, R1); }
-      if (d) continue; S.multiplyMatrices(R1, T.makeTranslation(0, -v, 0)).multiply(B.makeScale(Q.mao * (g > 0 ? -1 : 1) * (1 + .15 * rb), Q.mao * (1 - .36 * Math.max(rb, p.air ? .5 : 0)), Q.mao)); l[perto ? 'mao' : 'luva'].put(S, L.skin); if (baston && x > 0) { const E = S.elements, X = E[12], Y = E[13] - .06, Z = E[14]; B.makeRotationY(p.h).setPosition(X, Y, Z).multiply(R.makeScale(1, Math.max(.2, Y - p.y - .02), 1)); l.bengala.put(B, BRANCO); } }
-    D.multiplyMatrices(C, T.makeTranslation(0, Q.py, Q.pz)); if (rb > 0 || p.air) D.multiply(R.makeRotationY(-(tw + pel) * .85)); if (nod + lean * .8 * rb) D.multiply(R.makeRotationX(nod - lean * .8 * rb)); l[n + (perto ? 'perto' : 'longe')].put(D, L.skin, L.hair || L.barba || CINZA);
+      if (d) continue; S.multiplyMatrices(R1, T.makeTranslation(0, -v, 0)).multiply(B.makeScale(Q.mao * (g > 0 ? -1 : 1) * (1 + .15 * rb), Q.mao * (1 - .36 * Math.max(rb, p.air ? .5 : 0, bx * .6)), Q.mao)); l[perto ? 'mao' : 'luva'].put(S, L.skin); if (baston && x > 0) { const E = S.elements, X = E[12], Y = E[13] - .06, Z = E[14]; B.makeRotationY(p.h).setPosition(X, Y, Z).multiply(R.makeScale(1, Math.max(.2, Y - p.y - .02), 1)); l.bengala.put(B, BRANCO); } }
+    D.multiplyMatrices(C, T.makeTranslation(0, Q.py, Q.pz)); if (rb > 0 || p.air || bx > 0) D.multiply(R.makeRotationY(-(tw + pel) * .85)); if (nod + lean * .8 * rb) D.multiply(R.makeRotationX(nod - lean * .8 * rb)); l[n + (perto ? 'perto' : 'longe')].put(D, L.skin, L.hair || L.barba || CINZA);
     if (L.hat) { const [w, h, f, y, z] = Q.chapeu; D.multiply(T.makeTranslation(0, y, z)).multiply(B.makeScale(w, h, f)); l[L.boina ? 'boina' : 'bone'].put(D, L.hat); }
   }
 }
@@ -101,7 +106,7 @@ export const LOOK = (o) => { const r = { tipo: 'homem', shoe: c3(0x1d1a18), slv:
 let ID = 0;
 export class Person {
   constructor(x, z, look, o = {}) { Object.assign(this, { x, z, y: 0, h: rnd(TAU), look: look || randomLook(), t: rnd(10), id: ++ID, phase: rnd(6), anim: 0, pose: null, poseT: 0, punch: 0, hp: 60, vx: 0, vz: 0, vy: 0, say: null, scale: rnd(.95, 1.05) }, o); }
-  tick(dt) { this.t += dt; this.poseT += dt; this.phase += dt * (this.anim < .1 ? 0 : this.anim < 1.8 ? 3.6 + this.anim * 1.75 : 6.75 + (this.anim - 1.8) * .95); if (this.punch > 0) this.punch -= dt; if (this.kick > 0) this.kick -= dt; }
+  tick(dt) { this.t += dt; this.poseT += dt; this.phase += dt * cadencia(this.anim, this.baixa > .5); if (this.punch > 0) this.punch -= dt; if (this.kick > 0) this.kick -= dt; }
   setPose(p) { if (this.pose !== p) { this.pose = p; this.poseT = 0; } }
 }
 

@@ -1,14 +1,15 @@
+import { quantas, gasta } from './inventario.js';
 import { THREE, clamp, lerp, damp, rnd, pick, dist } from './util.js';
 
 // Pistola do terceiro lugar: o modelo, os tiros e as zonas do corpo.
 // Quantos tiros deitam alguém abaixo, por zona. As zonas somam-se: um no corpo e dois nas pernas também chega.
 export const TIROS = { cabeca: 1, corpo: 2, pernas: 3 };
-// Uma linha por arma, pela ordem dos lugares (0 punhos, 1 fisga, 2 pistola). alcance: até onde acerta, em metros. pente: balas que cabem no carregador. recarga: segundos.
+// Uma linha por arma, pela ordem dos lugares (0 punhos, 1 fisga, 2 pistola). alcance: até onde acerta, em metros. pente: balas que cabem no carregador. municao: o objeto do inventário que gasta ao recarregar. recarga: segundos.
 // auto: a segurar, dispara em rajada ao fim de 'espera' segundos. A pistola dá um tiro por clique; fica pronto para outras armas
 export const ARMAS = {
   0: { alcance: 1.9 },
   1: { alcance: 18 },
-  2: { alcance: 25, pente: 17, recarga: 1.5, auto: false, cadencia: .13, espera: .24, coice: .012 },
+  2: { alcance: 28, pente: 17, municao: 'balas', recarga: 1.5, auto: false, cadencia: .13, espera: .24, coice: .012 },
 };
 const comPente = Object.keys(ARMAS).filter(k => ARMAS[k].pente);
 // balas no carregador de cada arma: cheias no início, ou o que estava gravado
@@ -57,22 +58,24 @@ export const mira = G => pode(G) && (G.keys.has('Aim') || G.time < (G.aimU || 0)
 export function gatilho(G, dt) {
   const P = G.P; P.arma = G.weapon === 2; P.coice = Math.max(0, (P.coice || 0) - dt * 9); P.mira = Math.atan2(.2 - Math.sin(G.camPitch) * 10, Math.cos(G.camPitch) * 10); G.balaT = Math.max(0, (G.balaT || 0) - dt); abre(G, dt); if (!pode(G)) { G.rajada = 0; P.recarga = 0; return; }
   const W = ARMAS[G.weapon]; if ((G.alT = (G.alT || 0) - dt) < 0) { G.alT = .1; const [o, d] = centro(G); G.aoAlcance = !!raio(G, o, d, W.alcance).tipo; }
-  if (P.recarga > 0) { const a = P.recarga; P.recarga += dt / W.recarga; for (const [t, s] of [[.14, 1], [.62, 1.3], [.84, .8]]) if (a < t && P.recarga >= t) { G.snd.sfx('pente', s); if (t === .62) { G.pente[G.weapon] = W.pente; G.save(); } } if (P.recarga >= 1) P.recarga = 0; else return; }
+  if (P.rola) { G.rajada = 0; P.recarga = 0; return; }
+  if (P.recarga > 0) { const a = P.recarga; P.recarga += dt / W.recarga; for (const [t, s] of [[.14, 1], [.62, 1.3], [.84, .8]]) if (a < t && P.recarga >= t) { G.snd.sfx('pente', s); if (t === .62) { G.pente[G.weapon] += gasta(G, W.municao, W.pente - G.pente[G.weapon]); G.save(); } } if (P.recarga >= 1) P.recarga = 0; else return; }
   if (G.hit('Fire') && G.balaT <= 0) { G.rajada = 1; G.gatT = G.time; dispara(G); } else if (!G.keys.has('Fire')) G.rajada = 0; else if (W.auto && G.rajada && G.time - G.gatT > W.espera && G.balaT <= 0) { G.rajada++; dispara(G); }
 }
-// carrega o carregador até ao fim, se faltar pelo menos uma bala. Trocar de arma, cair ou entrar num carro antes de o carregador entrar cancela
-export function recarrega(G) { if (!pode(G) || G.P.recarga > 0 || G.pente[G.weapon] >= ARMAS[G.weapon].pente) return false; G.P.recarga = .001; G.rajada = 0; return true; }
+// enche o carregador com as balas do inventário, se faltar pelo menos uma. Se não chegarem, mete as que houver. Trocar de arma, cair ou entrar num carro antes de o carregador entrar cancela
+export function recarrega(G) { const W = ARMAS[G.weapon]; if (!pode(G) || G.P.rola || G.P.recarga > 0 || G.pente[G.weapon] >= W.pente) return false; if (!quantas(G, W.municao)) { G.hud.toast('Não tens mais balas.', 'bad'); return false; } G.P.recarga = .001; G.rajada = 0; return true; }
 // linha do centro da mira, a começar à altura do jogador para não acertar no que está atrás dele
 const altura = P => P.y + lerp(1.32, .85, P.baixa || 0);
 function centro(G) { const P = G.P, c = G.cam.position, d = new THREE.Vector3(); G.cam.getWorldDirection(d); return [mais(c, d, Math.max(0, (P.x - c.x) * d.x + (altura(P) - c.y) * d.y + (P.z - c.z) * d.z)), { x: d.x, y: d.y, z: d.z }]; }
 // quanto está aberta a mira: alarga depressa e fecha devagar
 function abre(G, dt) {
-  const P = G.P, v = P.anim, A = PRECISAO, m = G.keys.has('Aim') && pode(G), a = m ? A.mirarAndar * clamp((v - .1) / 1.6, 0, 1) : v < 3.7 ? lerp(A.parado, A.andar, clamp((v - .1) / 3, 0, 1)) : lerp(A.andar, A.correr, clamp((v - 3.8) / 2.4, 0, 1)), q = a * (1 - .35 * (P.baixa || 0)) + (P.air ? A.ar : 0);
+  const P = G.P, v = P.anim, A = PRECISAO, m = G.keys.has('Aim') && pode(G), a = m ? A.mirarAndar * clamp((v - .1) / 1.6, 0, 1) : v < 3.7 ? lerp(A.parado, A.andar, clamp((v - .1) / 3, 0, 1)) : lerp(A.andar, A.correr, clamp((v - 3.8) / 2.4, 0, 1)); let q = a * (1 - .35 * (P.baixa || 0)) + (P.air ? A.ar : 0);
+  if (P.rola) q = A.correr;
   G.recuo = m ? 0 : Math.max(0, (G.recuo || 0) - dt * .045); G.cone = damp(G.cone ?? q, q, q > (G.cone ?? 0) ? 16 : 9, dt); if (q === 0 && G.cone < .0012) G.cone = 0;
 }
 export const cone = G => Math.min(.13, (G.cone || 0) + (G.recuo || 0));
 function dispara(G) {
-  const P = G.P, W = ARMAS[G.weapon]; if (G.pente[G.weapon] < 1) { G.rajada = 0; G.balaT = .25; G.snd.sfx('seco'); if (G.time - (G.secoT ?? -9) > 4) { G.secoT = G.time; G.hud.toast(document.body.classList.contains('touch') ? 'Sem balas. Toca em Recarga.' : 'Sem balas. Carrega no R para recarregar.'); } return; }
+  const P = G.P, W = ARMAS[G.weapon]; if (G.pente[G.weapon] < 1) { G.rajada = 0; G.balaT = .25; G.snd.sfx('seco'); if (G.time - (G.secoT ?? -9) > 4) { G.secoT = G.time; G.hud.toast(!quantas(G, W.municao) ? 'Ficaste sem balas.' : document.body.classList.contains('touch') ? 'Sem balas. Toca em Recarga.' : 'Sem balas. Carrega no R para recarregar.'); } return; }
   G.pente[G.weapon]--; G.balaT = W.cadencia; G.aimU = G.time + .9; if (P.pose !== 'aim') P.setPose('aim'); P.h = G.camYaw;
   const peito = { x: P.x, y: altura(P), z: P.z }; let [o, d] = centro(G), r = raio(G, o, d, W.alcance);
   if (r.tipo !== 'pessoa' && document.body.classList.contains('touch')) { // no telemóvel, um tiro que passa rente vai ao tronco

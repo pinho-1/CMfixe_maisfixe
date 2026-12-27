@@ -60,3 +60,10 @@ export function salta(P, pede, chao, dt, som) {
 export function pernas(P, mira, dt) {
   const v = Math.hypot(P.vx, P.vz); let r = 0; if (mira && v > .4) { r = wrap(Math.atan2(P.vx, P.vz) - P.h); if (Math.abs(r) > (P.re < 0 ? 1.4 : 1.75)) { P.re = -1; r = wrap(r + Math.PI); } else P.re = 1; } else P.re = 1; P.vira = damp(P.vira || 0, r, 11, dt); if (Math.abs(P.vira) < .005) P.vira = 0;
 }
+// Rolamento a mirar: u vai de 0 a 1. O corpo vira-se para onde rola, dá a volta e acaba outra vez virado para a mira. Se for para trás, rola de costas
+const ROLA = .82, giro = wrap;
+export function comecaRola(P, a, cam) { P.rola = 1e-3; P.rolaA = a; P.rolaT = Math.abs(giro(a - cam)) > 1.9 ? -1 : 1; P.recarga = 0; P.agacha = P.prep = P.cai = 0; }
+export function rola(P, cam, dt) {
+  const a = P.rola, u = P.rola = a + dt / ROLA; if (a < .84 && u >= .84) P.poseT = 0; if (u >= 1) { P.rola = 0; P.h = cam; return; }
+  P.h = cam + giro(P.rolaA - cam + (P.rolaT < 0 ? Math.PI : 0)) * sm(0, .16, u) * (1 - sm(.76, 1, u)); const v = 4.6 * (1 - .6 * sm(.55, 1, u)); P.vx = damp(P.vx, Math.sin(P.rolaA) * v, 16, dt); P.vz = damp(P.vz, Math.cos(P.rolaA) * v, 16, dt); P.acel = 0;
+}

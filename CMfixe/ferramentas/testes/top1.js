@@ -1,0 +1,3 @@
+// vista de cima: V="x,z,metros de largura;..."
+await p.evaluate(()=>{document.getElementById('hud').style.display='none'}); const o0=process.env.O||'q'; let i=0;
+for(const [x,z,W=80] of process.env.V.split(';').map(s=>s.split(',').map(Number))){ await p.evaluate(([x,z,W])=>{ G.P.x=x;G.P.z=z;G.fresh=0;G.pop0=0;sim(1.2);G.P.y=-50; const c=G.cam,a=c.aspect,f=20,h=W/a/2/Math.tan(f*Math.PI/360),r=G.camera,far=c.far;G.camera=()=>{};c.fov=f;c.far=2000;c.updateProjectionMatrix();c.up.set(0,0,-1);const y=G.w.H(x,z);c.position.set(x,y+h,z);c.lookAt(x,y,z);G.cullT=0;const s=G.scene.fog;G.scene.fog=null;G.render(1/60,true);G.scene.fog=s;G.camera=r;c.up.set(0,1,0);c.far=far },[x,z,W]); await p.screenshot({path:`/tmp/${o0}${i++}.jpg`,type:'jpeg',quality:86}) }

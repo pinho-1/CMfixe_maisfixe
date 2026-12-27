@@ -1,0 +1,2 @@
+# lojas.sh saida colunas "1,2,3,4" "5,6,7" ... : cada grupo em paralelo; DIST, ALT, DESV, FOV, NOITE por ambiente
+cd /home/user/scripts; . ./srv.sh; n=$1; k=$2; shift 2; i=0; for g in "$@"; do i=$((i+1)); rm -f /tmp/f/$n$i.jpg; (cat pre.js lojas.js > /tmp/_$n$i.js; O=$n${i}_ IDS="$g" VP=${VP:-900x620} timeout 150 node play.mjs /tmp/_$n$i.js > /tmp/f/$n$i.log 2>&1; f=""; j=0; for q in $(echo $g | tr ',' ' '); do f="$f /tmp/$n${i}_$j.jpg"; j=$((j+1)); done; python3 sheet.py /tmp/f/$n$i.jpg $k $f) & P="$P $!"; done; wait $P; cat /tmp/f/$n[0-9].log

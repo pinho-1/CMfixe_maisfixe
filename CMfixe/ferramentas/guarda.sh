@@ -1,0 +1,6 @@
+# guarda o jogo, as ferramentas e as notas na pasta partilhada do projeto (uso: bash guarda.sh)
+S=/mnt/project-files/raia-brava; mkdir -p $S/game/js $S/game/data $S/game/lib $S/ferramentas/testes $S/ferramentas/dados $S/notas
+L=/home/user/limpa; cp $L/index.html $S/game/; cp $L/js/*.js $S/game/js/; cp $L/data/* $S/game/data/
+cd /home/user/scripts; cp build2.py edits.py fetch.py fix.py fecha.py aparas.py vis.py vis_extra.py pisos.py dados.sh gba2.py gba3.py shops.py mapa.py olha.py rota.py sheet.py perto.py quem.py ondefica.py soltas.py cruza.py xis.py duplos.py dentes.py lint.py limpa.sh guarda.sh $S/ferramentas/
+cp srv.sh sv.sh top.sh foto.sh foto3.sh lote.sh casas.sh ruas.sh play.mjs playw.mjs pre.js pub.mjs a9.js a12.js b1.js b2.js b4.js b5.js b7.js c1.js c4.js c8.js n1.js t1.js t5.js h1.js rl.js ru1.js sv1.js top1.js lamp.js salto.js voa.js puxao.js soltasjs.js narua.js gente.js parado.js buracos.js lant.js err.mjs tri.mjs duo5.mjs perfil3.mjs perfils.mjs cpu.mjs lojas.sh lojas.js vercafes.js esplanadas.js chega.js puxao2.js puxao3.js traco.js dentro.js cena.mjs porarv.mjs abre.mjs foto4.sh $S/ferramentas/testes/
+cp /home/user/notes/fachadas.txt /home/user/notes/ruas.txt $S/notas/

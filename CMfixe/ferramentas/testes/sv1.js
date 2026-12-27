@@ -1,0 +1,3 @@
+// mesma posição e direção das vistas do Street View: V="x,z,rumo,inclinação;..."
+await p.evaluate(()=>{document.getElementById('hud').style.display='none'}); const o0=process.env.O||'q'; const vs=process.env.V.split(';').map(s=>s.split(',').map(Number)); let i=0;
+for(const [x,z,h,pt=8,alt=2.5,f=90] of vs){ await p.evaluate(([x,z,h,pt,alt,f])=>{ G.P.x=x;G.P.z=z;G.fresh=0;G.pop0=0;sim(1.2);G.P.y=-50; const a=h*Math.PI/180,b=pt*Math.PI/180,y=G.w.H(x,z)+alt; view(x,y,z,x+Math.sin(a)*Math.cos(b)*20,y+Math.sin(b)*20,z-Math.cos(a)*Math.cos(b)*20,f)},[x,z,h,pt,alt,f]); await p.screenshot({path:`/tmp/${o0}${i++}.jpg`,type:'jpeg',quality:86}) }

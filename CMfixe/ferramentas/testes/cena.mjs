@@ -1,0 +1,9 @@
+// o mesmo sítio visto pelas duas versões, com a contagem do que se desenha: node cena.mjs "jardim,89,-253,60,-300;..."
+import { createRequire } from 'module'; const { chromium } = createRequire('/home/user/game/')('playwright-core');
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const S=process.argv[2].split(';').map(s=>s.split(',').map((v,i)=>i?+v:v)); let k=0;
+for(const u of ['v2/index.html','index.html']){ const p=await b.newPage({viewport:{width:960,height:540}}); p.on('pageerror',e=>console.log('ERR',e.message)); await p.addInitScript(()=>{window.__manual=1}); await p.route(/fonts\./,r=>r.abort()); await p.goto('http://localhost:8099/'+u); await p.waitForFunction(()=>window.G&&G.state==='menu',null,{timeout:50000});
+ await p.evaluate(()=>{ G.begin(false); });
+ for(const [n,x,z,X,Z] of S){ console.log(u.slice(0,8),n,await p.evaluate(([x,z,X,Z])=>{ const q={...G.w.push(x,z,.4)}; G.P.x=q.px;G.P.z=q.pz; G.fresh=0;G.pop0=0; for(let i=0;i<50;i++)G.frame(1/30,false); G.P.x=q.px;G.P.z=q.pz; G.camYaw=Math.atan2(X-x,Z-z); G.camPitch=.1; G.frame(1/60,true); for(const c of G.scene.children) if(c!==G.w.group&&!c.isLight&&!(c.isMesh&&c.material.type==='ShaderMaterial')) c.visible=false; const i=G.ren.info; i.autoReset=false; i.reset(); G.ren.shadowMap.needsUpdate=false; G.ren.render(G.scene,G.cam); const a=[i.render.calls,i.render.triangles]; i.reset(); G.ren.shadowMap.needsUpdate=true; G.ren.render(G.scene,G.cam); const c=[i.render.calls,i.render.triangles]; i.autoReset=true; return 'câmara '+[G.cam.position.x,G.cam.position.y,G.cam.position.z].map(v=>v.toFixed(2))+' desenhos '+a+' com sombras '+c+' hora '+G.clock.toFixed(2)+' sombra '+G.sun.castShadow; },[x,z,X,Z])); if(process.env.FOTO) await p.screenshot({path:'/tmp/f/cena'+(k++)+'.jpg',type:'jpeg',quality:80}); }
+ await p.close(); }
+await b.close();

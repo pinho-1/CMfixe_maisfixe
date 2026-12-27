@@ -1,0 +1,2 @@
+# faz /home/user/limpa: a cópia exata do que vai para a página (sem ficheiros de teste)
+rm -rf /home/user/limpa; mkdir -p /home/user/limpa; cd /home/user/game; tar cf - --exclude=node_modules --exclude=./view.html --exclude=./atl.html --exclude=./pisos.html --exclude=./v1 --exclude=./v2 --exclude=./pub --exclude=./package.json --exclude=./package-lock.json --exclude=./js/landmarks.js . | tar xf - -C /home/user/limpa

@@ -1,0 +1,935 @@
+# Casas vistas uma a uma no Street View (out. 2024, só a olho). Índices = data/town_v2.json. n pisos, h beirado, r telhado, w parede, b faixa, f moldura, En="r/c|1.º|2.º"
+# tokens: w janela W janela larga s pequena a arco d porta G garagem D porta vidro V montra l cobogó . vazio o vão escuro P alpendre b porta de sacada; [..] varanda corrida {..} varanda recolhida
+## Av. Calouste Gulbenkian, de SO para NE
+1623 h=5.8 r=flat p=.9 w=branco f=pedra E0="a a a a a" E1="a a a a a a a" cornija, sem faixa; placas à frente (sebe)
+1630 h=3.7 r=gable w=branco E2="s . s . s . . d"
+1628 n=2 r=hip w=branco b=marmB:.5 E3="W . W W|w w W" E0="G .|. b"
+1622 n=2 r=hip w=branco b=gran:.55 f=pedra g=winD u=winE.verde gr=preto E0="s s a a a|W w w W"
+1631 n=2 r=flat p=.5 w=branco f=azulC pil=azulC E1="D . d . w . d|w b w b w" PASTELARIA FORTALEZA (a frente está em cafes.js)
+1640 parte SO (18 m) baixa h=4.4 telha, janelas tapadas a bege; resto n=3 h=11 branco com reboco caído a tijolo, janelas em arco com grades, porta verde
+1642 n=2 r=flat p=.6 w=branco f=cinza b=marmB:.7 esquina REDONDA, varanda corrida a toda a volta com grade preta ondulada, janelas estore branco
+1770 n=2 h=8 r=flat p=.6 w=brancoS b=cinza:1.2 f=pedra E4="a a a a A a a a a a|a a a a b a a a a a"
+1768 n=1 h=4 r=gable w=branco u=verde E1="w d w"
+1742 n=2 r=hip w=#cfc5b5 E0="G w|[b w]" E1="w w|[w b w]" v=balu 2 chaminés
+1745 n=2 r=gable w=#d8cbb8 toldo creme, portão branco
+1805 n=2 r=hip w=#d9c79a E0="w w l w|[b w] l w w" E1="d w|{b w}" muro blocos de mármore creme
+1802 n=1 h=3.3 r=gable w=mosaico rosa/castanho E3="w D" E2="w d"
+1803 n=2 r=hip w=branco E5="farmacia|[b W] W" toldo verde no 1.º
+1808 n=2 r=hip w=#c2bb9f E5="w l d w l w|[b w l b w l]" parapeito cheio oliva, muro bege com grade
+1807 n=2 r=hip w=branco E0="G w w|{b w b}" E1="w w|w w" garagem vinho v=balu.bco
+2656 n=2 r=hip w=#c9bda9 E0="d G w|[b w b w]" garagem madeira v=balu.bco
+2655 n=2 r=hip w=#c7c4ae E0="P w P|{b w b w}" E1="w d w|{b w b}"
+2651 n=2 r=hip w=#cbbd9d E3="l . .|l . ." E0="{d} w G|{b} w {b}" cobogó branco a toda a altura na esquina
+2663 n=2 r=hip w=branco E0="P W P|[b W b]" E1="l w|l b" parapeito branco cheio
+2670 n=2 r=gable w=#dcdcd6 E0="w w W|[b w] [b w]" E1=". .|. ."
+2671 n=2 r=gable w=#c9c5bb
+2672 n=2 r=hip w=#cdd0bf E3="w w w w|{b w}{b w}{b w}" v=rail2.bco muro bege grade branca
+2677 n=2 r=hip w=branco E3="W d|[b W b]" v=rail2.preto pilar de pedra
+2676 n=2 r=hip w=#d9cdb8 E5="G w w|[b w b]" parapeito cheio
+2556 n=2 r=hip w=#d5c8b8 beirado largo E1="w d w|[b w b]" E2="w w . w|[w b . b]" v=rail2.preto muro pedra creme
+2680 n=2 r=gable w=branco E3="w d w|w w w" portão verde laranjeira
+2561 n=2 r=gable w=branco
+2559 n=1 h=3.7 r=hip w=#d3c7b0 E1="P w w" muro blocos mármore, grade branca ondulada
+2537 n=2 r=hip w=#d0c3a4 b=marmB:.7 E2="w W d w|[b w] w w" E3="w w|w w" muro mármore rosado, grade branca em X, laranjeiras
+2571 n=2 r=flat w=branco letreiro azul
+2572 n=2 r=hip w=#d9ccb0 E0="G d w|[W b W]"
+2575 n=1 h=3.6 r=flat w=branco café com esplanada E0="D V V" (o toldo e a frente estão em cafes.js)
+2504 n=2 r=gable w=branco igual à Casita (4 fogos)
+2505 n=1 h=4 r=hip w=branco muito tapada por árvores, muro mármore branco grade preta
+2971 n=2 r=hip w=branco E1="d W .|[b W b]" portadas verdes, portão verde
+2506 n=1 h=3.9 r=hip w=#efe6d0 E3="G W d w" toldo creme, muro pedra fina
+2976 n=1 h=4.4 r=gable w=branco E0="w d w w" E3="w . ." portadas castanhas, grade preta em losangos
+2979 n=1 h=3.7 r=gable w=branco E1="G s P W w" garagem vinho em arco, portadas verdes, painel solar
+2983 n=2 r=gable w=#dccb96 E1="w w W w|[b w][b W]" metade cinza, metade amarela, AC
+2975 n=1 h=4 r=hip w=branco f=pedra E4="W d w" janelas castanhas
+2990 n=1 h=4.4 r=hip w=branco E0="w d W W" porta castanho-avermelhada com degraus, canto redondo, muro de pedra irregular, portões pretos
+3000 n=2 h=5.6 r=gable w=branco E0="G w|w w" gr=preto
+2999 n=2 r=gable w=branco u=winE.verde
+2992 n=2 r=gable w=branco u=winE.verde
+2993 n=2 r=gable w=branco E1="w d|[b W]" verde, telhadinho entre pisos v=rail.preto
+2994 n=2 r=gable w=branco E1="w d|[b W]" verde
+2997 n=2 r=gable w=branco E2="w d w|[b W] W" verde, telhadinho entre pisos
+2998 n=1 h=3.8 r=mansarda tc=cinza w=branco portadas castanhas
+2995 n=2 r=hip w=branco u=winE.verde E3="w d|b w" v=rail.preto
+2237 n=2 r=hip w=branco E0="w w w|[b w b]" E1="P w w|[b w b]" toldo verde, muro com balaústres brancos
+3047 n=1 h=4.4 r=hip w=#d8c9a6 E1="{w d} w {W}" muro blocos creme, grade preta
+3050 n=1 h=3.6 r=mansarda tc=preta w=branco E3="W . W" portadas brancas com ferragens pretas, lucarna branca, muro mármore com tubos brancos, palmeiras em vasos
+2221 n=2 r=gable w=#f0d98a E1="w W d G|[b w b w]" portadas verdes, muro pedra fina com barras
+2219 n=2 r=gable w=branco
+2218 n=2 h=6.2 r=hip w=branco b=marmB:.9 E1="w w|[b w b]" E2="w . w|[b s b]" v=rail.preto beirado largo
+3312 n=1 h=4.2 r=gable w=branco
+3318 n=3 h=9 r=gable w=branco E1="w d w w|[b w b w]|[b w b w]" portadas castanhas, escadas exteriores, barras pretas
+3315 n=2 r=hip w=branco E3="P W|[b W]" portadas verdes, alpendre com colunas
+3327 n=2 r=gable w=#cfc8b8
+3316 n=2 r=gable w=branco b=almagre:.6 E5="G w|[b W] b" portadas verdes
+3324 n=2 r=gable w=branco escadas exteriores
+3340 n=3 h=9 r=gable w=branco b=marmB:.7 E2="W d w|[W b W]|[W b W]" portadas verdes, escadas exteriores, barras pretas
+3326 n=1 h=3.2 r=gable w=branco porta cinza-azulada
+3331 n=2 h=6 r=gable w=branco b=azulC:1
+3334 n=1 h=3.6 r=gable w=branco b=azulC:.7 E0="s s s s s d s s s"
+## Prédios amarelos (R. do Emigrante)
+B (3052 lado NE) n=5 h=14.7; A n=3 h=10.5; C n=3 h=10; D n=3 h=9.7; ver mapa.md
+## R. do Emigrante, de NO para SE
+3335 n=3 h=9 r=gable w=branco E1="d W w|[b s W]|[b W b]" barras pretas, escada exterior à direita, muro mármore baixo
+3336 n=2 r=gable w=branco E1="W . d w|[b W] W" toldo branco, muro às riscas pretas/creme
+3429 n=2 r=flat w=#d9d6de E0="W d|[b W]" lilás-cinza, portadas verdes, escada
+3430 n=2 r=gable w=branco
+3427 n=2 r=gable w=branco E1="G W d w|[b w b]" vasos na varanda
+3431 (Largo Dr. Alberto Santos) corpo branco 2 pisos comprido com chaminé h=7, janelas com moldura de pedra, 4 mastros à frente
+3065 n=2 r=gable w=#efe6d4 E2="w d w|[b w] w" laranjeiras, muro creme
+3290 n=2 r=gable w=#e9e2d6 E2="V D|[b w]" pastelaria com guarda-sóis vermelhos
+3291 n=2 r=gable w=branco u=winE.verde d=verde E2="W d|b b" muro branco grade castanha
+3285 n=1 h=4.2 r=gable w=branco
+3069 n=1 h=5 r=gable w=branco u=castanho E0="G . W . d w" r/c elevado, escada exterior com balaústres brancos
+3078 n=2 r=gable w=#e6e3de E0="G w d|[b w] w" v=balu.bco
+3081 n=2 r=gable w=branco E0="a a a . W|s s [b . W]" v=rail2.verde arcos no alpendre
+3289 n=2 r=hip w=branco E0="P a a w|{b w} W"
+3281 n=2 r=gable w=branco u=winE.verde E1="b b s|[b] s" telhadinho entre pisos
+3271 n=2 r=gable w=branco f=ocreV E0="w w|w w w" E1="W w w|W [b b]" toldo às riscas castanhas, escada exterior
+3286 n=2 r=gable w=#ebe8e3 E2="W w . W|[b w] W W" v=rail2.preto
+3283 n=2 r=gable w=#d98f78 b=pedraE:1.1 salmão E0="G w d|w W w" E1="w d w|w w w"
+3282 n=1 h=3.4 r=flat w=branco E1="G . ." terraço coberto
+3272 n=2 r=gable w=branco
+3266 n=2 r=gable w=branco E0="P W d|W w" portadas verdes, telhadinho, muro mármore cinza
+3265 n=2 r=hip w=branco E2="w d|[b w]"
+3184 n=2 r=gable w=branco u=castanho
+3181 n=2 r=hip w=branco E0="w a d a|w b w" portadas verdes
+3159 n=2 r=hip w=branco
+3156,3157,3158 n=1 h=3.6 r=gable w=branco alpendre com telha
+## R. 25 de Abril, de NE para SO
+3005 n=2 r=hip w=#f0dfae E0="W d G|[W d] o" pilastras brancas, portas castanhas, muro blocos mármore, grade castanha
+3004 n=2 h=5.8 r=hip w=#f0e0b0 portadas verdes, laranjeiras, sebe
+# w2=cor do 1.º piso quando muda; az=azulejo
+2954 n=2 r=gable w=#e6dcc8 w2=branco f=ocreV E0=". .|w w" E1="w d w|w b" pérgula com hera ao lado
+2950 n=2 r=gable w=branco
+2955 n=2 r=gable w=branco E1="w W w|{b b}" arcos na varanda, grade preta trabalhada, muro mármore
+2956 n=2 r=gable w=branco u=winE.#b8803a E1="s P s|w [b] w" porta em arco, telhadinhos, grade castanha
+2957 n=2 r=gable w=branco u=winE.#b8803a
+2964 n=1 h=4 r=gable w=branco
+2966 n=2 h=6.8 r=flat p=.4 w=branco w2=#e3c283 b=marmB:.7 f=pedra E0="w . .|w . ." E1="w . | w ac // w w d w|w w w w" (2.ª metade: r/c areia, 1.º branco, janelas verdes, telha)
+2515 n=2 h=7 r=flat p=.4 w=branco b=marmB:.7 E2="d // G . w w|l // l w s b b" 1.ª parte r/c bege porta branca; garagem vinho; grades vermelhas
+2967 n=2 r=gable w=#efd0a0 b=pedra:.8 E4="w w .|w w ." E0="P d l w|{b b} l W" v=rail.preto
+2513 n=2 r=gable w=#f0efe8 u=winB.verdA E1="w w|w w" E2=". .|W ."
+2512 n=2 r=flat w=#f0efe8 E2="D V|. W" u=winB.verdA
+2521 n=1 h=3.6 r=hip w=branco u=winE.verde E0="W . W" muro branco 1,9 m com tijolo vazado em triângulos
+2528 n=2 r=gable w=branco E2=". w w|[b] w ." E3="w|w" toldo castanho
+2542 n=2 r=gable w=#d8d2c2 E2 em tijolo laranja, E3="w w|w w" frontão
+2522 n=1 h=3.9 r=gable w=#ddd6c8 E3=". w . ." muro rosado com grade
+2529 n=1 h=3.4 r=flat w=branco E1="G . ." terraço com grade, garagem castanha
+2547 n=2 h=6.8 r=hip w=#e2e0ea w2=#b9c4a6 b=pedraB:.8 f=pedra E1="P w .|{b b} b" E2="w w .|w w w" v=rail2.preto canto redondo
+2551 n=1 h=3.4 r=gable az=verde E0="d w ." porta branca com bandeira, santo no azulejo
+2552 n=1 h=3.4 r=gable w=#c3a478 E0="w d w" madeira castanha
+2553 n=2 h=7 r=flat w=#d6d2cc b=marm E0="V V|[b b] w" v=rail2.preto loja com estore metálico cinza
+2554 n=2 h=6.8 r=flat p=.5 w=branco b=marmC:.7 E0="s d s d|W w [b w]" v=rail2.preto platibanda em degrau
+2689 n=2 r=hip w=#c9c5bd E1="w d|w w"
+2685 n=1 h=3.7 r=gable w=#c9c7a5 f=verde E1="d w d w" portas e portadas verdes, empena cinza com chaminé; muro branco com cobógó verde ao lado
+2684 n=2 r=gable w=#cdb692 E1="g W .|[b w] s" v=rail2.bco portão e varanda branca
+2683 n=2 r=hip w=#a5a08c b=marmB:.6 E1="w G|s w" garagem castanha
+2690 n=1 h=4 r=flat w=branco E0="G ." portão grande vinho
+2718 n=2 r=flat w=#c99f8b w2=#e0d9cf E0="d w o|w w [b]" r/c em placa de mármore, varanda com flores v=rail2.bco
+2717 n=2 h=6.6 r=gable w=branco E0="G|." terraço por cima da garagem verde
+2720 n=2 r=gable w=branco E0="V s|[b w]" v=rail2.preto loja com letreiro azul "KIRIN"
+2722 n=1 h=3.6 r=flat w=branco b=pedra E1="w s w"
+2666 n=2 h=6.8 r=hip w=branco b=pedraB:.8 E0="d w P|. s {b b}" E5="|[b]" canto redondo v=rail2.#8a4a35 porta preta vidrada, alpendre
+2723 n=2 r=hip w=#d3b57f b=marmB:.7 E0="W d .|W b w" [varanda corrida] v=rail2.bco porta castanha com vidro
+2724 n=2 h=6.8 r=flat p=.4 w=branco f=verdeE E0="d d s|[b b] w" v=rail2.preto lanternas
+2730 n=2 h=6.6 r=flat p=.5 w=branco b=cinza:1 E0="s w . d|. o ." canto redondo, janela oval
+2727 n=1 h=4.2 r=flat p=.6 w=branco b=marmB:.6 E1="G . ." terraço, garagem verde, canto do muro redondo
+2742 n=2 r=hip w=#d9c48f escada exterior
+2731 n=2 r=flat p=.5 w=#dac694 E0="w d w|w b w"
+2738 n=2 r=gable w=branco E1="w d w|w w w"
+2739 n=1 r=gable w=branco
+1727 n=1 h=3.8 r=flat w=branco
+2737 n=2 h=6.4 r=gable w=branco f=cinza b=cinza:.6 E1="W d w|W W" r/c saliente com telhadinho, AC, portadas brancas
+1729 n=2 h=7 r=flat p=.4 w=branco b=marm E1="V D V V|w w W w" lojas: letreiro azul "Zurich", toldos bege, janelas vermelhas
+1726 n=1 h=3.8 r=flat w=#efece4 E1="G2 . ." portão castanho duas folhas; atrás corpo de 2 pisos
+1728 n=2 r=gable w=branco f=ocreV E0="V d w|w w" cunhal ocre
+1725 n=2 r=flat w=branco E1="w d w|w [b] w"
+1715 n=2 h=6.8 r=flat p=.5 w=branco f=cinza b=cinza:.6 E1="w d w d w|w [b] w w" v=rail2.preto
+1714 n=1 h=4 r=gable w=branco f=cinza b=cinza:.6 E1="w d w d w"
+1738 n=2 h=6.8 r=flat p=.5 w=branco f=azul b=branco:.5 E2="w d G|s b w" [varanda] v=balu.#6d6a66 garagem branca
+1737 n=2 h=7 r=flat p=.5 w=branco f=ocre
+1740 n=1 h=3.8 r=flat w=branco b=tijoleira:.9 E1="d w d w"
+1712 n=2 h=7 r=flat w=branco b=pedraC:.8 E1="W d|[b] w" v=rail2.preto molduras de pedra castanha
+1752 n=2 r=gable w=branco E0="d w|w w"
+1750 n=2 h=7 r=flat p=.4 w=#b9beb2 b=marm:.5 f=salmao E1="d d W|[b b W]" v=balu.#c08a6a portas verde e castanha
+1756 n=2 h=7 r=flat p=.6 w=#b0af8d E1="d w w|[w w] w"
+1755 n=2 r=hip w=#e6d9a6
+1760 n=2 h=7 r=flat p=.3 w=branco f=salmao w2=#e9e5de E0="G . . w|w . w" portadas cinza-verde, garagem verde-escura, r/c em placa de pedra
+1761 n=2 h=6.6 r=flat p=.4 w=branco f=#2f7f86 E3="G V w V d w V w|w w w w w w w" molduras azul-petróleo, loja
+1762 n=2 h=7 r=flat p=.7 w=branco E2="w V d w W d w|w w w w w w" loja azul "B travel", grades azuis, platibanda rugosa
+1649 n=2 r=gable w=branco E1="V d|[b b]" restaurante, varanda preta
+## Av. António Sérgio
+2997 n=2 r=hip w=branco u=winE.verde E2="P P w|. w w" E3="|w" moradia de canto, telhadinho entre pisos, muro branco baixo, portões verdes
+2237 n=2 r=hip w=#ebe3d3 E0="w w|{V V}" E1="{P P P} w|{V V V} w" marquise com caixilhos brancos, telhadinho, muro branco com balaústres
+2285 n=2 r=gable w=branco b=cinza:1 u=verde E0=". s .|. s ." E1="o o P|[b] w w" empena para a avenida, r/c em meia-cave cinza, varanda com pano verde, muros brancos
+2284 n=1 r=gable w=branco
+2073 n=1 h=3.5 r=gable w=branco E1="s s . w" E2="w d" soco baixo; muro de pedra irregular cinza com juntas brancas
+2095 n=1 r=gable w=branco E3=". w"
+2097 n=2 h=7 r=gable w=#d9c9b2 E0=". ." empena cega bege, muro mármore com grade castanha
+2023 n=1 h=4.5 r=flat w=branco E5="w d . G" terraço com muretes, cornija castanha
+## R. D. João de Portugal, de SE para NO
+3093 n=1 h=3.4 r=gable az=verdeX b=marmB:.7 E3="W w w" azulejo axadrezado verde-seco e creme
+3094 n=1 h=3.6 r=gable w=branco b=cinza:.5 E0="d w w" moldura da porta em mosaico castanho, grelha com letras no telhado
+3100 n=1 h=3.6 r=gable w=branco b=azul:.8 E3="w w d w"
+3101 n=1 r=gable w=branco
+3090 n=2 h=6 r=gable w=#e9dfcb u=winE.castanho E0="P P o|b W b" escada exterior branca, muro mosaico bege com grade castanha, araucária
+3111 n=1 h=3.6 r=flat w=branco laranjeira, vedação de chapa verde-cinza
+3113 n=1 h=3.7 r=hip tc=musgo w=#ddd3bf f=cinza E0="G d w" garagem branca
+3112 n=2 r=flat w=#dfd2b8 varanda com colunas
+3107 n=2 r=gable w=branco u=verde E1="w s w|. ."
+3104 n=1 h=3.4 r=gable w=branco b=marmB:.6 E1="W {d w} ." alpendre recolhido com grade verde, muro de tijolinho
+2901 n=2 r=flat w=branco E2="W|. ." muro branco grande
+2902 n=2 r=flat w=branco
+3021 n=2 r=gable w=branco
+3016 n=2 r=flat w=branco
+3029 n=1 h=3.2 r=hip w=#d6a582 b=marmB:.8 E3="W W d" bege-salmão, muro mármore branco, árvore
+3031 n=1 r=hip w=branco E1="W d W" alpendre com toldos
+3015 n=1 h=3.6 r=gable w=branco E0="o w d w" AC, muro de lajes cinza-rosa com grade preta
+2946 n=2 r=gable w=branco E3="w d w|[b w b]"
+3013 n=2 r=flat w=branco E1="w d|w w"
+3010 n=2 r=gable w=branco E1="d w w|{b b b}" v=balu.bco colunata no 1.º piso, floreiras de pedra, muro mármore branco com grade
+3011 n=1 h=3.5 r=gable w=#e0c27a b=marmB:.9 E1="{w d w}" pilares em mosaico rosa-velho e castanho, grade preta, banco branco de ferro
+2950 n=2 r=hip w=branco E1="G . .|W ." estore verde, portão verde com vidro canelado, esquina redonda
+2508 n=1 h=3.5 r=gable az=ocre b=marmB:.8 E1="w P d w" azulejo ocre-dourado, santo, murete mármore com grade preta, arbustos
+2509 n=2 r=gable w=branco E2=". .|[w w]" muro branco
+2505 n=1 r=flat w=#c96f45 E1="V V" montra com tijolo
+2510 n=2 h=6.8 r=gable az=castanho b=marm:.7 E0="o o w|[b w b] ac" v=rail2.bco fachada em azulejo castanho-dourado, arco na varanda, muro mármore cinza com grade branca
+2533 n=1 h=3.5 r=gable w=branco b=marm:.6 E0="w w d" estores brancos, muro mármore cinza com grade branca
+2534 n=1 r=gable w=branco
+2575 n=2 r=flat w=branco
+2568 n=2 h=7.2 r=flat p=.4 w=#dcd9d2 E1="d d w|w b w" fachada gasta, porta castanho-escura
+2567 n=1 h=3.6 r=gable w=branco b=cinza:.9 E1="d w ." porta verde-escura, portada verde
+2566 n=2 h=6.6 r=flat w=#ddd6c9 E1="d w|b w" balaustrada no terraço, ferro preto em cima
+2580 n=1 h=3.6 r=gable w=branco f=ocre arcos brancos, sebes à frente, árvores
+2584 n=2 r=hip w=#d3c195 w2=#e6dcc2 b=marmB:.8 E1="W D W w d|[W b w b]" v=rail.verde AC, reboco esverdeado no r/c
+2583 n=2 r=gable w=branco E1="V d d|{b w}" loja, varanda recolhida v=rail2.preto
+2582 n=2 r=flat p=.5 w=branco E1="d w d w|w [b b] w"
+2586 posto de transformação com mural colorido (círculo vermelho e bege, azul, verde), portas azuis, laje de betão
+## Av. dos Combatentes, de O para E
+1620 n=2 h=8.6 r=flat p=.8 w=branco b=cinza:1 E0="W a a|[b] W a" E4="a a|[a a a]" casa antiga de canto com reboco a cair, janelas altas com quadrícula verde-escura e tapadas, varandinhas em meia-taça de ferro, grelhas de cave, cunhais e cornija em relevo
+1650 n=3 h=9.5 r=flat w=branco w2=#e8dcc4 E1="V V V|[W b W]|[W b W]" E3="o V D o V|{W W W}|{W W W}" prédio moderno, pilares no r/c, farmácia/clínica (cruz azul), esplanada com toldo preto e grade cinza, toldos bege nas varandas, friso castanho
+1652 n=2 h=7 r=flat p=.8 w=branco f=ocre b=ocre:.5 E0="V V w|[b] [b]" banco com faixa azul-petróleo "novobanco", frisos ocre
+1651 n=2 r=flat p=.5 w=branco E0="G w|w w"
+1679 n=2 r=flat w=branco E0="d G|w [b]"
+1675 hotel h=12.5 n=4 r=flat w=branco E3="G . . .|{b b b b b}|{b b b b b}|{b b b b b}" base em mármore cinza, garagem funda, mastros, logótipo no passeio
+1690 n=3 h=9.5 r=flat w=branco E1="d V d V|[b b b b]|w w w w" pérgula em cima
+2765 n=2 h=6.8 r=flat p=.6 w=branco b=marmC:.6 E3="d w d . w|w [b] w" esquina redonda, portas e portadas verde-bandeira
+1701 n=1 h=4.5 r=flat p=.6 w=branco b=cinza:.7 E0="G2" loja com porta de enrolar
+1700 n=2 r=flat w=branco b=cinza:.7 E2="d W|w w" porta verde, letreiro
+1699 n=1 r=flat w=branco b=cinza:.7 E0="G ." portão preto de lamelas
+## Av. da Liberdade / Praça
+1376 n=2 h=7 r=flat w=#e6dcc0 az=losango b=mosaico:.8 E1="d D w d|w b w" azulejo creme/ocre em losangos, montra com ripas, AC
+1383 n=2 r=flat w=#dcd6c6 E1="G w|w w" reboco gasto creme
+1509 n=2 h=8.2 r=flat p=1 w=branco u=verdeE f=relevo b=cinza:.6 E1="d d w d D d w|b b b [b] b b b" E2="w W .|w . W" platibanda trabalhada com pináculos, varandas curvas de ferro preto, muro com grelha de barro e sebe alta
+1510 n=2 h=8 r=hip w=branco
+1380 supermercado n=1 h=6 r=gable w=branco f=azulF E0="V V V" toldos e letreiros vermelhos, vedações azuis, portas de vidro com chapa vermelha, placa preta "P parque exclusivo do supermercado"
+## Praça / 1.º de Maio / Major Talaya / 13 de Dezembro (centro: quase tudo 3 pisos, h 9 a 10,5)
+872 n=3 h=9.5 r=flat w=branco E1="G .|w .|[b] ." garagem verde grande
+871 n=2 h=8 r=flat p=1 balaustres+pinhas w=branco b=cinza:.7 E2="d D w|[b b b]" varanda corrida v=rail2.preto molduras de pedra, reboco gasto
+907 n=2 h=7.4 r=gable w=branco E1="d w|[b] w" E2="d w|[b b]"
+903 n=2 h=7.6 r=flat p=.5 w=branco f=ocreV cunhais ocre E0="d w|w w"
+910 n=3 h=9.6 r=flat p=.8 pinhas w=branco E0="w d w w d w w d w w|b w b w b w b w b w|s s s s s s s s s s" E1="w D d w|[b w b]|s s s" varanda corrida preta
+911 n=3 h=9.6 r=gable w=branco f=pedra E2="D D|[b] [b]|s s" molduras de mármore cinza com cornija
+905 n=2 r=gable w=branco E4="d w|[b] w"
+908 n=3 h=9.2 r=gable w=branco E3="w D w w|b w b w|s s s s"
+350,351 n=3 h=9.8 r=flat p=.5 w=branco b=cinzaE:1.3 f=pedra E1="w d w|[b] w b|w w w" grades de ferro no r/c, portadas e estores
+352 n=3 h=9.5 r=gable w=branco b=cinza:1 E1="w d w w|b w b w|w w w w"
+353 n=2 h=7.5 r=gable w=branco f=pedra E0="d w d|[b] w b"
+355 n=3 h=9.5 r=gable w=branco f=pedraB E0="d D w D w d|b b w b b b|. s s . s s" porta 21A dupla trabalhada castanha, candeeiro verde
+356 n=2 h=7 r=gable w=branco E0="D|b" pedra à vista por cima da porta n.º 23
+1312 n=3 h=9 r=flat w=branco b=marm:1 E0="V w|[b] w|b w" montra com moldura de mármore, v=rail2.preto muito trabalhada
+1314 n=3 h=8.6 r=gable w=branco f=ocreV E0="d d w|s [b w]|. w ."
+1315,1341,1344 n=3 h=8.8 r=gable w=branco
+1345 n=3 h=9.8 r=flat p=.4 w=branco f=pedra b=cinzaC:.6 E0="D d w d w d|[b] [b] w [b] [b] w|[b] w [b] w [b] w" porta de ferro castanha em almofadas, varandas gastas cor de ferrugem
+1219 n=3 h=9.4 r=gable w=branco f=ocreV b=ocreV:1 E1="d V|[b] az|w ." toldo creme e montra, porta verde, azulejo de santo
+1220 n=3 h=10.5 r=flat w=branco E1="d V|w b|b w" grade no terraço
+1217 n=3 h=8.8 r=gable w=branco E1="V d|b w|w w" mercearia com chapéus brancos, fruta e flores à porta
+1589 n=3 h=10 r=flat p=.4 w=branco f=pedra E1="D d|[b] b|b b" portas duplas castanho-escuras com grade, reboco gasto
+1594 n=3 h=10.4 r=flat p=1 balaustres+pinhas w=branco f=pedra E0="w D w d w|[b b b] b b|b b b b b"
+1590 n=3 h=10.4 r=flat p=.5 w=branco b=beige:1.1 f=beige E0="w D w D|[b] [b] [b] w|b b b b" E1=". .|. [b]|. b" cunhal bege, banco com letreiro azul, sinalética preta, candeeiro-lanterna
+1592 n=3 h=10 r=flat w=branco E0="d w d|b b b|b b b"
+1610 n=2 h=7.6 r=gable w=branco u=verde E1="w d w d w w|[b] w b w [b] w" grade de ferro trabalhada na janela
+1664 n=3 h=9.6 r=flat p=.4 w=branco E1="w d|[b w]|b b"
+859 n=2 h=6.2 r=gable w=branco E0="d d w|w b w" E1="d w d|w w" janelas pequenas, chapéu de terraço atrás
+743,744,745,746 n=2 h=7 r=gable w=branco
+## Malha (R. D. Dinis, Heróis, Portalegre, Badajoz, Elvas, Moagem)
+2528 n=2 h=7 r=flat w=#e4e2e6 b=cinza:.5 f=cinza E0="w ac w|W ." E4="P d w|[b w]" v=balu.preto persianas de lamelas abertas, sinal STOP e proibido virar
+2599 n=2 h=7.2 r=flat p=.4 w=branco f=salmaoE b=salmaoE:.6 u=winE.verde E1="d d G|[b] w" porta verde com bandeira em leque, garagem verde-escura
+2600 n=2 h=7 r=flat p=.6 w=#d9cdb0 b=cinza:.6 E1="d w d w|[b] [b]" medalhões ovais cinza na platibanda v=rail2.preto
+2597 n=2 h=6.8 r=gable w=branco E1="d w d|[b] b"
+2648 n=1 h=3.6 r=gable w=branco f=pedraC b=pedraC:.6 E3="s d w . w" muro contínuo, cabos
+2603 n=1 h=3.6 r=gable w=branco E0="s d"
+2602 n=2 h=7 r=gable w=#d8c4a4 E0="G w|[b w]" v=rail2.preto
+2601 n=2 h=6.8 r=gable w=branco E3="d w d w G|b w [b] w b"
+2664 n=1 h=3.8 r=hip w=#efe4c4 E3="{d} w . {b}" palas de betão brancas, porta castanha, muro de blocos de mármore cinza com grade preta em volutas
+2661 n=2 r=hip tc=musgo w=branco u=winE.verde E2="w w|w w"
+2662 n=2 r=hip w=#ddd2ba
+2663 n=2 r=gable w=branco
+2665 n=2 h=6.4 r=gable w=#f0e6c6 E1="w {P P} .|w {b b} ." E2=". .|. ." pilares castanhos, muro de blocos com floreiras e portões brancos em arabesco
+1795 n=1 h=4.4 r=flat w=branco E1="G2 . . ." armazém branco com portão grande de chapa canelada azul-escura
+1796 n=1 h=3.8 r=flat w=branco b=cinza:.6 E1="d ." porta azul
+1820 n=1 r=gable w=branco E1="d w d w" portas azuis
+1799 n=2 h=7 r=gable w=branco f=ocreV E1="W d G|b w [b]" varanda corrida em laje ocre v=rail2.preto com vasos, garagem castanha
+1798 n=2 h=6.8 r=gable w=branco u=verde E1="d G d w|b b b" portadas verdes, varandinhas verdes, AC
+1776 n=1 h=4.2 r=gable az=creme f=azulcinza b=marmB:.8 E2="d W s" azulejo creme com frisos azul-acinzentados, tijolo de vidro
+1773 n=1 h=3.6 r=gable w=branco b=verdeV:.7 E0="W d w" beirado verde
+1774 n=2 h=7 r=flat p=.5 w=#9fae68 f=verde E2="w d w|b b w"
+1775 n=2 h=6.8 r=flat w=branco E2="V D|[b w]"
+1921 n=2 h=7.4 r=gable w=branco E1="d d|w w" empena cinza
+1920 n=1 h=3.4 r=gable w=branco u=winE.verde E1="d w d s" portas verde-escuras, estore verde, telha velha
+1719 n=2 h=7 r=flat p=.4 w=branco f=azulejo.cinza b=azulejo.cinza:1 u=winE.verde E0="d w w|[b w b]" varanda de betão v=balu.preto
+1720 n=2 h=6.8 r=flat p=.4 w=branco f=amarelo b=amarelo:.7 E0="w d w|w b w" porta vermelha
+1722 n=3 h=9.6 r=flat w=#dfb978 E0="d d w d w|w w w w|w w w w" marquise castanha no terraço
+1708 n=1 h=4.6 r=gable w=branco u=verdeE d=verdeE gasto E3="w . D . w . D . w . D . w . D . w . D . w" armazém comprido, pátio de gravilha à frente
+## 2.ª volta (24 dez), rua a rua. Centro histórico: Rua Direita
+1168 n=2 r=gable w=branco b=bege:.55 f=bege d=verdeE E1="W d .|. b ."
+1167 n=2 r=gable w=branco b=bege:.55 f=bege u=verde d=verdeE E1="d w|b ."
+1260 n=2 r=gable w=branco b=#7f8b72:2.75 f=pedraC d=verdeE u=verde E0="d w D|b . b" r/c forrado a azulejo verde
+1114 n=2 r=gable w=branco f=relevo d=verdeE gr=preto cornija gasto E1="D w . w d . .|b b . w w ."
+1092 n=3 r=gable w=branco b=ocreV:.7 f=ocreV d=castanho E1="d d . .|b . w .|s . s ."
+1100 n=2 r=gable w=branco b=ocreV:.7 f=ocreV gr=preto E0="W d|W ."
+1065 n=2 r=gable w=branco b=#cdb48c:2.6 f=tijoleira G=verdeE d=castanho E0="G .|b ."
+1070 n=2 r=gable w=branco b=#cdb48c:2.6 f=tijoleira d=castanho E2="d s .|b . w"
+1071 n=2 r=gable w=branco b=vinho:.9 f=vinho d=castanho
+1072 n=2 r=gable w=branco b=bege:.8 f=bege pil=almagre d=castanho G=verdeE gasto E2="G d D|b w ."
+439 n=2 r=gable w=branco b=cinza:.9 f=gran d=verdeE vasos E0="A|b" arcos de granito
+438 n=2 r=gable w=branco b=cinza:.9 f=gran d=castanho E0="a a d d|b w w w"
+434 n=2 r=gable w=branco b=tijoleira:.9 u=verde AC E0="W|. ac"
+433 n=2 r=gable w=branco b=tijoleira:.9 d=castanho gasto E0="d . w|w . ."
+430 n=2 r=gable w=branco b=cinza:.6 gasto
+## Rua Visconde de Seabra (asfalto, bermas em calçada)
+3583 n=2 r=gable w=branco b=ocreV:1 f=ocreV d=verdeE gr=preto E0="w d|b b" sacadas trabalhadas
+3593 n=2 r=gable w=branco f=relevo d=verdeE u=verde gasto E0="d|b"
+3592 n=2 r=gable w=branco b=ocreV:.6 f=ocreV d=castanho E0="d w d w d|b w b w ."
+3594 n=3 r=gable w=branco b=ocreV:.95 f=ocreV pil=salmao d=verdeE E0="d w D . D w|. b . b . b|. b . w . w" cornija
+3596 n=2 r=gable w=branco b=ocreV:.95 f=ocreV u=verde d=verdeE E1="d w d|b w b"
+3597 n=2 r=gable w=branco b=azulF:.95 f=azulF pil=azulF d=azulP E1="d w d w|b w b w"
+3604 n=2 r=gable w=branco b=cinzaC:.75 f=relevo d=castanho E0="D d d .|W b . b"
+339 n=2 r=gable w=branco b=ocreV:.7 f=ocreV E3="d w|b w"
+338 n=2 r=gable w=branco b=ocreV:.7 f=ocreV E0="a|b"
+3637 n=2 r=gable w=branco f=marmB u=bco E2="d w . w|b . w ."
+3636 n=2 r=gable w=branco f=marmB u=verde d=verdeE E1="d .|. b"
+3605 n=2 r=gable w=branco f=marmB u=verde d=verdeE E2="w|w"
+288 n=3 r=gable w=#cbbca0 b=marmB:.6 f=marm d=castanho u=bco E0="d W . d|w . w w|w . w w"
+289 n=2 r=gable w=branco d=castanho E0="d w|w w"
+287 n=2 r=gable w=branco b=ocreV:.95 f=ocreV u=verde gr=preto E3="w .|. ."
+293 n=2 r=gable w=branco b=ocreV:.95 f=ocreV u=verde d=verdeE E0="d w . D|w . w ."
+296 n=2 r=gable w=#eee3c6 b=ocreV:.95 f=ocreV
+## Rua João Minas (cubos)
+881 n=3 r=gable w=branco b=azulF:.9 f=azulF pil=azulF d=castanho G=castanho u=castanho E0="W d G .|. b . b|. w . w"
+884 n=2 r=gable w=branco b=ocreV:.7 f=ocreV E0="d w|b w"
+885 n=2 r=gable w=branco b=ocreV:.7 f=ocreV
+886 n=2 r=gable w=branco b=cinzaC:.5 f=marm u=verde d=verdeE gr=verde E1="d D s|w b ."
+891 n=2 r=gable w=branco b=cinza:.6 f=marm u=bco d=castanho E0="d w d w d|b w . w b"
+846 n=2 r=gable w=branco b=beige:.75 f=ocreV pil=ocreV gasto E0=". w|. w" E1="w d|b b"
+836 n=2 r=gable w=branco b=beige:.6 f=marm E1="d w w|b w ."
+## Rua Miguel Bombarda (cubos)
+970 n=2 r=gable w=branco b=ocreV:.9 f=ocreV d=cinzaE gasto E2="w d d w|w W . w"
+966 n=2 r=gable w=branco b=ocreV:.9 f=ocreV d=cinzaE gasto E0="d w|w w"
+968 n=2 r=gable w=branco d=castanho gasto E1="d w w|W . w"
+972 n=2 r=gable w=branco d=castanho f=pedraC gr=castanho gasto E1="d d W|b . W"
+975 n=3 r=hip w=branco b=cinzaC:1 f=relevo d=castanho E1="w d w d|[b b b]|w w w" cornija
+951 n=2 r=gable w=branco b=#a0998b:1.25 u=verde f=marmB E1="s . . .|w w . ."
+1005 n=2 r=gable w=branco b=pedraB:.85 f=marm u=verde G=verdeE E3=". w|. w" E0="G .|w ." parapeito curvo
+1007 n=2 r=gable w=branco b=pedraB:.7 u=verde E0="w d w|. w ."
+## Rua da Soalheira (seixo irregular com musgo)
+231 n=2 r=gable w=branco b=verde:.9 u=verde gr=preto gasto E1=". w . d|. . w ."
+232 n=2 r=gable w=branco b=cinza:.8 f=marmB E1="d w|w ."
+234 n=2 r=gable w=branco b=tijoleira:1 f=castanho d=preto gr=preto gasto E0="s d s .|. . w ." telhadinho
+239 n=2 r=gable w=branco b=verdeE:.8 f=verdeE d=verdeE E0="d w|w ."
+417 n=1 h=3.1 r=gable w=branco b=#707886:.95 f=#707886 E4="w . w"
+412 n=2 r=gable w=branco b=verde:.7 u=verde E1="w d|w ."
+413 n=2 r=gable w=branco b=verdeE:.95 f=verdeE d=verdeE G=verdeE AC E7="a s d W|b . w ."
+## Rua Major Talaya (cubos escuros, passeio de calçada)
+## Rua da Poterna (cubos, risca amarela)
+1217 n=3 r=hip w=branco b=#b9a88c:1 u=bco AC E1="V V|[b] W|w W" toldo bege frutaria com bancas e chapéus de sol brancos
+1221 n=2 r=gable w=branco f=relevo cornija gasto E1="V d w|b b w" toldo verde
+1222 n=2 r=gable w=branco d=castanho E1="d w|b b"
+1212 n=3 r=gable w=branco E1="d d w|b b b|w w w"
+1115 n=2 r=gable w=branco b=cinza:.7 u=verde d=verdeE gasto E3="d d . d w|w . w . w" E2="w d w|b . b"
+3585 n=2 r=flat p=.7 w=branco b=ocre:.95 f=gran d=castanho vasos E2=". . D w d|[b b] b b b"
+1306 n=3 r=gable w=branco b=cinzaC:.7 u=verde E3="d w w|w w w|w w w" E0="w V|. b|w ."
+1308 n=3 r=gable w=branco b=cinzaC:.7 u=verde toldo bege E0="D w|b .|w w"
+1370 n=3 r=flat p=.4 w=branco b=cinza:.75 f=ocreV pil=ocreV d=vinho cornija AC E1="D w ac|[b b b]|b b b" E0="d w|b w|b w"
+1372 n=2 r=gable w=branco d=castanho E1="d w|b b"
+## Rua General Magalhães (cubos)
+904 n=2 r=gable w=branco b=#8f949a:.8 f=#8f949a d=verdeE u=bco AC E1="d W d|w . w"
+889 n=2 r=gable w=branco b=#8f949a:.7 u=verde d=verdeE E1="W d w d|w w . w"
+891 n=2 r=gable w=branco b=#8f949a:.8 f=pedraC d=verdeE gasto E4="d s|. ." E5="d d w d w|w . w w ."
+886 n=2 r=gable w=branco b=#8f949a:.8 d=castanho E0="d d s d d|w . w . w"
+## Rua da Costanilha Alta (íngreme, cubos)
+215 n=2 r=gable w=branco u=verde gasto E0=". . .|w . w"
+270 n=2 r=gable w=branco u=verde v=rail.verde E5="s . .|b . ."
+267 n=2 r=gable w=branco b=terra:.8 f=terra d=verdeE E0="w d w d|b . w ."
+214 n=2 r=gable w=branco d=castanho gasto E3="d w|w ."
+## Ladeira do Quartel do Tronco (pedra irregular): casas térreas com chaminés brancas enormes em fila
+131 n=1 h=3 r=gable w=branco u=preto d=preto chamines em fila E2="w . d . w . d . w . d . w . d . w . d . w . d"
+## Rua de São João (asfalto; à direita estacionamento em cubos)
+3641 n=2 r=gable w=branco b=azulF:.6 f=azulF pil=azulF G=branco E1="d G|b ."
+3696 n=3 r=flat p=.4 w=#ece4d0 b=beige:.7 f=marmB d=castC G=castC santo vasos E0="d G|[b b]|w w"
+3697 n=2 h=7.6 r=gable w=branco b=ocreV:.9 f=ocreV pil=ocreV d=verdeE cornija E1="d w w d|b b b b"
+3695 n=2 r=gable w=branco b=azulF:.8 f=azulF pil=azulF d=castanho E0="d w|b w"
+3694 n=2 r=gable w=branco b=ocreV:.8 f=ocreV d=castanho gasto E3="w d|b w"
+3691 n=2 r=gable w=branco d=castanho E0="w . d .|. b . w"
+3712 n=2 r=gable w=branco d=verdeE u=bco E0="d w d w w|b w b w b"
+3713 n=2 r=gable w=branco E0="d w|w w"
+## Ladeirinha de São João e Alcoutinas (calçada branca e castanha com lancil; asfalto com valeta de cubos)
+3719 n=2 r=gable w=branco b=marmB:.8 f=azulF u=bco d=castanho gr=bco E1="w s . d|w . . w"
+3717 n=2 r=gable w=branco d=verdeE gasto E0="d d .|b . ."
+3690 n=3 r=gable w=branco b=cinza:.8 E0="d w|w w|b b"
+## Rua da Alagoa (asfalto claro, cruzamento em cubos)
+3841 n=2 r=gable w=branco b=rosado:.75 u=verde d=salmao gr=bco E1="d . d w|. w . ."
+3767 n=2 r=gable w=branco b=verde:.7 d=castanho G=castanho E1="d G d|b w w"
+3766 n=3 r=gable w=branco b=pedraB:.7 f=pedra d=verdeC u=verde gasto muito gasto, reboco caído E3=". .|. .|. ." E0=". d w d|. b w b|. w w w"
+## Rua Estreita (cubos com erva)
+1241 n=3 r=gable w=branco b=gran:.6 f=gran u=bco d=castanho AC E1="w . w|b . b|w . w" E2="d w|w ."
+1299 n=2 r=gable w=branco G=verdeE f=relevo E1=". G|. ." E0="d . w|w . w"
+1298 n=2 r=gable w=branco d=castanho E0="d w|w w"
+## Rua dos Quartéis (pedra irregular)
+420 n=1 h=3.2 r=gable w=branco b=#8f949a:.6 d=verdeE E0="w w d"
+418 n=1 h=3.2 r=gable w=branco b=#8f949a:.6 u=verde E0="d w"
+411 n=1 h=3.2 r=gable w=branco d=verdeE E0="w d w"
+422 n=1 h=3.6 r=flat p=.9 w=branco gasto E1="G w"
+## Rua de Santa Beatriz da Silva (pedra irregular, passeio estreito)
+309 n=2 h=5.6 r=gable w=branco b=cinzaC:.85 f=marmB d=verdeE E1=". d . .|b . . ."
+402 n=2 r=flat p=.5 w=branco b=cinzaC:.6 f=marmB d=castanho E2="w d w|. w ."
+260 n=2 r=gable w=cinzaB b=pedraB:.95 f=pedraB gasto E2=". s|. w" E3=".|."
+259 n=2 r=gable w=branco b=tijoleira:.95 f=tijoleira d=branco E3="w d|w ."
+258 n=2 r=gable w=branco b=tijoleira:.95 f=tijoleira u=verde E2="d w|w w"
+257 n=2 r=gable w=branco d=castanho E3="d w|w ."
+## Rua de Olivença (cubos)
+330 n=2 r=flat p=.6 w=branco b=cinzaE:1 f=marmB u=bco d=castanho E2="b . b d|[b b] . b" cornija
+299 n=2 r=gable w=branco b=cinzaE:.8 d=castanho AC vasos E7="d d w d|b . b w"
+331 n=3 r=gable w=branco b=pedraB:.85 f=ocreV u=azulP d=verdeE gr=preto AC cornija E1="V V d w .|b b . . w|a a . . w"
+333 n=2 r=gable w=branco b=azulF:.7 f=relevo E0="d w|b b"
+## Rua João Rosado e Largo (cubos escuros, passeio de calçada): florista de toldo branco
+1274 n=3 h=9 r=gable w=branco b=#8b9196:.9 f=relevo u=verde d=verdeE vasos AC E1="d V V d|. [b . b]|w . w ." toldo branco portadas verdes
+1272 n=2 r=flat p=.8 w=branco b=#8b9196:.9 f=laranja pil=laranja u=bco d=verdeE cornija E2="d w|[b b]" toldo creme no 1.º
+1273 n=3 r=gable w=branco b=salmao:.4 f=laranja pil=#8b9196 u=verde d=verdeE AC E3="D d|[b b]|w w" portadas verdes
+## Rua da Costanilha Alta, parte de baixo (cubos escuros, passeios iguais com lancil)
+196 n=2 r=flat p=.5 w=branco b=#e2ae4e:.75 f=#e2ae4e d=castanho escadas exterior E1="d . D s|w . . ."
+195 n=2 r=gable w=branco b=laranja:.7 f=laranja u=verde d=branco gr=preto E1="d w|b w"
+191 n=2 r=gable w=branco b=#8b9196:.8 d=verdeE f=#8b9196 gasto E0="d s d D|w . W ."
+192 n=2 r=gable w=branco b=bege:.8 f=ocreV u=preto d=preto AC cornija E0="d w . d|w . w ."
+193 n=2 r=gable w=branco d=castanho E0="d w d|w w w"
+194 n=2 r=gable w=branco d=castanho E0="d w|w w"
+209 n=2 r=gable w=branco b=ocreV:.7 f=ocreV u=verde E0="d w|b w"
+3700 n=2 h=8.8 r=gable w=#f7f4ec f=gran u=bco d=verdeE gr=preto cornija E0="G w w w P w w w|b b b b b b b b"
+277 n=2 r=gable w=branco f=gran u=bco d=castanho cornija gasto E0="D . w d w|b . b . b"
+3755 n=3 r=gable w=#c9b99a b=pedraC:.9 f=ocreV d=ocreV u=castanho E2="w w d|. b w|. w ."
+3747 n=3 r=gable w=branco b=cinzaC:.6 d=castanho E5="d w|b w|w w"
+3708 n=2 r=gable w=branco b=ocreV:.8 f=ocreV G=castanho E2="d G .|w . ." arcos
+3657 n=2 r=flat p=.9 w=branco b=cinza:.4 f=cinzaE d=branco cornija E1="w d d|w b w"
+3656 n=2 r=gable w=branco f=azulC G=verdeE d=branco E1="G|b"
+3660 n=2 r=gable w=branco f=azulC d=branco E2="d|W"
+3661 n=3 r=gable w=branco b=verdeE:1.1 f=verdeE d=verdeE vasos E1="d . w d|b b . w|w w w w"
+3659 n=1 h=4.6 r=flat p=.3 w=#e9e1cf b=marmC:.5 gasto pil=gran E0=". . . ."
+## Largo Dr. Regalla (cubos)
+1210 n=2 r=gable w=branco b=#8b9196:.7 f=#8b9196 d=castanho u=verde gr=preto gasto E0="w . d|. w ."
+1229 n=2 r=gable w=branco b=pedraC:.8 d=castanho u=verde E0="d w d|w b b"
+1222 n=2 r=gable w=branco b=#8b9196:.6 d=verdeE gasto muito gasto E0="d s w .|. . w ."
+## Rua Dr. Luís Abranches (cubos com musgo, passeios de cubos com lancil, mármore nas bases)
+1542 n=3 r=gable w=branco b=marmB:.6 f=marmB d=castanho u=verde gr=preto E0=". d W . D|. w . w ac|. w . w w"
+1361 n=3 r=gable w=branco b=marmB:.6 f=marmB d=castanho E2="d w d|b b b|w w w"
+1539 n=3 r=gable w=branco b=marmB:.95 f=marmB d=castanho u=azulF gr=preto E1="d w w d|b . b .|w . w ."
+1537 n=3 r=gable w=branco b=marmB:.6 u=verde gr=preto AC E0=". W . d|b . ac .|w . w ."
+## Rua Capitão Manuel António Vieira (cubos escuros, passeios de calçada, lojas)
+1518 n=3 r=gable w=branco f=marmB u=bco E1="d V d|. . b|w . b"
+1567 n=2 r=gable w=branco f=marmB E0="V d|w ."
+1519 n=3 r=gable w=branco f=marmB toldo creme E1="V V|b w|w w"
+1529 n=2 r=gable w=branco b=#8b9196:.8 f=#8b9196 pil=#8b9196 toldo cinza E2="V d V .|w . w ." 
+1523 n=2 r=gable w=branco f=marmB d=salmao AC E0="d d w d|b w b w"
+1525 n=3 r=gable w=branco b=marmB:.6 E3="V d V|b w b|w w w"
+## Rua do Nordeste (cubos, passeio largo de calçada à esquerda)
+762 n=2 r=gable w=branco b=tijoleira:1.3 d=preto u=verdeC AC E3="W . g d|. . b ."
+754 n=2 r=gable w=branco b=pedraC:.7 d=preto AC E4="d w|b w"
+755 n=2 r=gable w=branco b=pedraC:.7 f=ocreV E1="d w d|b w b"
+757 n=2 r=gable w=branco b=azulC:.7 f=azulC d=preto E1="d d s|w . ."
+761 n=2 r=gable w=branco b=pedraC:2.6 G=preto d=verdeE AC E0="d G|. ."
+780 n=2 r=gable w=branco b=cinzaC:.6 d=castanho E1="a d w d w|b w . b w"
+## Rua Vasco Sardinha (asfalto, valeta de cubos, passeio estreito de cubos)
+3595 n=2 r=gable w=branco b=ocre:.8 pil=ocre f=branco u=verdeE gasto muito gasto cornija E1="s . d|. w ."
+3616 n=2 r=gable w=branco b=marmB:.5 f=marmB d=castanho G=castanho gr=preto E1="d G|b a"
+3617 n=2 r=gable w=branco b=pedraC:.6 f=bege G=branco d=castanho cornija E3="d w d G|w . w w"
+3618 n=2 r=flat p=.8 w=branco f=ocre u=bco E2="d w d|b w b"
+## Rua Conde D'Avila (cubos escuros, passeio claro de calçada com lancil de granito, dos dois lados)
+858 n=2 r=gable w=branco b=#8b9196:.9 f=#8b9196 u=verde d=castanho gr=preto gasto E1="w d s d s|. . b w ."
+857 n=3 r=flat p=.4 w=creme f=marmB d=castanho gasto E1="d d|w b|w w"
+862 n=3 h=11 r=gable w=creme b=creme:.5 f=bco pil=cremeM d=verdeE gr=preto cornija E1="P d w D w d|b . b . b .|w . w . w ."
+861 n=1 r=gable w=branco b=amarelo:1 f=amarelo d=castanho E1="d . . d w"
+## Rua de São Francisco (cubos com musgo, passeio claro largo, lancil de granito)
+817 n=2 r=flat p=.5 w=branco b=pedra:.7 u=bco d=vinho gr=preto G=preto E2="G w d D|b . b ."
+820 n=2 r=gable w=branco b=pedra:.6 d=azulF gr=preto E2="d D|b w"
+819 n=3 r=flat p=.3 w=bege f=bege d=castanho gasto E2="d D|w b|w w"
+806 n=1 h=4 r=gable w=branco E1=". . . d ."
+804 n=1 h=4 r=gable w=branco d=verdeM E1=". . . . . d ."
+## Largo do Barata (cubos claros, passeio estreito de calçada, linha amarela no lancil)
+200 n=2 r=flat p=.6 w=branco b=bege:.6 f=bege G=castanho gr=preto cornija arcos E0="G . G|. . b ."
+## Rua da Misericórdia (cubos escuros, linha amarela no lancil esquerdo, sem passeio; varandas pretas corridas sobre cachorros de pedra)
+1261 n=2 r=gable w=branco b=#8b9196:.9 f=marmC gr=preto d=preto vasos E1="d d w d|. [b b b"
+1262 n=2 r=gable w=branco b=#8b9196:.7 f=marmC d=azulF E1="d w d|b b b]"
+1259 n=2 r=gable w=branco b=azulF:.8 f=azulF d=azulF E1="d w d|w b w"
+1173 n=2 r=gable w=branco b=ocre:.9 f=ocre d=verdeE u=bco gasto muito gasto E1="D .|w w"
+1175 n=3 r=flat p=.3 w=branco b=ocre:.9 G=verdeE gasto muito gasto E1="G . . .|. s s s|s w s w"
+## Santa Beatriz junto à praça (pedras soltas com faixa de lajes ao meio e lancis, estacionamento em cubos)
+263 n=1 r=gable w=branco d=verdeE E2=". . . ."
+261 n=1 h=5 r=flat p=.4 w=branco E2=". . . ."
+## Rua 5 de Outubro (cubos)
+466 n=1 h=3.8 r=flat p=.3 w=branco d=azulF AC E0=". d . w"
+452 n=1 h=3.8 r=gable w=branco G=branco d=branco E0="w G . d ."
+471 n=2 r=flat p=.4 w=branco G=verdeE E1=". G .|. s ."
+473 n=2 r=gable w=bege gasto muito gasto E1=". .|. ."
+## Largo Dr. António José de Almeida (cubos regulares, passeio largo de calçada, abrigo com telhado vermelho escuro, árvores grandes)
+1031 n=2 r=gable w=branco b=bege:.6 f=#b39b6e u=bco E1="w w . d . d|w . w . w ."
+277 n=2 h=8.8 r=gable w=#f7f4ec f=gran u=bco d=verdeE gr=preto cornija E1="w w|b b"
+205 n=2 r=gable w=branco b=cinzaC:.9 f=gran u=bco d=verdeE gr=preto E0="d w w|b . b"
+202 n=2 r=gable w=branco b=cinzaC:.9 f=gran u=bco d=verdeE E0="d w|b w"
+201 n=2 r=gable w=branco b=cinzaC:.9 f=gran u=bco d=castanho gr=preto E0="w d W|w b ."
+## Estrada Militar (cubos com musgo dos dois lados; passeio da mesma cor, pilaretes pretos; do lado do Campo da Feira murete baixo de pedra)
+1661 n=2 r=flat p=.5 w=branco b=cinzaC:.4 f=ocre u=branco gr=preto cornija E0=". . . . . . . .|. b . w . w . ." E1="w d w|w b w"
+1612 n=2 r=flat p=.9 w=branco b=ocre:.6 f=ocre d=verdeE gr=preto vasos E0="d V d w|b b b b" E1=". . .|. . ."
+1616 n=1 h=3.6 r=flat p=.6 w=branco b=ocre:.75 f=ocre G=verdeE gasto muito gasto E0=". . . G ."
+782 n=1 r=flat p=.5 w=branco b=tijoleira:.6 f=ocre d=castanho AC gasto E0=". s d . ." 
+781 n=1 r=gable w=branco d=verdeM E1="d s d"
+779 n=1 h=4.4 r=flat p=.3 w=bege G=verdeE d=verdeM arcos gasto E1="d P ."
+773 n=1 r=flat p=.4 w=branco b=ocre:.7 f=ocre d=castanho E2="d w d"
+## Rua 13 de Dezembro (cubos com musgo, passeio claro de calçada, lancil de granito largo)
+860 n=2 r=gable w=branco b=pedraC:.7 d=verdeE u=bco gr=preto E0=". d w d d|a . w . ."
+## Avenida dos Combatentes (cubos, passeios largos de calçada, laranjeiras à direita, linha amarela, gradeamento cinzento-escuro à esquerda)
+1675 n=3 r=flat p=1 w=branco b=vinho:.9 f=marmB d=vinho G=preto gr=preto E3="d G g w d G . d|. [b w . b w] . b|. [b w . b w] . b" 
+1690 n=3 r=flat p=1 w=branco b=vinho:.8 f=marmB d=castanho gr=preto E1="V V V d V|[b w b w]|[b w b w]"
+## Rua de Elvas, 2.ª volta (cubos claros com musgo, passeios largos claros)
+2698 n=2 r=gable w=branco b=#b4705c:.9 f=branco u=verdeE pil=#b4705c E1="w w d w d w G w|w b w w b w w w"
+2816 n=1 h=4 r=gable w=branco G=verdeM E3=". . . G"
+2815 n=2 r=gable w=branco b=castanho:.5 f=rosado u=bco E7="w w|a w" E8="w d w|w . w"
+2699 n=2 r=flat p=.5 w=#d6bd8a b=cinzaB:.6 f=creme u=verdeE d=castanho gr=verdeE E0="w d w|w . b" 
+1751 n=2 r=flat p=.5 w=branco b=branco:.4 f=branco gr=cinzaE AC E5="v V . v|w w b b"
+## Rua de Badajoz, 2.ª volta (cubos claros, passeio de calçada bege)
+2704 n=1 r=gable w=branco d=verdeE muro=1.9:branco
+2703 n=2 r=gable w=branco b=cinzaC:.6 d=verdeE gr=preto E3="d w|b w" E0="d w d|a . w"
+2694 n=2 r=gable w=creme b=amarelo:.7 f=amarelo d=castanho E0="d w d|w w w"
+2697 n=1 r=gable w=branco b=cinzaC:.6 f=cinzaC u=verdeE d=verdeE AC E0="w d w w w"
+2820 n=1 h=4.6 r=flat p=.5 w=branco d=branco E0=". D ."
+## Rua de Portalegre, 2.ª volta (cubos claros; passeio de pedra irregular rosa e branca)
+2927 n=3 h=9 r=gable w=#f6efdd b=#f0e6cd:.4 f=ocre u=verde gr=preto AC cornija E1="w w w d w w w d w w|w w w w w w w w w w|. s . s . s . s . s"
+2926 n=3 r=flat p=.9 w=#f3d9ac b=branco:2.6 gr=cinzaC E3=". . . .|. . . .|. . . ."
+2928 n=3 r=gable w=#f3d9ac b=branco:2.6 gr=cinzaC E0="w d w w d w w|b w b w b w b|w w b w w b w"
+2854 n=2 r=gable w=branco f=branco gr=preto E0="w d w G w d w|b w w b w w b"
+## Rua Afonso Costa (cubos claros com musgo, passeios claros largos, candeeiros altos)
+2835 n=1 h=4.4 r=flat p=.7 w=branco E0="s . s . . ." 
+## Rua Dom Dinis, 2.ª volta (cubos claros; passeio de calçada clara com retângulos de cubos escuros às portas)
+2846 n=2 r=gable w=branco gr=preto d=castanho E1="{d w d w}|{b b b b}" grade=.9:preto
+2519 n=1 h=4.6 r=flat p=.5 w=branco G=verdeM pil=pedra gr=preto E2=". . G" E1="w w d w ."
+2520 n=2 r=gable w=branco u=bco gr=preto toldo creme E1="V d V|b w b"
+2526 n=1 r=gable w=branco d=castanho E0="d w w"
+2527 n=2 r=gable w=branco gr=preto E0="d w G|b w"
+2639 n=2 r=gable w=branco b=verdeE:.8 f=branco pil=verdeE u=castanho d=castanho gr=preto E1="d w d .|a w ."
+2640 n=2 r=gable w=branco b=verdeE:.8 d=castanho u=bco gr=preto E1="d w|a w"
+1831 n=1 r=gable w=branco b=cinza:.6 u=verdeE d=verdeE E1="w d w"
+1832 n=1 r=gable w=branco b=cinza:.6 d=castanho u=verdeE E1="d w w d"
+2641 n=2 r=gable w=branco pil=verdeE b=marmC:.6 f=marmC G=verdeE d=verdeE u=bco gr=branco E0="w w d G d|w w b w b" zul=verdeE
+2643 n=2 r=gable w=branco b=marmC:.6 f=marmC G=verdeE d=verdeE u=verdeE gr=preto AC E0="G d G|w a w"
+## Rua do Estádio, 2.ª volta (asfalto, passeio de pedra irregular, casas térreas amarelas com molduras de pedra)
+2898 n=1 r=hip w=amarelo f=pedra b=pedraB:.7 u=bco AC E3="w w w w" muro=1.05:castanho grade=.35:branco
+2900 n=1 r=gable w=creme b=cinzaB:.4 d=castanho u=castanho E0="d w w" E1="w d w w"
+2903 n=1 r=gable w=amarelo b=pedraB:.7 f=pedra d=castanho u=bco AC E2="w d w" muro=.8:pedraB
+## Rua Francisco Marchã, 2.ª volta (asfalto castanho, passeios de pedra irregular, muretes com ferro)
+3182 n=1 r=gable w=branco G=castanho E1="G"
+3183 n=2 r=hip w=branco u=verdeE f=ocre gr=preto E5="w d w w|{b b} w" muro=.7:salmao grade=.4:preto
+3179 n=2 r=hip w=branco u=castanho f=salmao pil=salmao d=castanho gr=castanho telhadinho E0="{w d w w}|. w . w" muro=.7:salmao grade=.4:castanho
+## Rua Esplanada da Fonte das Negras (asfalto claro, valeta de cubos, passeio de pedra irregular clara)
+595 n=1 r=flat p=.4 w=branco d=verdeM gasto E2=". d . . G"
+598 n=1 r=gable w=branco d=castanho gasto E2=". d . G ."
+611 n=1 r=gable w=#c3cbd6 b=marmB:.7 G=castanho E0="G"
+608 n=2 r=gable w=#c9cdd2 b=pedra:.4 u=bco f=cinza d=cinzaC E0="w d w|w w w"
+607 n=2 r=gable w=#c9cdd2 b=pedra:.4 u=bco f=cinza E1="w w|w w"
+606 n=2 r=gable w=branco b=castanho:1.2 gr=preto d=castanho E0="d w G|. b w"
+599 n=1 r=gable w=branco d=castanho gasto E0="d w . G"
+## Avenida Fonte das Negras (asfalto castanho, passeios de pedra irregular clara, casas térreas de telha)
+575 n=1 r=gable w=#c9b99a b=marmC:.9 f=creme u=bco d=castanho gr=preto E0="d w w w"
+576 n=1 r=gable w=#d3d0cd b=marmC:.5 f=marmC u=bco d=preto E0="W d w"
+577 n=1 r=gable w=branco u=bco d=castanho AC E1="w d w w"
+570 n=2 r=gable w=branco d=castanho gr=preto E1="w d w G|b w w b"
+571 n=2 r=gable w=branco d=verdeE gr=preto E1="d w G|w b w"
+572 n=2 r=gable w=branco b=pedra:.6 d=castanho gr=preto E1="d w w|b w w"
+598 n=2 h=7 r=gable w=branco b=cinza:2.8 u=verdeE d=castanho E1="d w G .|w . w ."
+## Rua do Brasil (asfalto castanho com remendo, passeios de pedra irregular, muretes brancos com barras pretas, árvores grandes)
+565 n=1 r=gable w=branco b=pedraC:.6 d=branco u=bco E0="d w . ." 
+564 n=1 r=gable w=branco E2=". . ."
+563 n=1 r=gable w=branco b=cinzaB:.6 u=bco E3="w d w"
+560 n=1 h=4 r=flat p=.4 w=branco b=cinzaP:1.4 G=cinza E3="G . . G"
+558 n=1 r=gable w=branco u=verdeE f=cinza AC E0="w w d w" muro=.9:branco grade=.35:preto
+## Rua do Campo da Feira (asfalto castanho gretado; casas brancas com molduras cinzentas de verga curva)
+703 n=2 h=7.6 r=gable w=branco b=#8b9196:.6 f=#8b9196 u=verdeE d=verdeE G=pedra gr=preto cornija E5="d w V w G .|b b b b w w"
+702 n=1 r=gable w=creme G=bege E0="G w d w" E4="G . ."
+700 n=1 r=gable w=branco b=azulF:.8 f=azulF d=azulF E0="d w d w d"
+## Rua Francisco Xara (cubos claros, passeio claro de calçada, vermelhos escuros)
+1854 n=2 r=flat p=.4 w=#cfc6b4 b=marmC:.6 f=creme pil=azulF u=bco d=vinho gr=preto cornija E1="d w w|b . w"
+1855 n=2 r=flat p=.3 w=#d9cdb4 b=creme:.3 f=creme u=vinho d=vinho gr=vinho E1="w w d w|w w [b w]"
+1856 n=2 r=flat p=.4 w=branco f=marmC u=bco d=vinho gr=branco E1="d . . w|. . . w"
+1829 n=2 r=flat p=.4 w=branco b=azulF:.8 f=azulF pil=azulF u=verdeE d=verdeE gr=preto E2="w w d w d|w b w w b" E3=". . w .|. s . ."
+1827 n=1 r=gable w=branco f=branco d=verdeE u=bco E1="d w w"
+1826 n=1 r=flat p=.6 w=branco d=castanho u=bco E1="d w w"
+1825 n=2 r=flat p=.6 w=branco b=creme:2.6 u=castanho d=castanho gr=castanho E1="w . G|w b ." E2="s . w w|a W . w" muro=1:creme
+## Rua Dr. Tello da Gama, troço sul (cubos claros com musgo; passeio direito alto com muro branco e lancil de granito)
+1425 n=1 r=gable w=branco b=cinzaC:.5 pil=azulF d=verdeE E1=". d ."
+1424 n=2 r=gable w=branco b=cinzaC:.5 u=castanho d=azulF gr=castanho E1="w d|a ."
+1427 n=1 h=4.2 r=flat p=.4 w=branco b=azulcinza:.6 f=azulcinza d=branco AC E1="w d w"
+1428 n=2 r=flat p=.4 w=branco b=azulcinza:.6 f=azulcinza d=branco E1="d w w|w b w"
+1461 n=1 r=gable w=branco u=bco AC E1="w d w"
+1463 n=2 r=gable w=branco b=#d9a886:.55 u=castanho d=castanho f=branco gr=castanho E1="w d w . d .|{b b b} . w ."
+## Rua Dr. Tello da Gama, troço norte (asfalto com remendos, passeio de pedra irregular ou lajes)
+2145 n=1 h=3 r=flat p=.5 w=branco b=salmao:.5 E2=". . . ."
+2142 n=2 h=7 r=flat p=.4 w=branco b=salmao:.5 f=salmao u=verdeE d=verdeE gr=preto AC E3=". d . w|. . . ." E0="w d G w|w w b w"
+2001 n=2 r=flat p=.7 w=branco b=ocre:.4 f=ocre u=verdeE d=verdeE gr=verdeE cornija telhadinho E0="w w d w W|w w w b w" E5="w w|w w" muro=.8:branco
+## Rua Heróis do Ultramar, 2.ª volta (cubos claros, passeios de pedra irregular, muretes de mármore)
+2908 n=1 r=gable w=branco b=cinzaP:.5 u=bco E2="W . w ." muro=1:marmC grade=.35:castanho
+2909 n=2 r=gable w=creme b=creme:.3 u=bco d=castanho gr=preto E1="w d G w|b b w w" E0=". s .|. s ."
+3020 n=2 r=gable w=branco d=castanho gr=preto E1="w d G|b w b" 
+## Rua Heróis do Ultramar, troço de cima (cubos claros com musgo, passeios de pedra irregular, casas térreas)
+2646 n=1 r=gable w=branco b=ocre:.7 pil=ocre f=ocre u=castanho d=castanho AC E0="w d w"
+2645 n=2 r=gable w=rosado f=branco d=castanho gr=preto AC E0="d w G|[b w b]"
+2604 n=1 r=gable w=branco b=pedraC:.7 d=branco u=bco beirado E1="w d w w"
+2605 n=1 r=gable w=cinzaP b=cinzaB:.6 f=branco d=castanho E1="w d w"
+2647 n=1 r=gable w=branco b=ocre:.6 f=ocre E1="d w d w"
+2648 n=1 r=gable w=branco b=creme:.6 G=preto E3="w d w . G ."
+## Rua Dom João de Portugal, 2.ª volta (cubos claros até ao pinhal, passeio de pedra irregular, muretes de mármore)
+2967 n=2 r=gable w=#e6c79a b=pedra:.6 d=castanho u=bco f=branco E0="w w d w w|w w w w w"
+2514 n=2 r=gable w=branco u=castanho d=verdeE gr=preto E0="w d g G|w [b b]"
+2511 n=2 r=gable w=branco d=castanho gr=preto E0="d w G|b w b"
+2964 n=2 r=gable w=branco u=bco gr=branco AC relevo E3="w w d w . w|{b b} . [b b] ." muro=.9:marmC grade=.35:preto
+2968 n=1 r=gable w=branco u=castanho telhadinho E0="w d w" muro=.8:marmB grade=.35:preto
+2462 n=1 h=4 r=flat p=.4 w=branco b=#8b9196:.5 f=#8b9196 pil=#8b9196 u=bco d=preto cornija E0="d w ."
+2463 n=1 h=4 r=flat p=.4 w=branco b=#8b9196:.5 f=#8b9196 pil=#8b9196 u=bco d=preto cornija E0="w d w ."
+2460 n=2 h=6 r=flat p=.4 w=branco b=cinzaB:.6 G=cinzaC E3="G . w|. . ."
+## Rua João de Deus (cubos claros; passeio de calçada clara com lancil duplo; casas térreas brancas com faixa ocre)
+1890 n=1 r=gable w=branco b=creme:.55 f=marmB u=castanho d=castanho gasto E1="d . w ." 
+1889 n=1 r=gable w=branco b=creme:.55 f=ocre u=castanho d=verdeE gasto E1="d w d"
+1894 n=1 r=gable w=branco b=creme:.5 f=ocre d=verdeE E1="d w d w"
+1986 n=2 r=gable w=cremeM b=creme:2.6 f=marmC u=bco d=branco E0="g|w"
+1891 n=1 r=gable w=creme b=creme:.4 d=verdeE E0="d w"
+1892 n=1 r=gable w=creme b=creme:.4 u=bco d=branco AC E0="w w d g" 
+1893 n=1 r=gable w=branco b=vinho:.5 d=vinho u=bco E0="w d w"
+## Rua Dr. Tello da Gama, topo norte (asfalto com passadeiras e setas, semáforo de peões, passeio de pedra irregular)
+2022 n=1 r=gable w=branco G=oliva gasto E2=". G ."
+2019 n=1 r=flat p=.4 w=branco b=cinza:.5 G=cinza E2="G ."
+2018 n=2 r=gable w=branco b=vinho:.4 u=verdeE gr=preto E1="w w|. b"
+2017 n=2 r=gable w=branco u=castanho gr=preto E1="d w|b w"
+2013 n=2 h=7 r=flat p=.4 w=branco b=#b5563a:1.5 u=verdeC f=branco E3=". v . v s . v|. . s . . s . s" E2="w . W|. . ."
+2012 n=2 r=flat p=.4 w=branco b=#b5563a:1.5 u=verdeC E2="v . v|. s s"
+## Rua Salgueiro Maia (asfalto castanho, passeios de lajes de betão bege, muretes brancos com ferro verde ou balaústres)
+2411 n=2 r=gable w=branco u=bco gr=cinza AC E5="w . G|{b b b b}" E4="w w|b b" muro=1.1:pedraB
+2412 n=1 r=gable w=branco u=laranja d=castanho E1="w d w" muro=.9:branco
+2413 n=1 r=gable w=branco u=castanho d=castanho vasos E1="w d w" muro=.9:branco
+2422 n=2 r=gable w=branco u=verdeE d=castanho E1="d w|b w" muro=.9:branco
+2425 n=1 r=gable w=branco b=creme:.4 f=ocre u=verdeE d=castanho E2="w w d w w w d w w w d w w w d w" muro=.9:branco grade=.35:verdeE
+2194 n=1 r=gable w=branco b=marmC:.7 u=verdeE d=castanho E1="W d w" muro=.9:branco grade=.35:branco
+2193 n=2 r=gable w=branco u=verdeE d=castanho E0="w d w|w . w" E5=". w w|w . w" muro=.9:branco grade=.35:branco
+2198 n=1 r=gable w=branco u=verdeE E2="w d w" muro=.9:branco
+2206 n=2 r=gable w=branco u=castanho d=preto E0="d w w d w w d w w d w|w w w b w w w b w w w" E1="w . w|. w ." muro=.9:branco
+2208 n=2 r=flat p=.5 w=branco u=preto d=preto E0="w . d . w G w d . w|. W . . W . . W . ." E2="w . d G w . d G|. W . . W . . W"
+## Rua de Moçambique (asfalto castanho gretado, passeio velho de lajes, postes de betão com cabos, telheiros de zinco nos terraços)
+2210 n=1 h=4 r=flat p=.5 w=#ddd6c8 b=tijoleira:.5 u=castanho d=castanho E2=". . . ." E3="w d" E5="d w w d w w" muro=.9:branco
+2207 n=1 h=4 r=flat p=.4 w=branco b=pedra:.7 G=verdeE d=verdeE E3="d . G"
+2209 n=1 h=4.2 r=flat p=.4 w=branco G=cinzaE d=verdeE gasto E1="G . s G . d w . G" E2="G ."
+2441 n=1 h=4.4 r=flat p=.3 w=branco b=marmC:.6 G=branco gasto E1=". G" 
+2442 n=2 r=gable w=branco u=verdeE d=verdeE AC E0="d G w w d g w|w . W . W . w" 
+2426 n=1 r=flat p=.4 w=branco G=castanho gasto E1=". g ." E2=". . . ."
+2427 n=1 r=flat p=.4 w=branco u=bco E1="g W ." E0="W . . W ."
+## Rua Dom João I (asfalto castanho gretado, passeios de pedra irregular clara ou calçada, vivendas com muretes de pedra e ferro)
+3255 n=2 r=hip w=branco u=verdeE f=branco d=castanho gr=preto telhadinho pil=pedra E1="W P w|a W o" muro=.8:pedraB grade=.5:preto
+3259 n=2 r=gable w=branco u=verdeE d=verdeE telhadinho E1="w d w|w . w" muro=.9:pedraB grade=.4:preto
+3258 n=2 r=gable w=branco u=verdeE d=verdeE E1="w d w|w b w" muro=.9:pedraB grade=.4:preto
+3251 n=2 r=gable w=branco b=ocre:.6 f=ocre u=verdeE d=castanho gr=preto E1=". . w w|. . w w" E0="d w d|b w b" muro=.8:branco grade=.35:preto
+3248 n=3 r=flat p=.6 w=branco b=ocre:.3 f=ocre u=verdeE gr=branco E0="w w w|b . w|b . w"
+3480 n=1 r=flat p=.4 w=branco f=marmC d=vinho u=bco E5="w w d w" muro=.8:pedraB grade=.35:preto
+3478 n=2 r=gable w=branco u=castanho d=castanho telhadinho E1="w d w|w . w" muro=.8:pedraB grade=.4:preto
+3477 n=1 r=gable w=cremeM f=castanho d=castanho toldo ocre E1="w P w" muro=.8:branco grade=.4:preto
+3479 n=2 r=gable w=branco u=verdeE d=verdeE E1="d w|w w" muro=.8:branco grade=.4:preto
+## Rua Canhão Botelho, troço poente (asfalto castanho, lajes de betão, vivendas brancas com murete)
+2036 n=2 r=gable w=branco b=creme:2.7 u=preto d=castanho gr=verdeE E0=". {G .} w . d w|. {b} . . b ." E1="w|b" muro=1:creme grade=.35:verdeE
+1870 n=2 r=gable w=branco b=creme:.5 f=ocre u=verdeE gr=preto E1="w d w|{b b} w" muro=1:creme grade=.35:verdeE
+2035 n=2 r=gable w=branco b=marmC:.5 u=verdeE d=verdeE f=castanho E1="w . d w . w|w . w . w ." muro=1:branco grade=.35:preto
+1872 n=2 r=gable w=branco b=amarelo:.5 f=amarelo u=verdeE d=castanho E3="w d w . w d w|w w b w b w w" muro=1:branco
+## Rua de Ouguela, 2.ª volta (asfalto castanho, lajes de betão, muros altos com garagem verde)
+2240 n=2 r=flat p=.5 w=creme b=cinzaB:.9 G=verdeE d=castanho gr=preto E2=". d . G|. b w ." 
+2238 n=2 r=gable w=branco b=pedra:.4 f=bege u=castanho d=castanho telhadinho gr=preto E0="w w d w w|w . w w ." muro=.8:pedra grade=.5:preto
+2236 n=1 r=gable w=branco f=bege u=bco d=castanho E0="w d w w" muro=.8:branco grade=.35:preto
+2230 n=2 r=gable w=branco u=castanho gr=preto E0="d w w|w b w"
+## Rua 30 de Outubro (asfalto castanho, passeio de pedra irregular branca, muretes)
+3192 n=2 r=hip w=branco b=branco:.3 pil=#8b9196 u=verdeE f=verdeE d=verdeE gr=preto AC beirado E1=". s w . .|. [b . . b . b]" muro=.95:marmB grade=.6:verdeE
+3222 n=1 r=gable w=branco f=laranja u=castanho d=castanho telhadinho E1="w P w" E2="w w d w" muro=.9:cinzaC
+3219 n=1 r=gable w=branco f=laranja u=castanho d=castanho telhadinho E1="w w P w w" muro=.9:cinzaC
+## Rua Dr. Henrique Santos (asfalto velho cinzento e castanho, passeios largos de lajes com musgo, laranjeiras dos dois lados)
+2310 n=2 h=7 r=gable w=branco u=castanho f=laranja gr=verdeE E3=". s s . .|. . . b ." muro=.8:pedraB grade=.4:preto
+2311 n=2 r=gable w=branco u=castanho d=castanho gr=preto E0="w d w|w b w" muro=.8:branco grade=.4:preto
+2272 n=2 r=gable w=branco u=verdeE G=verdeE d=castanho gr=preto telhadinho E0="G . w|[b b b]" E1="w . d w . G|. w . w . w" muro=.8:verdeE grade=.4:preto
+## Avenida Humberto Delgado (cubos com eixo e passadeiras de cubo branco; vivendas de pedra)
+3554 n=2 r=gable w=branco b=pedraB:2.7 u=bco gr=preto d=castanho E8=". w|w ." E0="w w . w d w|[w b w b w w]"
+3799 n=2 r=gable w=branco u=castanho gr=preto E0="d w G w d w|b w w w w b" E5=". w .|. w ."
+3800 n=2 r=gable w=branco f=laranja pil=laranja u=castanho gr=castanho arcos E4="w d|b w" E5="w w|w b" E7="w d w|w b w" muro=.9:branco grade=.35:verdeE
+## Rua Filipe Pardal (asfalto castanho, passeios muito largos de lajes, laranjeiras dos dois lados, muretes de pedra com ferro)
+2096 n=2 r=gable w=branco f=azulF u=bco gr=preto E5=". w d w . . w d w|. . w w . . . w w" muro=.8:marmB grade=.4:preto
+2097 n=2 r=gable w=branco b=creme:2.7 u=bco d=castanho gr=preto E5="W d w . w d . W w|[b b] . w b . b [b b]" muro=.8:marmC grade=.4:preto
+2045 n=2 r=gable w=branco u=castanho d=castanho gr=preto E1="w d w . w|w w b . w" muro=.8:branco grade=.4:preto
+2051 n=2 r=gable w=branco u=castanho d=castanho gr=preto E3="w d w w|w b . w" muro=.8:marmC grade=.4:preto
+## Rua João Gama Guerra (asfalto com eixo, casas modernas com ardósia cinzenta no rés do chão)
+3923 n=2 r=flat p=.7 w=branco b=#59635f:2.9 G=cinzaE d=cinzaE u=preto f=branco E0=". d g . d g . d g .|[W W] . [W W] . [W W]"
+3943 n=1 r=flat p=.6 w=branco b=#59635f:2.7 G=cinzaE d=castanho E2=". d G ." E3="G . d . w . G ."
+3942 n=1 r=gable w=branco b=#59635f:.5 u=cinzaE G=cinzaE E0="w d G"
+3940 n=1 r=gable w=#7d4a33 u=castanho d=castanho G=cinzaE E0="W d G"
+3941 n=2 r=flat p=.6 w=branco b=#59635f:2.6 u=preto G=cinzaE E0="d G|W w"
+## Bairro da Misericórdia (sem passeio, casas térreas de cal grossa, beirado de telha pintado de branco, barra azul-turquesa ou nenhuma)
+3984 n=1 h=3 r=gable w=branco u=bco d=castanho relevo beirado E1=". w . P . w . d . w . P . w . d . w ."
+2977 n=1 h=3.2 r=gable w=branco u=verdeE d=branco beirado E2=". w . d w . d . w"
+2497 n=1 h=3.2 r=gable w=branco b=#8fd6d2:.5 f=#8fd6d2 u=bco d=azulcinza gr=verdeE beirado E0="d . w ." E1=". g . w . d . g . w ."
+## Rua Fernando Pessoa (asfalto castanho; passeio de lajes do lado nascente, baía de cubos claros do poente)
+1994 n=2 r=gable w=branco u=castanho d=verdeE f=pedra AC gr=azulF E3="w G w . w . d w|. w w w . b . w" muro=1:pedra grade=.4:azulF
+1989 n=2 r=gable w=branco f=pedra u=verdeE d=castanho gr=preto AC E1="d w w . G|w w w b ." muro=.9:marmC grade=.4:preto
+1990 n=2 r=gable w=branco u=castanho d=castanho gr=preto E1="d w G|b w w" muro=.9:branco
+1995 n=2 r=gable w=branco b=ocreV:.3 f=pedra u=verdeE d=castanho gr=branco E1="w . w d|{b b} . w" muro=.9:branco grade=.35:preto
+1996 n=1 r=gable w=branco b=vinho:.6 f=pedra u=castanho E1="s s . d w" muro=.9:branco
+1997 n=1 r=gable w=branco u=castanho d=castanho E1="w w d w" muro=.9:branco
+## Rua de Angola (asfalto castanho gretado, passeio de pedra irregular, muros com ardósia e ferro)
+3459 n=2 h=6.6 r=gable w=branco f=#5f6468 u=bco d=castanho AC telhadinho E2=". w . . w d|. w . . . ." muro=.9:pedra grade=.35:branco
+3463 n=1 r=gable w=branco u=castanho d=castanho E1="w d w . w w" muro=.9:pedra
+3464 n=2 r=gable w=branco b=cinzaB:.4 u=verdeE d=verdeE telhadinho E1="w w P w w|. w . w ." muro=.8:branco
+3467 n=1 r=flat p=.4 w=branco u=castanho gr=preto E3="G . w d"
+3460 n=2 h=7.4 r=hip w=branco b=#6d7378:.7 f=cinzaC pil=cinzaC u=castanho d=castanho beirado E3="w . w d|w . w ." muro=1.1:branco grade=.5:preto
+## Rua Tomás Pilar (asfalto castanho, passeios de pedra irregular, muretes rosados, brancos e de pedra ocre)
+3267 n=2 r=gable w=branco u=cinzaE E9="G|w" muro=1:rosado grade=.6:preto
+3268 n=2 r=gable w=branco u=bco d=castanho gr=preto AC E3="w d w .|w . w ." E0=". d w|. s w" muro=.9:branco grade=.5:preto
+3264 n=1 r=gable w=branco u=bco d=castanho E3="d w" muro=1:branco
+## Rua Afonso Monroyo (cruzamentos largos, asfalto castanho, passeios de lajes, laranjeiras, choupos ao fundo)
+2199 n=1 r=gable w=branco u=verdeE d=verdeE E1="w . d w" muro=1:branco grade=.5:verdeE
+2200 n=2 r=gable w=branco u=verdeE d=verdeE E4=". d . w|. . . ." E3="w|." muro=1:branco
+3377 n=2 h=6.4 r=gable w=branco u=verdeE d=verdeE AC telhadinho E2="w d w|w . w" E1=". w d .|. w . w" muro=1:branco
+3378 n=1 r=gable w=branco u=castanho G=verdeE d=verdeE E1="w G d" muro=1.1:marmB grade=.4:verdeE
+## Rua Salgado Zenha (asfalto castanho, passeio de lajes só à esquerda, terreno com erva à direita, contentores castanhos, postes com muitos cabos)
+3247 n=2 h=7 r=gable w=branco b=vinho:.6 pil=vinho u=bco G=branco gr=cinzaC AC E0="G . v v v v d V|w . . w . b w w" toldo branco
+3246 n=1 h=4 r=gable w=branco E2=". . ."
+3304 n=2 r=gable w=branco u=verdeE d=castanho E2="w d w G|w b w w"
+3241 n=2 r=gable w=branco f=ocre u=verdeE d=castanho gr=preto telhadinho E1="w d w|w b w" E2=". . w .|. w . ." muro=.9:branco
+## Rua João Ruivo (asfalto castanho, passeios de lajes, limoeiros e sebes baixas, anexos brancos com garagem verde)
+1848 n=1 r=gable w=branco G=verdeE E1=". . ." E0="w d w w d w"
+1851 n=1 h=3.2 r=gable w=branco G=verdeE E0=". G ." E3=". . d"
+1852 n=2 r=gable w=branco u=verdeE E0="w d w|w w w"
+1844 n=1 r=gable w=branco E0="w d w"
+## Praceta Saramago (moradias em banda, brancas com portas verdes e azuis, alpendres de coluna, azinheiras)
+3782 n=2 r=gable w=branco u=verdeE G=verdeE d=verdeE gr=preto telhadinho E1="G {d w}|w . b" muro=.8:branco grade=.4:preto
+3784 n=2 r=gable w=branco u=verdeE G=verdeE d=vinho gr=preto telhadinho E1="G {d w} w|w b . w" E2="{d w} G|w . w" muro=.8:branco grade=.4:preto
+3785 n=2 r=gable w=branco u=verdeE G=verdeE d=verdeE telhadinho E1="G {d w}|w . w" E0="G {d w} w|w . b w" muro=.8:branco
+3824 n=2 r=gable w=branco f=branco u=azulF d=azulF gr=preto telhadinho E5="{d w} G|b . w" E4="d w w|w b w" muro=.8:branco grade=.4:cinza
+3788 n=2 r=gable w=branco u=verdeE G=verdeE d=castanho telhadinho E4="G d|w w" muro=.8:branco
+## Rua do Cavaleiro (asfalto cinzento estreito, valeta de cubos com ervas)
+1327 n=1 h=4 r=gable w=branco b=ocre:.6 f=ocre E0=". . . . ." faixa ocre
+1326 n=2 r=flat p=.4 w=cinzaP u=castanho d=castanho gasto AC E1="d w w d|w s . w"
+1385 n=3 h=10 r=flat p=.6 w=branco u=cinzaE d=azulcinza AC cornija E2=". d . g . g . .|. . w . w . . .|. s . w . . . ."
+## Rua Lourenço Caiola (cubos com musgo, passeios estreitos de cubos com lancil escuro)
+1316 n=2 r=gable w=branco f=branco u=bco d=bco gr=preto cornija E1=". w . D . . d .|b . b . . b . w"
+1331 n=2 r=gable w=branco b=almagre:.5 f=almagre d=almagre gr=preto E1="d d|b ."
+1343 n=2 r=flat p=.6 w=branco b=#a58a68:1 f=#a58a68 d=verdeE gr=preto E0="d g .|. s ."
+3578 n=2 r=gable w=branco b=marmC:.5 d=verdeE gr=preto E2="d w d|b w b"
+## Largo do Barão de Barcelinhos (cubos; passeio de calçada bege à esquerda)
+367 n=2 h=7.4 r=gable w=branco b=cinzaB:.9 G=verdeE d=verdeE gr=preto AC gasto cornija E1="G . v d|[b w b]"
+365 n=2 h=7.4 r=gable w=branco b=cinzaB:.9 d=verdeE gr=preto gasto cornija E1="V . d w|[b b] . w"
+364 n=3 h=9 r=gable w=branco f=ocre G=verdeE gr=preto arcos gasto E0="G . . .|[b b] . .|w w . ."
+358 n=2 h=8 r=gable w=branco f=branco gr=preto gasto muito gasto cornija E0="s . w|b . b"
+## Rua de Ramires (cubos, sem passeio, linha amarela do lado poente; casas altas, lanternas, varandas de ferro)
+1202 n=3 h=9.4 r=gable w=branco b=#8b9196:.8 f=#8b9196 u=ocre gr=preto gasto muito gasto cornija E0="g . g d s d|. . b b . b|. w w w . w"
+1187 n=2 r=gable w=branco d=azulF gr=preto E2="d w d|b w b"
+1181 n=3 h=9.4 r=gable w=branco b=cinzaC:.4 f=cinzaC d=verdeE gr=verdeE AC E0="V . V d D|b . b . b|s . s . s"
+1182 n=2 r=gable w=branco d=vinho gr=preto E0="V d|b b"
+## Rua Vasco Romão com a Rua Direita (cubos com musgo, linha amarela)
+1109 n=2 h=7 r=gable w=branco b=#8f9398:.8 f=marmC d=castanho u=verdeE gr=preto gasto E0="w g D G .|b . [b b] ." 
+1101 n=2 r=gable w=branco b=#8f9398:.8 u=verdeE d=verdeE gr=preto santo gasto E0="d d . w|b . . ." E1=". .|. ."
+1121 n=2 r=gable w=branco b=azulC:.6 d=azulF gr=preto E2="d w|b w"
+## Largo Dr. António José de Almeida, topo do Beco do Chafariz (calçada irregular branca, pilaretes pretos; passagem em arco por baixo da casa)
+1016 n=2 r=flat p=.6 w=branco b=tijoleira:.6 f=tijoleira d=preto cornija gasto E4="d w d|b . ."
+1009 n=2 r=gable w=branco b=marmB:.5 d=verdeE gr=verdeE AC E1="d . w .|w . b ."
+1020 n=2 r=flat p=.4 w=branco d=verdeE u=verdeE gr=verdeE E5="a w d d|s . b ." E6="a w d d|s . b ."
+1025 n=2 r=flat p=.5 w=branco b=marmB:.4 f=bege d=cinzaC gr=preto cornija E1="g . d . w w|[w . b . w w]"
+## Rua Nova (cubos, sem passeio; faixas de cores diferentes: vermelho, azulejo castanho, verde, ocre)
+489 n=2 r=gable w=branco b=almagre:.7 d=verdeE santo gasto E0="d . w|. s ."
+494 n=2 r=gable w=branco d=cinzaC u=bco E0="g d d|. w b"
+487 n=2 r=gable w=branco b=ocre:.6 f=ocre d=castanho gr=preto AC E0="d w|b w"
+488 n=3 h=8.6 r=flat p=.4 w=branco b=mosaico:1.1 d=castanho u=bco gasto E0="d . w . w|. . w . w|. w . w ."
+## Costanilha Alta, a subir (cubos escuros também nos passeios, sinal de proibido estacionar)
+188 n=2 r=gable w=branco b=amarelo:.8 f=amarelo u=verdeE d=verdeE E0=". d|. w"
+219 n=2 r=gable w=branco b=ocre:.8 f=ocre G=preto E0="g d|b w"
+## Largo do Barata (cubos claros; antigo assento militar com portal barroco de pedra; candeeiros de cúpula; esplanada)
+## Largo dos Carvajais (cubos; árvores grandes; farmácia e hospedaria brancas com nichos em arco; fonte de pedra)
+3703 n=2 r=gable w=branco b=cinzaC:.5 f=cinzaC u=bco d=preto G=castanho gr=preto cornija E2="d d G|b . w"
+3706 n=2 r=gable w=branco b=cinzaC:.6 u=bco d=castanho gr=preto vasos E2="d g d|b w b"
+3760 n=3 r=flat p=.4 w=branco f=#8b9196 u=castanho d=castanho gr=branco AC E0="V d V|[b w b]|w w w"
+1332 n=2 h=7.2 r=gable w=branco b=#8b9196:.3 f=#8b9196 u=bco d=bco E0="P V d|. w w" E1=". n . n . n .|. w . w . ."
+1334 n=2 r=gable w=branco f=cinzaC d=castanho gr=preto AC toldo branco E0="V d V|b w b"
+1533 n=2 h=7.4 r=flat p=.6 w=branco b=ocre:.9 d=castanho santo gasto cornija E1=". D .|. n ."
+## Estrada Militar, ao pé do Beco Militar (cubos claros, faixas cinzentas e azuis)
+## Travessa dos Combatentes (cubos, passadeira de cubo branco, passeios largos de calçada; banco com letreiro turquesa)
+180 n=2 h=7 r=flat p=.7 w=branco b=#8b9196:.7 f=#8b9196 d=castanho u=verdeE gr=preto E0="w s . d|w [b . b w]" 
+181 n=2 r=gable w=branco b=#8b9196:.6 f=#8b9196 d=castanho gr=preto E0="d w|b w"
+182 n=2 r=gable w=branco b=ocre:.7 f=ocre d=verdeE gr=preto E0="d w d|w b w"
+1108 n=2 r=gable w=branco d=vinho u=castanho gr=preto gasto muito gasto E3="D|b" E4="d|w" E0="d . w d|b . w b"
+1111 n=2 r=flat p=.6 w=branco b=marmC:.9 d=castanho gasto E0="d . w|w . w" E1=". . .|. w ."
+1106 n=2 r=gable w=branco b=marmB:.6 d=verdeE gr=preto E1="d w|b w"
+803 n=1 h=3.6 r=gable w=branco b=#8f9398:.7 G=verdeE E1=". G . ."
+770 n=2 h=6.8 r=gable w=branco b=#7d8288:.7 u=bco d=castanho gr=preto AC cornija E2="g D g|b . a"
+772 n=2 h=5 r=flat p=.8 w=branco b=#1f55a8:.6 d=branco gr=branco E2=". . g . d|. . . . ." E1=". .|. ." 
+1652 n=2 h=8 r=flat p=1 w=#f3ead9 b=#d8b98c:.9 f=#d8b98c pil=#d8b98c u=azulcinza gr=preto cornija E1="V V . V d|. a . . b"
+1653 n=2 r=flat p=.4 w=branco u=preto d=preto E0="V V V|. w ."
+1654 n=2 r=gable w=branco d=castanho gr=preto E3="V d V d|b w b w"
+1657 n=2 r=flat p=.6 w=branco b=branco:.4 u=castanho d=branco gr=cinzaE AC E1="V V d|w {[b b]}" 
+1658 n=2 r=flat p=.5 w=branco b=ocre:.4 f=ocre pil=ocre d=vinho gr=preto cornija E1="d w d|b w b"
+1659 n=2 r=flat p=.4 w=#e9e4da d=vinho gr=preto E1="V d .|b . w" E2="d V d w d w|b w b w b w"
+1617 n=2 r=flat p=.4 w=branco b=azulF:.5 f=azulF gr=azulF d=azulF E1="d V d w|[b b] b w"
+## Rua General Rodrigues da Costa (cubos, sem passeio, faixas de azulejo castanho e cinzento)
+263 n=2 h=7.2 r=gable w=branco b=#8d6f62:.9 f=marm d=verdeE u=verdeE gr=preto AC E3="s D . w|[b b w]"
+264 n=2 r=gable w=branco b=#8d6f62:.3 f=castanhoC d=castanho u=castanho gr=preto AC E0="d g|w b"
+307 n=2 h=7.4 r=flat p=1 w=branco b=#85888d:.9 f=marm d=castanho u=verdeE gr=castanhoC E3="s . d .|b . b ."
+310 n=2 r=gable w=#cfc6b4 b=cinzaC:.5 d=castanho gasto lanterna E0="d D|w w" E1=". d w w d|w w b w w"
+301 n=2 r=gable w=branco b=cinzaC:.5 f=marm d=castanho gr=preto E1="d w|b w"
+1574 n=2 h=8.6 r=flat p=.7 w=branco f=#e9e6dd b=#dcd8cc:.5 d=verde gr=branco cornija E0="w . . D|w b w" E7="w . w . w . w . w|w w w w w w"
+1571 n=2 h=6.6 r=gable w=branco b=branco:.5 u=castanho d=castanho AC E0="G .|. w" E5=". w|. w" E6="d G|. w"
+3567 n=2 h=7 r=flat p=.5 w=branco b=#8b9196:.8 f=#8b9196 u=verdeE gr=preto E5="V V w|b b w"
+3619 n=2 h=5.4 r=gable w=branco b=ocre:.5 f=ocre d=preto E3=". D .|. . ." E4=". . .|. w ."
+3621 n=2 h=7.4 r=gable w=branco b=cinzaB:.2 f=#8b9196 u=bege d=castanho E3="d o . .|. w . w"
+## Rua Luís de Camões (asfalto acastanhado, passeios de calçada irregular clara)
+3119 n=2 h=6 r=gable w=#f3efdf b=vinho:.6 f=branco d=#8a5a48 u=branco gr=azulF beirado E3="G . w|. [w b]" E2=". . . .|. . . ."
+3122 n=2 h=6.8 r=gable w=#e9e6dc b=pedra:.6 u=verdeE E6=". w . w|. w . w"
+3108 n=2 r=gable w=branco gr=branco colunas E1="V d|[b b]"
+## Rua de Degolados (asfalto acastanhado, casas amarelas com molduras laranja, muretes salmão, depósito de água antigo num largo de lajes)
+2064 n=2 h=6.4 r=gable w=#e6cd95 b=#d98a4e:.5 f=#d98a4e:.2 u=verdeE d=#8a3b2a gr=branco muro=.8:#c98d72 grade=.3:preto E1="w . d w|w . b w"
+2063 n=1 r=gable w=branco f=#dca646 b=#dca646:.35 u=verdeE d=castanho muro=.8:#c98d72 grade=.3:preto chamine E1="w d w"
+2062 n=1 r=gable w=branco u=castanho d=castanho muro=.8:branco chamine E1="w d w"
+2459 n=2 r=gable w=branco u=castanho d=castanho E0="w d|w w"
+## Rua Manuel Henrique Sardinha (asfalto acastanhado gretado, passeios de lajeta bege; moradias brancas com muretes; jardim com palmeiras)
+3342 n=2 h=7 r=gable w=branco b=#cdb593:1.2 f=#cdb593 u=verdeE d=verdeE muro=1:#cdb593 E2="w . w|w . w"
+3344 n=2 h=8 r=gable w=branco pil=cinza f=cinzaC u=verdeE d=verdeE gr=preto muro=.8:branco telhadinho E0="w d . w|. o b ."
+3345 n=2 r=gable w=branco f=cinzaC u=verdeE d=verdeE gr=preto muro=.8:branco E1="w d w|b . w" E2="w d|b w"
+3422 n=2 r=gable w=branco u=castanho d=castanho muro=.8:branco E1="w d|w w"
+## Rua Bartolomeu Joannes (asfalto, placa central de calçada irregular com palmeiras altas e candeeiros)
+2454 n=2 h=6.6 r=flat p=.5 w=branco u=azulF f=azulF d=azulF muro=.9:branco E0="w d w|v w w"
+2451 n=2 h=6.4 r=gable w=#e6d9c3 u=castanho d=castanho muro=.8:#c4b08e grade=.4:branco E0="w w d|w . w"
+2452 n=2 h=6.4 r=gable w=#dccaa6 u=verdeE d=castanho muro=.8:#c4b08e grade=.4:branco AC E0="d w|w w"
+2078 n=2 h=6.4 r=gable w=branco u=castanho d=castanho muro=.8:branco E0="w d|w w"
+2446 n=1 h=3.2 r=flat p=.4 w=branco u=castanho d=castanho muro=.9:branco AC E2="w . d"
+2450 n=1 h=3.2 r=gable w=branco u=castanho d=castanho muro=.9:branco grade=.3:preto E2="w d ."
+## Rua de Arronches (asfalto, passeio largo de lajeta bege com laranjeiras do lado sul; muros de mosaico rosa com blocos vazados brancos)
+2474 n=2 r=gable w=branco b=castanhoC:.6 f=castanhoC d=azulE u=verdeE muro=.9:#c98d72 E0="w d . w|w b . w"
+2469 n=2 r=gable w=branco u=verdeE d=verdeE muro=1:branco E0="w d . w|w b . w" E3=". w|. ."
+2477 n=1 h=3.4 r=gable w=#dcc7a8 u=castanho d=castanho muro=1.2:#c9a08e E0="w d ."
+2472 n=2 h=6.4 r=gable w=branco u=verdeE d=verdeE muro=1.2:#cdb7a6 AC E2="w . d w|{b b} . w"
+2470 n=2 h=6.4 r=gable w=branco u=verdeE d=verdeE muro=1.2:branco AC E2="w . d w|{b b} . w" E3=". w|. ."
+3408 n=2 h=6.6 r=gable w=#b5673c u=castanho d=castanho muro=2:#b5673c AC E1="w . w|. ." E2="w d . w w d . w|w w . w w w . w"
+3410 n=2 h=6.6 r=gable w=branco u=bege d=castanho muro=.9:branco cobogo E0="A . d g|A . w w" E1=". w|. ."
+3411 n=2 h=6.4 r=gable w=branco u=bege d=castanho muro=.9:tijolo E1="w d|w w"
+## Rua António Janeiro (asfalto claro, passeios estreitos de betão com musgo, casas brancas, muretes brancos com grade branca)
+2032 n=2 h=6 r=gable w=branco b=#e9e2d2:.5 u=verdeE d=verdeE gr=branco muro=.5:branco grade=.6:branco E1="s s d . s . w|. b . l w . w"
+1880 n=1 r=gable w=branco u=verdeE d=castanho muro=.8:branco E1="w ."
+1881 n=1 r=gable w=branco u=castanho d=castanho muro=.8:branco AC E1="w d w . w d w"
+2031 n=1 h=3.4 r=gable w=branco f=#b39874:.2 u=verdeE d=castanho muro=.9:#9b8468 E0="w . D w . w d w"
+1883 n=1 r=gable w=branco f=creme u=castanho d=castanho muro=.8:#c4b08e chamine E3="w d w . w d w"
+## Rua Dom Manuel de Menezes (asfalto acastanhado, passeios de calçada irregular clara)
+3145 n=2 h=7 r=gable w=branco f=#e3cf9f:.18 u=verdeM d=castanho muro=.9:branco grade=.5:preto E0=". . v v w|. . v . w"
+3153 n=1 h=3.3 r=gable w=branco u=verdeE d=castanhoC alpendre muro=.9:cinzaB E0="w . d g ."
+3152 n=2 r=gable w=branco u=verdeE d=castanho muro=.8:branco E1="w d w|w b w"
+3143 n=1 r=gable w=branco u=castanho d=castanho muro=.8:branco E0="w d w"
+## Rua Vasco da Gama (asfalto acastanhado, passeios de lajeta bege; moradias baixas em banda, molduras em arco amarelas ou cinzentas)
+## Rua Gonçalves Zarco (zona industrial, asfalto, lugares marcados dos dois lados; armazéns de bloco bege com chapa azul e brancos com chapa verde)
+## Praceta 25 de Abril (asfalto gretado, passeios de calçada irregular; casas brancas com varandas corridas, blocos amarelos ao fundo)
+## Rua de Timor (asfalto remendado, passeio de calçada irregular; casas brancas de 2 pisos, telha laranja, muretes brancos com grade verde)
+2467 n=1 r=gable w=branco u=verdeE d=castanho muro=.8:branco chamine E1="w d w" E2=". w ."
+2480 n=1 h=5 r=gable w=branco b=cinzaC:.4 u=bege AC E1=". w ." 
+2430 n=1 h=3.2 r=gable w=branco pil=creme f=#e6c878 u=verdeE d=castanho muro=.9:branco grade=.3:preto E1="aw ad . aw ad . aw ad . aw ad . aw ad . aw ad . aw ad . aw ad . aw ad . aw ad . aw ad"
+2986 n=2 h=6.4 r=gable w=branco f=#8b9196 u=verdeE d=branco gr=preto telhadinho muro=.7:marm grade=.35:preto E2="w d w d w|. {b b} . w"
+2988 n=2 h=6.4 r=gable w=branco f=#8b9196 u=bege d=branco gr=preto AC muro=.7:marm grade=.35:preto E1="d w d w|[b w b w]"
+2987 n=2 h=6 r=gable w=#e3cd95 b=#8b9196:.4 u=castanho gr=cinza E0=". w .|. . ." E3="w|b"
+2958 n=1 h=3.4 r=gable w=branco G=verdeE muro=1:branco E0="G ."
+2985 n=1 h=3.2 r=gable w=branco u=verdeE d=castanho muro=.8:#c98d72 grade=.4:preto E2="w d w"
+3210 n=2 h=6.6 r=gable w=branco b=cinzaC:.3 u=bco d=castanho AC colunas muro=.7:branco grade=.4:azulcinza E0=". . . d|. . w ." E1="w . d w . d w|w . w w . w w"
+3211 n=2 h=6.6 r=gable w=branco b=#8b9196:.6 u=verdeE d=verdeE gr=verdeE telhadinho muro=.8:branco grade=.35:verdeE E2="G . w d|w {b b b}"
+3217 n=2 h=7 r=gable w=branco u=verdeE d=castanho AC muro=.8:branco grade=.5:branco E2="w d w|aw w"
+## Rua Rui Nabeiro (asfalto largo acastanhado, passeios de lajeta bege, casas brancas com molduras cinzentas e muretes com grade preta)
+## Rua da Esperança (bairro novo: asfalto cinzento liso, passeio de pavê claro largo, muros brancos altos, moradias modernas brancas e bege com telha laranja viva)
+## Rua de Macau, também Rua da Guiné (asfalto, placa central com arbustos e árvores; casas em banda brancas com rés do chão de tijoleira vermelha, garagens brancas)
+## Rua Antero de Quental (asfalto, passeios de lajeta bege com LARANJEIRAS dos dois lados, muretes brancos)
+2285 n=2 h=6.6 r=gable w=branco f=#8b9196 u=verdeE d=preto gr=preto muro=.9:marm grade=.35:preto E3="b . w s d w b . w w|. w . s . . w ." 
+2240 n=1 r=gable w=branco u=castanho d=castanho muro=.9:marm grade=.35:verdeE E0="w d w"
+2284 n=1 h=3.6 r=gable w=branco u=castanho muro=1.6:branco E0=". w ."
+3822 n=2 h=7 r=flat p=.3 w=branco u=preto d=preto gr=vidro muro=1.8:branco E1=". . w|. {b} ." E2=". . w w|. . w ."
+3821 n=1 h=3.8 r=hip w=#ece0c4 u=verdeE d=branco colunas alpendre chamine muro=1.8:branco E0="g . w ." E6="w" E8="w"
+3053 n=2 h=6.2 r=gable w=branco b=#9c4a33:.5 u=verdeE d=preto G=branco gr=preto tijoleira E0=". d G G d . . d G G d .|n s {b b} s n n s {b b} s n" E1=". . .|. w ."
+3064 n=2 h=6.2 r=gable w=branco b=#9c4a33:.5 u=verdeE d=preto G=branco gr=preto tijoleira AC E1=". d G G d . . d G G d .|n s {b b} s n n s {b b} s n"
+3068 n=2 h=6.2 r=gable w=branco b=#9c4a33:.5 u=verdeE d=preto G=branco gr=preto tijoleira E0=". d G G d . . d G G d .|n s {b b} s n n s {b b} s n"
+3297 n=2 h=6.2 r=gable w=branco b=#9c4a33:.5 u=verdeE d=preto G=branco gr=preto tijoleira E3=". d G G d . . d G G d .|n s {b b} s n n s {b b} s n"
+2297 n=2 h=6.6 r=gable w=branco b=#c39a8a:.6 u=verdeM d=verdeE G=verdeE E1="G .|. w"
+2301 n=2 h=6.4 r=gable w=branco u=verdeE d=verdeE muro=1.1:branco chamine
+2302 n=2 h=6.2 r=gable w=branco b=#8a4b3e:.4 u=castanho d=verdeE muro=1.2:branco E6="w d w|w . w"
+3250 n=4 h=12.4 r=flat p=.6 w=branco pil=creme u=verdeE d=castanho gr=preto AC cornija E3=". w . d|. b . .|. b . .|. . . ." E0="b w . w . b w . w b|b w . w . b w . w b|b w . w . b w . w b|b w . w . b w . w b"
+3249 n=2 h=6.8 r=gable w=branco b=pedraC:.5 f=#5f3a2c u=castanho d=castanho muro=.9:pedraC grade=.5:verdeE chamine E3="g . d|. o w"
+3277 n=1 r=gable w=#e8c98a f=#d98a4e u=castanho E1="w d w . w d w"
+2262 n=1 h=5 r=gable w=branco b=tijolo:.6 u=verdeE d=cinza chamine E0=". w . G ." E1=". w ."
+2256 n=1 r=gable w=branco u=castanho d=castanho muro=1.8:branco chamine E0="w d . w"
+2277 n=1 h=3.4 r=flat p=.6 w=branco b=cinza:.7 d=preto E5="G . d" E4="."
+2271 n=2 h=6.4 r=gable w=branco u=bege d=vinho muro=2.2:branco E3=". w w|. w w"
+1378 n=2 h=7.4 r=gable w=branco b=cinzaC:1 f=#24489a u=verdeE d=preto gr=preto cornija E1="d . D . w|w b w w ."
+1377 n=2 h=6.6 r=flat p=.5 w=#eeeae2 b=pedraC:1.6 u=cinza d=cinzaE E1="D . .|{b b} w"
+1384 n=2 h=6.4 r=flat p=.5 w=branco b=cinzaC:.6 u=branco d=cinza E1="d . w w . w . w|. w w . w w . w"
+314 n=2 h=6.6 r=gable w=branco b=creme:.7 f=creme u=castanho d=vinho gr=preto gasto E1="s D|. b"
+316 n=2 h=6.4 r=gable w=branco b=creme:.6 u=castanho d=verdeE gr=preto gasto E1="w . d .|. . b ."
+315 n=2 r=gable w=branco b=cinzaC:.6 d=cinza u=castanho gr=preto E1="d w|w b"
+404 n=2 h=6.2 r=gable w=branco b=ocre:.9 f=ocre:.2 u=verdeE d=verdeE E0="d s d|w . w"
+405 n=2 h=7.4 r=flat p=.8 w=branco b=ocre:.2 f=ocre u=bco d=castanho gr=branco AC E1="d w . . .|. w . w ."
+3690 n=2 r=gable w=#e4dac4 d=pedra gasto E0="G|w"
+3689 n=2 h=7 r=gable w=branco b=#9b9db0:1.3 u=verdeE d=verdeE gr=preto E1="s d|. b"
+3715 n=2 h=6 r=gable w=branco b=#7f7a78:1 f=#7f7a78:.2 u=bco d=cinzaC gr=branco lanterna E0="g d . . d . g d|w . o . . . w o"
+169 n=1 h=3 r=gable w=branco d=castanho chamine beirado E1="d . D . d . ."
+170 n=1 h=3 r=gable w=branco d=verdeE chamine beirado E1="d . ."
+222 n=1 h=3 r=gable w=branco d=ocre chamine beirado E1="d . w"
+773 n=1 h=3.6 r=gable w=branco b=ocre:.5 f=ocre:.2 pil=ocre d=preto AC E2="d . . n ."
+775 n=2 h=5.6 r=gable w=branco d=verdeE u=bco gasto lanterna E1="G . d|w . w" E2=". .|. ."
+768 n=2 r=gable w=branco d=castanho gasto E0="d . d|w w"
+375 n=2 h=8 r=gable w=branco u=castanho d=verdeE gasto cornija AC E1="G . D|w w w"
+1284 n=2 h=6.4 r=flat p=.7 w=branco b=#7c828a:.3 pil=#7c828a u=verdeE d=verdeE AC cornija E3="o d|. w"
+1281 n=3 h=9 r=gable w=branco b=#d99a80:.4 f=#d99a80 u=azulE d=#2e3440 lanterna E0="D . . w|. w . w|. w . ."
+1280 n=2 h=6.6 r=gable w=branco b=#d99a80:.4 f=#d99a80 u=azulE d=castanho E0="d w|w w"
+2425 n=1 h=3.6 r=gable w=branco u=branco G=branco muro=1:tijoleira AC E1=". w ." 
+2478 n=2 h=6.6 r=gable w=branco u=branco d=castanho gr=branco muro=1.6:branco E1=". .|. o" E2="{w d}|{w b}"
+2485 n=2 h=6.6 r=gable w=branco u=branco d=castanho gr=branco muro=1.6:branco E1=". .|. ." E2="{w d}|{w b}"
+3072 n=2 h=6.6 r=gable w=#e6e4df w2=#d3b592 b=#e6e4df:.2 u=branco d=castanho AC E1="w w . w w . d . w w|w o . w w . o . w w" E2="d w|b w"
+3042 n=2 h=6.8 r=gable w=branco b=ocre:.6 f=ocre:.18 u=verdeE d=castanho gr=branco lanterna muro=.8:#cfa68c grade=.35:preto sebe E2=". w . w|. w . w" E3="G . w|[b . b]"
+3041 n=2 r=gable w=branco pil=creme u=castanho d=castanho gr=preto AC muro=.8:#cfa68c grade=.35:preto E1="d w|b w"
+## Rua de Albuquerque (asfalto acastanhado, passeios largos de lajeta bege, faixa de estacionamento em cubo com musgo; casas baixas brancas)
+## Rua Amadeu da Silva (asfalto claro remendado, começo em cubo com musgo; laranjeiras; casas baixas brancas com chaminés altas; parque de estacionamento com aroeiras)
+3347 n=2 h=6.4 r=gable w=branco b=#c98d72:.4 u=bege d=castanho muro=1.6:branco E0="w d . w|A . w w" E1=". .|. ."
+3343 n=1 h=4 r=gable w=branco f=vinho pil=vinho p=.5 E0=". A ."
+3364 n=1 h=4 r=gable w=branco u=bege d=castanho chamine muro=.8:pedra grade=.35:preto toldo branco E2="w d . w" E3=". A . n"
+3366 n=2 r=gable w=branco u=castanho d=castanho muro=.8:branco E3="w d w|w b w"
+2303 n=1 h=3.8 r=gable w=branco u=verdeE d=castanho chamine muro=.9:branco grade=.5:verdeE E0="w d w . w d w"
+2306 n=1 h=3.8 r=gable w=branco u=castanho d=verdeE chamine muro=.9:branco grade=.6:verdeE E0="w d w . w d w"
+2492 n=2 r=gable w=branco u=castanho d=castanho E2="w d w|w b w"
+224 n=1 h=4.4 r=gable w=branco u=castanho d=castanho beirado E0="n . . n . D . n . . n"
+223 n=1 h=3.2 r=gable w=branco b=creme:.5 f=ocre u=verdeE d=verde chamine beirado E1="s d g ."
+## Vistas de confirmação (24 dez, madrugada)
+2777 n=2 h=7.6 r=gable w=branco b=verde:.9 f=branco pil=salmao u=bco E1="a a a a a a a|a a a a a a a" muro=1.5:branco cobogo
+2776 n=2 h=6.6 r=flat p=.6 w=branco f=marmB b=marmB:.5 u=verdeE d=castanho gr=preto cornija E0="w d|[b w]"
+2775 n=2 h=7 r=flat p=.6 w=branco f=marmB b=marmB:.5 u=castanho d=branco E0="d d d V|w . b w"
+3310 n=2 h=6.8 r=gable w=branco f=marmB b=cinza:.3 u=verdeE d=verdeE gr=preto E0="w d G w|[b b] w b w"
+3672 n=2 h=7 r=gable w=#cfc5b4 b=marmB:.5 u=verdeE d=castanho gr=cinza E0="w l d w|[b l w] w" parapeito cheio
+3781 n=2 h=7 r=gable w=#cfc5b4 b=marmB:.5 u=verdeE d=castanho gr=cinza E0="w d w|{b w} w"
+3791 n=2 h=6.8 r=gable w=#ead9cc b=tijolo:.6 f=tijolo u=branco d=castanho gr=preto E2="G w w|b w w w" muro=.8:tijolo grade=.4:preto
+3794 n=2 h=7 r=flat p=.5 w=branco u=verdeE d=vidro gr=preto E2="V V V|W W" muro=.8:tijolo grade=.4:preto
+## Bombas, Humberto Delgado, Degolados, Pedro Álvares Cabral e Salgueiro Maia (vistos outra vez a 24 de dezembro)
+3557 n=1 h=4.3 r=gable w=branco b=#e8c27a:1 f=#d9b05c u=bco d=branco E1="a . d a . . D ."
+3780 n=1 h=4.1 r=gable w=branco u=castanho gasto E0="a a . a a . a a . a a . a a"
+3798 n=2 h=6.7 r=gable w=branco u=bco d=branco gasto E1="[b . w] w|d w d . V"
+3353 n=2 h=6.4 r=gable w=branco u=verdeE d=castanho gr=preto telhadinho AC E0="w d w . w d w . w d w . w d w . w d w|w . b w . b w . b w . b w . b"
+2075 n=2 h=6.8 r=flat p=.4 w=branco u=bco d=branco E1="W W W|." E4="W|." E6="o o o o o|W W W W W" telhadinho
+
+1516 n=1 h=3.5 r=hip w=branco b=#8f8a80:.35 u=castanho d=castanho E0="w . D . w . w . d . w" E1="w . w" E4="D . w" E7="w . d"
+1379 n=1 h=2.7 r=hip w=branco u=castanho d=castanho E0="w" E1="d . w" E7="w"
+2834 n=1 h=3.6 r=gable w=branco b=marmB:.6 u=bco d=branco gr=bco E0="w . w"
+568 n=1 h=3.7 r=hip w=branco b=bege:.6 u=castanho d=castanho v=rail2.castanho E0="w {w d w} w"
+3563 n=1 h=3.1 r=flat p=.3 w=branco f=ocre b=cinza:.5 G=verdeE d=verdeE E0=". . w . . G2 . . w . ."

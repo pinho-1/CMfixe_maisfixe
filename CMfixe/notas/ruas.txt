@@ -1,0 +1,125 @@
+# rua | piso | passeio | extras   (cubo = paralelos de granito escuro; pedra = pedras soltas irregulares com musgo; asf = asfalto)
+Rua Direita | cubo
+Rua João Minas | cubo
+Rua Miguel Bombarda | cubo
+Rua da Poterna | cubo | | amarela esq
+Rua General Magalhães | cubo
+Rua da Costanilha Alta | cubo | cubo
+Rua Estreita | cubo erva
+Rua de Olivença | cubo | | amarela esq
+Rua João Rosado | cubo
+Rua Major Talaya | cubo | calçada clara
+Rua 1º de Maio | cubo | calçada clara
+Largo Doutor Regalla | cubo
+Rua Doutor Luis Abranches | cubo | cubo
+Rua Capitão Manuel António Vieira | cubo | calçada clara
+Rua do Nordeste | cubo claro | calçada clara
+Rua do Convento | cubo claro | pedra
+Rua da Soalheira | pedra
+Rua dos Quartéis | pedra
+Rua de Santa Beatriz da Silva | pedra com faixa de lajes
+Ladeira do Quartel do Tronco | pedra
+Rua Visconde de Seabra | asf | cubo
+Rua de São João | asf | lajes esq
+Alcoutinas de Santa Cruz | asf | mosaico branco e castanho
+Rua da Alagoa | asf claro
+Rua Vasco Sardinha | asf | cubo
+Rua Conde D'Avila | cubo | calçada clara
+Rua de São Francisco | cubo | calçada clara
+Largo do Barata | cubo claro | calçada clara | amarela
+Rua da Misericórdia | cubo | nenhum | amarela esq
+Rua 5 de Outubro | cubo | cubo
+Largo Doutor António José de Almeida | cubo claro | calçada clara
+Estrada Militar | cubo claro | cubo
+Rua 13 de Dezembro | cubo | calçada clara
+Avenida dos Combatentes da Grande Guerra | cubo | calçada clara | amarela dir, laranjeiras dir
+Rua de Elvas | cubo claro | calçada clara
+Rua da Moagem | cubo | calçada clara
+Rua de Badajoz | cubo claro | calçada clara
+Rua de Portalegre | cubo claro | calçada rosa irregular | muretes bege com barras pretas inclinadas
+Rua Afonso Costa | cubo claro | calçada clara
+Rua Dom Dinis | cubo claro | calçada clara com retângulos de cubo às portas
+Rua do Estádio | asf | pedra irregular branca e castanha | muretes de reboco castanho com grade branca
+Rua Francisco Marchã | asf castanho | pedra irregular branca e castanha | muretes brancos ou salmão com ferro preto
+Rua Esplanada da Fonte das Negras | asf claro | pedra irregular clara com valeta de cubos
+Avenida Fonte das Negras | asf castanho | pedra irregular clara
+Rua do Brasil | asf castanho | pedra irregular clara
+Rua do Campo da Feira | asf castanho | cubo; do lado da feira passeio largo de calçada clara
+Rua Francisco Xara | cubo claro | calçada clara
+Rua Doutor Tello da Gama | cubo claro com musgo até à Rua Heróis do Ultramar, depois asf | calçada clara; passeio direito alto na parte sul
+Rua Heróis do Ultramar | cubo claro | pedra irregular clara
+Rua Dom João de Portugal | cubo no troço sul (até ao pinhal), asf castanho junto à escola | pedra irregular clara | escola: murete branco com grade cinzenta alta de barras
+Rua João de Deus | cubo claro | calçada clara com lancil duplo
+Rua Salgueiro Maia | asf castanho | lajes de betão bege | muretes brancos com balaústres ou ferro verde
+Rua de Moçambique | asf castanho gretado | lajes de betão bege velhas | postes de betão
+Rua Dom João I | asf castanho gretado | pedra irregular clara ou calçada | muretes de pedra ou brancos com ferro; painel de rede do estádio no topo sul
+Rua General Moura e Azevedo | asf | lajes de betão bege | laranjeiras dos dois lados
+Rua Canhão Botelho | asf castanho | lajes de betão bege | muretes brancos ou de mármore com ferro verde
+Rua de Ouguela | asf castanho | lajes de betão bege
+Rua 30 de Outubro | asf castanho | pedra irregular clara
+Rua Doutor Henrique Santos | asf velho cinzento | lajes de betão com musgo | laranjeiras dos dois lados
+Avenida Humberto Delgado | cubo com eixo tracejado e passadeiras em cubo branco | calçada clara | bomba Galp no lado norte em (-168,-340)
+Rua Filipe Pardal | asf castanho | lajes de betão largas | laranjeiras dos dois lados
+Rua João Gama Guerra | asf castanho com eixo | lajes de betão | baías de tijolo vermelho, árvores finas em caldeiras
+Bairro da Misericórdia | asf cinzento sem passeio
+Rua Fernando Pessoa | asf castanho | lajes de betão; baía de cubos claros do lado poente
+Rua de Angola | asf castanho gretado | pedra irregular clara
+Rua das Escolas da Fonte Nova | cubo claro novo | lajes claras | muretes brancos dos dois lados, candeeiros altos, árvores com tutores
+Rua Tomás Pilar | asf castanho | pedra irregular clara
+Rua Afonso Monroyo | asf castanho com STOP pintado | lajes de betão | choupos altos na ponta norte
+Rua Salgado Zenha | asf castanho | lajes de betão | contentores castanhos
+Rua João Ruivo | asf castanho | lajes de betão | limoeiros e sebes
+Praceta Saramago | asf castanho | calçada irregular clara com cubo | azinheiras grandes, ecopontos
+Rua do Cavaleiro | asf cinzento | valeta estreita de cubos
+Rua Lourenço Caiola | cubo com musgo | cubo com lancil
+Largo do Barão de Barcelinhos | cubo | calçada bege à esquerda (tinha obras com grua em 2024: não pôr)
+Rua de Ramires | cubo | nenhum | amarela dir (sentido sul)
+Rua Vasco Romão | cubo com musgo | amarela
+Beco do Chafariz | cubo, passagem em arco por baixo da casa, a partir do largo
+Largo Doutor António José de Almeida, topo norte | cubo | calçada irregular branca, pilaretes pretos
+Rua Nova | cubo | terra e pedra
+Costanilha de Baixo | cubo | cubo
+Rua Aldeia de Pastor | cubo | cubo
+Largo dos Carvajais | cubo | calçada clara, árvores grandes, fonte de pedra encostada à hospedaria
+Rua Cândido dos Reis | cubo | calçada clara, pilaretes; do lado do jardim passeio largo claro com bancos
+Travessa dos Combatentes da Grande Guerra | cubo, passadeira de cubo branco | calçada clara
+Rua General Rodrigues da Costa | cubo | nenhum
+Avenida da Liberdade | cubo | calçada irregular rosada e branca, sebes, árvores grandes
+Estrada das Poças | cubo no troço junto ao jardim, depois asf | calçada irregular rosada; muretes brancos
+Rua de Santa Cruz | asf remendado | nenhum
+Rua do Castelo | cubo claro | nenhum; parapeito rebocado cor de barro (#c99a6b) 1,2 m com nichos, degraus e arco por cima da rua junto à muralha
+Rua Luis de Camões | asf acastanhado | calçada irregular clara
+Rua de Degolados | asf acastanhado | lajeta; largo do depósito com lajes grandes de betão
+Rua Manuel Henrique Sardinha | asf acastanhado gretado | lajeta bege, folhas amarelas junto ao lancil
+Rua Bartolomeu Joannes | asf | calçada irregular (placa central com palmeiras)
+Rua de Arronches | asf | lajeta bege, laranjeiras dos dois lados (mais a sul)
+Rua João Dubraz | asf acastanhado | terra e betão; armazéns de chapa azul, vermelha, verde e branca
+Rua António Janeiro | asf | lajeta de betão estreita com musgo; muretes brancos com grade branca
+Rua Dom Manuel de Menezes | asf acastanhado | calçada irregular clara, casas com alpendre e telheiro
+Rua Aristides de Sousa Mendes | asf cinzento liso, traço branco, separador com sebe | pavê claro às riscas, largo; árvores novas de folha roxa; candeeiros altos
+Rua Vasco da Gama | asf acastanhado gretado | lajeta bege; candeeiros de globo
+Rua Gonçalves Zarco | asf acastanhado, lugares marcados a branco | betão
+Praceta 25 de Abril | asf claro gretado | calçada irregular
+Rua de Timor | asf remendado | calçada irregular clara e escura
+Rua Rui Nabeiro | asf acastanhado largo gretado | lajeta bege
+Rua da Esperança | asf cinzento liso | pavê claro largo, árvores novas; muros brancos altos
+Rua de Macau | asf acastanhado | lajeta cinzenta; placa central com arbustos e árvores
+Rua Antero de Quental | asf | lajeta bege com musgo, laranjeiras dos dois lados
+Rua de Cabo Verde | asf acastanhado | calçada irregular escura e clara; muretes brancos com grade verde e pedra castanha
+Rua Zeca Afonso | asf acastanhado gretado, faixa de estacionamento em cubo à esquerda | lajeta bege
+Avenida António Sérgio | asf acastanhado gretado | betão; escola com grade alta de barras cinzentas sobre murete branco, jardim e árvores grandes; edifício moderno de pedra clara e pilares à esquerda
+Rua Doutor Agrela | cubo | calçada irregular clara; mercado de betão com hera e toldos bege no terraço
+Rua de Santa Beatriz da Silva | seixo com faixa de lajes ao meio; no Largo cubo com musgo | nenhum; muro de suporte branco com escada
+Ladeirinha de São João | asf cinzento com valeta de cubo | calçada irregular à esquerda; à direita cubos com musgo
+Praça Velha | seixo irregular com faixas de laje cinzenta lisa | cubo claro dos dois lados; escadaria larga de granito do lado do museu, candeeiros pretos altos
+Ruínha de Santo António | cubo com musgo | nenhum; muretes brancos arredondados
+Largo da Misericórdia | cubo com musgo | nenhum; escada de mármore branco da igreja
+Rua Gil Vicente | asf acastanhado | lajeta bege larga, árvores grandes escuras do lado norte, muro branco comprido com tijolo de vidro
+Rua Doutor Carvalho Pereira | asf claro bege | lajeta bege; muros brancos altos
+Travessa Luis de Camões | asf acastanhado | calçada irregular clara
+Rua de Albuquerque | asf acastanhado, estacionamento em cubo com musgo a poente | lajeta bege larga
+Rua Amadeu da Silva | asf claro remendado, cruzamento sul em cubo com musgo | lajeta bege; passeio cinzento escuro junto ao parque
+Praça Velha (confirmado) | faixa central de laje cinzento-azulada (1,2 m), seixo irregular dos dois lados, cubo claro nas pontas | escadaria larga de granito cinzento e plataforma de laje em frente ao museu, rampa com corrimão, candeeiros pretos altos com lanterna
+Rua do Castelo (sul) | cubo claro limpo | nenhum; muralha de alvenaria irregular com pedras rosadas à direita, parapeito cor de barro com degraus à esquerda e arco ao fundo
+Rua Costanilha Alta | cubo escuro muito gasto | nenhum, valeta de betão; paredes muito gastas com reboco caído e tijolo à vista
+Avenida da Liberdade (nascente) | cubo | calçada irregular com lancil de granito, árvores altas, vedação verde-petróleo escura do jardim, vasos redondos; do outro lado muralha escura com laranjeiras

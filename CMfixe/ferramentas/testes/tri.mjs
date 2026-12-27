@@ -1,0 +1,5 @@
+import { createRequire } from 'module'; const { chromium } = createRequire('/home/user/game/')('playwright-core');
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+for(const u of ['v2/index.html','index.html']){ const p=await b.newPage({viewport:{width:320,height:180}}); p.on('pageerror',e=>console.log('ERR',e.message)); await p.addInitScript(()=>{window.__manual=1}); await p.route(/fonts\./,r=>r.abort()); await p.goto('http://localhost:8099/'+u); await p.waitForFunction(()=>window.G&&G.st==='menu'||window.G&&G.w&&G.w.group&&G.w.group.children.length>50,null,{timeout:90000});
+ console.log(u,JSON.stringify(await p.evaluate(()=>{const o={};let tot=0;G.w.group.traverse(m=>{if(!m.isMesh)return;const n=(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3*(m.isInstancedMesh?m.count:1),k=m.geometry.attributes.aK&&m.geometry.attributes.aA?'chao':m.isInstancedMesh?'inst':m.geometry.attributes.aA?'aA':'outro';o[k]=(o[k]||0)+n;tot+=n});o.tot=tot;return o}))); await p.close(); }
+await b.close();

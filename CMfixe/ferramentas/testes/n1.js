@@ -1,0 +1,5 @@
+await p.evaluate(()=>{ $=i=>document.getElementById(i); G.begin(false); $('banner').style.display='none'; $('street').style.display='none'; G.intro=0; sim(.4);
+ window.at=(x,z,X,Z,pitch=.12,t=4)=>{ G.fresh=0; G.pop0=0; G.P.x=x;G.P.z=z;G.P.y=G.w.H(x,z);G.P.h=G.camYaw=Math.atan2(X-x,Z-z);G.camPitch=pitch; G.cy=undefined; G.cL=undefined; G.cD=undefined; sim(t); G.P.x=x;G.P.z=z;G.P.h=G.camYaw=Math.atan2(X-x,Z-z);G.camPitch=pitch; G.cy=undefined; G.cL=undefined; sim(.3)};
+ window.view=(x,y,z,X,Y,Z,f=50)=>{const c=G.cam,r=G.camera;G.camera=()=>{};c.fov=f;c.updateProjectionMatrix();c.position.set(x,y,z);c.lookAt(X,Y,Z);G.cullT=0;G.render(1/60,true);G.camera=r}});
+await p.evaluate(()=>{document.getElementById('hud').style.display='none'}); const V=[[470,-478,300,-355],[40,50,60,20],[484,-498,489,-512]]; let i=0;
+for(const v of V){ await p.evaluate(v=>{ const [x,z,X,Z]=v; const q=G.w.push(x,z,.4); G.clock=21.6; at(q.px,q.pz,X,Z,.08,2); G.clock=21.6; G.frame(1/60,false); shot() },v); await p.screenshot({path:`/tmp/q${i++}.jpg`,type:'jpeg',quality:85}) }

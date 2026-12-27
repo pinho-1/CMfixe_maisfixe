@@ -1,34 +1,35 @@
 import { quantas, gasta } from './inventario.js';
 import { THREE, clamp, lerp, damp, rnd, pick, dist } from './util.js';
 
-// Pistola do terceiro lugar: o modelo, os tiros e as zonas do corpo.
+// Glock 18: o modelo, os tiros e as zonas do corpo.
 // Quantos tiros deitam alguém abaixo, por zona. As zonas somam-se: um no corpo e dois nas pernas também chega.
 export const TIROS = { cabeca: 1, corpo: 2, pernas: 3 };
-// Uma linha por arma, pela ordem dos lugares (0 punhos, 1 fisga, 2 pistola). alcance: até onde acerta, em metros. pente: balas que cabem no carregador. municao: o objeto do inventário que gasta ao recarregar. recarga: segundos.
+// Uma linha por arma, pelo número que têm em ITENS (0 mãos, 1 Glock 18). alcance: até onde acerta, em metros. pente: balas que cabem no carregador. municao: o objeto do inventário que gasta ao recarregar. recarga: segundos.
 // auto: a segurar, dispara em rajada ao fim de 'espera' segundos. A pistola dá um tiro por clique; fica pronto para outras armas
 export const ARMAS = {
   0: { alcance: 1.9 },
-  1: { alcance: 18 },
-  2: { alcance: 28, pente: 17, municao: 'balas', recarga: 1.5, auto: false, cadencia: .13, espera: .24, coice: .012 },
+  1: { alcance: 28, pente: 17, municao: 'balas', recarga: 1.5, auto: false, cadencia: .13, espera: .24, coice: .012 },
 };
 const comPente = Object.keys(ARMAS).filter(k => ARMAS[k].pente);
-// balas no carregador de cada arma: cheias no início, ou o que estava gravado
-export const balas = L => Object.fromEntries(comPente.map(k => [k, Number.isInteger(L?.[k]) ? clamp(L[k], 0, ARMAS[k].pente) : ARMAS[k].pente]));
+// balas no carregador de cada arma: vazias até se comprarem, ou o que estava gravado
+export const balas = L => Object.fromEntries(comPente.map(k => [k, Number.isInteger(L?.[k]) ? clamp(L[k], 0, ARMAS[k].pente) : 0]));
 // Precisão: metade da abertura do cone de tiro, em radianos. A mira do ecrã desenha exatamente este cone.
 export const PRECISAO = { mirar: 0, mirarAndar: .012, parado: .02, andar: .04, correr: .1, ar: .06, tiro: .012 };
 
 
 // carregador, para a mão esquerda ao recarregar
-export const PENTE = (() => { const g = new THREE.BoxGeometry(.022, .1, .04).toNonIndexed(), n = g.attributes.position.count; g.deleteAttribute('uv'); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, () => .06), 3)); return g; })();
+export const PENTE = (() => { const P = [], N = [], C = []; for (const [w, h, d, y, c] of [[.022, .1, .04, 0, [.03, .055, .095]], [.012, .012, .03, .055, [.72, .42, .09]]]) { const q = new THREE.BoxGeometry(w, h, d).translate(0, y, 0).toNonIndexed().attributes; P.push(...q.position.array); N.push(...q.normal.array); for (let i = 0; i < q.position.count; i++) C.push(...c); } const g = new THREE.BufferGeometry(); for (const [n, a] of [['position', P], ['normal', N], ['color', C]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, 3)); return g; })();
 
 // ---------- modelo: cano para +z, punho para baixo, origem no meio do punho
 export const PISTOLA = (() => {
-  const P = [], N = [], C = [], junta = (pts, larg, cor, furo) => {
-    const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); if (furo) s.holes.push(new THREE.Path(furo.map(p => new THREE.Vector2(...p)))); const b = .0035, g = new THREE.ExtrudeGeometry(s, { depth: larg - 2 * b, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, curveSegments: 1 }).translate(0, 0, -(larg - 2 * b) / 2).rotateY(-Math.PI / 2), q = g.index ? g.toNonIndexed() : g;
+  const ACO = [.035, .075, .135], AREIA = [.45, .235, .078], P = [], N = [], C = [], junta = (pts, larg, cor, furo, z = 0) => {
+    const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); if (furo) s.holes.push(new THREE.Path(furo.map(p => new THREE.Vector2(...p)))); const b = .0035, g = new THREE.ExtrudeGeometry(s, { depth: larg - 2 * b, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, curveSegments: 1 }).translate(0, 0, z - (larg - 2 * b) / 2).rotateY(-Math.PI / 2), q = g.index ? g.toNonIndexed() : g;
     P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); for (let i = 0; i < q.attributes.position.count; i++) C.push(...cor);
   };
-  junta([[-.052, .043], [.15, .043], [.158, .051], [.158, .078], [.15, .084], [-.046, .084], [-.052, .078]], .031, [.085, .09, .1]); // corrediça
-  junta([[-.05, .028], [-.058, .041], [.146, .041], [.146, .022], [.082, .018], [.074, -.024], [.062, -.031], [.028, -.031], [.02, -.022], [-.006, -.098], [-.052, -.09], [-.03, .005]], .028, [.032, .034, .038], [[.03, -.018], [.064, -.018], [.07, .014], [.03, .014]]); // punho e guarda-mato
+  junta([[-.052, .043], [.15, .043], [.158, .051], [.158, .078], [.15, .084], [-.046, .084], [-.052, .078]], .031, ACO); // corrediça de aço azulado
+  junta([[-.05, .028], [-.058, .041], [.146, .041], [.146, .022], [.082, .018], [.074, -.024], [.062, -.031], [.028, -.031], [.02, -.022], [-.006, -.098], [-.052, -.09], [-.03, .005]], .028, AREIA, [[.03, -.018], [.064, -.018], [.07, .014], [.03, .014]]); // punho e guarda-mato, cor de areia
+  for (const z of [-.0155, .0155]) { for (let i = 0; i < 4; i++) junta([[-.042 + i * .01, .05], [-.037 + i * .01, .05], [-.037 + i * .01, .078], [-.042 + i * .01, .078]], .0082, [.012, .024, .045], null, z); junta([[-.028, -.004], [.004, -.012], [-.014, -.084], [-.043, -.079]], .0082, [.25, .12, .038], null, z * .9); }
+  junta([[.04, .066], [.082, .066], [.082, .0855], [.04, .0855]], .02, [.72, .42, .09], null, -.007); junta([[.044, .018], [.051, .018], [.049, -.01], [.043, -.012]], .008, [.02, .03, .045]); // janela com a bala à vista e gatilho
   junta([[.158, .058], [.163, .058], [.163, .072], [.158, .072]], .015, [.015, .015, .016]); junta([[.134, .083], [.144, .083], [.144, .091], [.137, .091]], .006, [.6, .58, .5]); junta([[-.046, .083], [-.034, .083], [-.036, .092], [-.046, .092]], .02, [.03, .03, .034]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g.scale(1.12, 1.12, 1.12);
 })();
@@ -53,10 +54,10 @@ export function raio(G, o, d, max) {
 const mais = (o, d, t) => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t }), rumo = (a, b) => { const l = dist3(a, b) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l, z: (b.z - a.z) / l }; }, dist3 = (a, b) => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
 
 // ---------- disparar
-export const pode = G => G.weapon === 2 && G.state === 'play' && !G.veh && !G.mont && !G.busy && !G.P.nada && G.P.pose !== 'down' && !(G.P.comeT > 0);
+export const pode = G => G.weapon === 1 && G.state === 'play' && !G.veh && !G.mont && !G.busy && !G.P.nada && G.P.pose !== 'down' && !(G.P.comeT > 0);
 export const mira = G => pode(G) && (G.keys.has('Aim') || G.time < (G.aimU || 0));
 export function gatilho(G, dt) {
-  const P = G.P; P.arma = G.weapon === 2; P.coice = Math.max(0, (P.coice || 0) - dt * 9); P.mira = Math.atan2(.2 - Math.sin(G.camPitch) * 10, Math.cos(G.camPitch) * 10); G.balaT = Math.max(0, (G.balaT || 0) - dt); abre(G, dt); if (!pode(G)) { G.rajada = 0; P.recarga = 0; return; }
+  const P = G.P; P.arma = G.weapon === 1; P.coice = Math.max(0, (P.coice || 0) - dt * 9); P.mira = Math.atan2(.2 - Math.sin(G.camPitch) * 10, Math.cos(G.camPitch) * 10); G.balaT = Math.max(0, (G.balaT || 0) - dt); abre(G, dt); if (!pode(G)) { G.rajada = 0; P.recarga = 0; return; }
   const W = ARMAS[G.weapon]; if ((G.alT = (G.alT || 0) - dt) < 0) { G.alT = .1; const [o, d] = centro(G); G.aoAlcance = !!raio(G, o, d, W.alcance).tipo; }
   if (P.rola) { G.rajada = 0; P.recarga = 0; return; }
   if (P.recarga > 0) { const a = P.recarga; P.recarga += dt / W.recarga; for (const [t, s] of [[.14, 1], [.62, 1.3], [.84, .8]]) if (a < t && P.recarga >= t) { G.snd.sfx('pente', s); if (t === .62) { G.pente[G.weapon] += gasta(G, W.municao, W.pente - G.pente[G.weapon]); G.save(); } } if (P.recarga >= 1) P.recarga = 0; else return; }

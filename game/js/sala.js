@@ -6,8 +6,8 @@ import { THREE, Geo, rgb, lerp, clamp, damp, pick, hash } from './util.js';
 import { Fac } from './houses.js';
 import { CASA_FIDALGO } from './fidalgo.js';
 import { Person, LOOK, CASA } from './actors.js';
-import { PISTOLA } from './pistola.js';
-import { mete } from './inventario.js';
+import { PISTOLA, ARMAS } from './pistola.js';
+import { ITENS, mete, quantas } from './inventario.js';
 import { PortaDupla, PortaSimples } from './portas.js';
 
 const X0 = .1, X1 = 9.25, AX = 3.15, ZF = -5, TETO = 2.95, ALTO = 3.2, TETO2 = 5.95;             // salas de baixo; AX é a parede do arco
@@ -31,7 +31,7 @@ const CARTA = [
   { n: 'Pão com queijo', p: 4, d: 'Para levar', leva: 'merenda' },
   { n: 'Água e bolachas', p: 3, d: 'Para levar', leva: 'agua' }
 ];
-const BALAS = [{ n: '17 balas de pistola', p: 10, d: 'Um carregador', q: 17 }, { n: '50 balas de pistola', p: 25, d: 'Caixa inteira, sai mais em conta', q: 50 }];
+const PRECO = { glock: 150, balas: .5 };   // em euros; as balas vendem-se à unidade e a conta arredonda para cima
 
 export class Sala {
   constructor(G) {
@@ -75,7 +75,7 @@ export class Sala {
   gente() {
     const N = this.G.npc, cria = (k, x, y, z, h, look, o = {}) => { const [X, Z] = this.mundo(x, z), p = N[k] = new Person(X, Z, LOOK(look), { scale: 1, ...o }); p.h = this.rot(h); p.fixed = true; p.y = this.FL + y; p.casa = 1; return p; };
     this.zulmira = cria('fid_balcao', 4.7, 0, -4, 0, { tipo: 'mulher', skin: 0xd9a27c, hair: 0x3a2418, top: 0x1c1d20, leg: 0x2b2d31, shoe: 0x1d1a18 });
-    this.chico = cria('fid_balas', 3, ALTO, -1.45, Math.PI, { tipo: 'mecanico', skin: 0xb98360, hair: 0x1a1512, top: 0x2c3329, leg: 0x23262a, shoe: 0x17181a, hat: 0x1d1f20, boina: false });
+    this.fidalgo = cria('fid_balas', 3, ALTO, -1.45, Math.PI, { tipo: 'mecanico', skin: 0xb98360, hair: 0x1a1512, top: 0x2c3329, leg: 0x23262a, shoe: 0x17181a, hat: 0x1d1f20, boina: false });
     const c = [[8.32, -1, -Math.PI / 2, { tipo: 'velhote', skin: 0xc08e6c, hair: 0x8c8a86, top: 0xb9ae95, leg: 0x4b4238, shoe: 0x2a1f18, hat: 0x35322e, boina: true }, 'bench'], [3.95, -2.42, Math.PI, { tipo: 'homem', skin: 0xd9a27c, hair: 0x46301f, top: 0x2d3d55, leg: 0x37383b, shoe: 0x2a1f18 }, null], [2.72, -2.4, 2.3, { tipo: 'esguio', skin: 0xc99a78, hair: 0x1a1512, top: 0x24262a, leg: 0x2b3646, shoe: 0x1d1a18 }, 'talk'], [6.35, -2.42, 2.7, { tipo: 'nelo', skin: 0xb67e5c, hair: 0x15110f, top: 0xb07a24, leg: 0x2b2f38, shoe: 0x2a1f18 }, null]];
     this.cl = c.map(([x, z, h, look, pose], i) => { const p = cria('fid_c' + i, x, 0, z, h, look); if (pose) p.setPose(pose); p.quieto = 1; return p; });
   }
@@ -141,9 +141,9 @@ export class Sala {
     // as mesmas janelas e estores que se veem da rua
     for (const [a, c, y0, it, k] of [[1.3, 2.42, 3.78, 'panoR', .3], [5.2, 6.5, 3.9, 'cana', .35]]) { const u0 = 8.15 - c, u1 = 8.15 - a, y1 = y0 + 1.98, q = [[u0, y0], [u1, y0], [u1, y1], [u0, y1]].map(([u, y]) => luz.vert([SR.x(u, .015), y, SR.z(u, .015)], [0, 0, -1], [.9, .93, 1], { uv: [0, 0] })); luz.idx(q[0], q[1], q[2]); luz.idx(q[0], q[2], q[3]); for (const [p, r] of [[u0 - .07, u0 + .04], [u1 - .04, u1 + .07], [(u0 + u1) / 2 - .03, (u0 + u1) / 2 + .03]]) SR.box(T, p, r, y0 - .07, y1 + .07, 0, .05, BCO, 'ftlr'); for (const [p, r] of [[y0 - .07, y0 + .04], [y1 - .04, y1 + .07], [y0 + 1.2, y0 + 1.25]]) SR.box(T, u0 - .07, u1 + .07, p, r, 0, .05, BCO, 'ftb'); corta(SR, it, u0, u1, lerp(y1, y0, .72), y1, .06, [.7, .66, .6]); }
     const pend = (x, y, z, h, c = PRETO) => { torno(x, y, z, [[.19, 0], [.17, .05], [.05, .19], [.012, .22], [.012, h]], c, 14); lampada.lathe(x, y - .02, z, [[0, 0], [.075, .03], [.06, .1]], 8, [1, .93, .74], { uv: [0, 0] }); }; pend(8.72, 5.2, -4, .75); pend(7.3, 5.25, -5.5, .7);
-    // mesa do Chico, com a mercadoria
+    // mesa do Fidalgo, com a mercadoria
     { const mx = 3, mz = -2.3, [X, Z] = this.mundo(mx, mz); this.mesa = { x: X, z: Z }; b(mx - .95, mx + .95, Y + .74, Y + .8, mz - .4, mz + .4, MADC); for (const x of [-.86, .78]) for (const z of [-.32, .24]) b(mx + x, mx + x + .08, Y, Y + .74, mz + z, mz + z + .08, MAD); b(mx - .7, mx + .75, Y + .8, Y + .806, mz - .3, mz + .3, rgb(0x39423a)); A(mx - .75, mz, mx + .75, mz, Y + .75, 2.6, .36);
-      const caixa = (x, y, z) => { b(x - .12, x + .12, y, y + .1, z - .08, z + .08, VERDE); b(x - .121, x + .121, y + .03, y + .055, z - .081, z + .081, rgb(0xc9b04a)); }; for (const [x, y, z] of [[-.5, 0, -.1], [-.5, .1, -.1], [-.5, 0, .1], [-.22, 0, -.12], [.55, 0, .12], [.55, .1, .12]]) caixa(mx + x, Y + .806 + y, mz + z); for (let i = 0; i < 9; i++) torno(mx - .16 + (i % 5) * .035, Y + .806, mz + .12 + (i / 5 | 0) * .04, [[.009, 0], [.009, .028], [.005, .04], [0, .044]], rgb(0xc9973a), 6);
+      const caixa = (x, y, z) => { b(x - .12, x + .12, y, y + .1, z - .08, z + .08, VERDE); b(x - .121, x + .121, y + .03, y + .055, z - .081, z + .081, rgb(0xc9b04a)); }; for (const [x, y, z] of [[-.5, 0, -.1], [-.5, .1, -.1], [-.5, 0, .1], [-.22, 0, -.12], [.55, 0, .12], [.55, .1, .12]]) caixa(mx + x, Y + .806 + y, mz + z); for (let i = 0; i < 9; i++) { const x = mx - .16 + (i % 5) * .035, z = mz + .12 + (i / 5 | 0) * .04; torno(x, Y + .806, z, [[.009, 0], [.009, .028]], rgb(0xd6992f), 6); torno(x, Y + .834, z, [[.0085, 0], [.006, .01], [0, .017]], rgb(0xc4683a), 6); }
       for (const [x, z, a] of [[.12, -.12, 1.9], [.3, .1, 1.3]]) { const k = new THREE.Mesh(PISTOLA, w.lam); k.position.set(mx + x, Y + .825, mz + z); k.rotation.set(0, a, Math.PI / 2, 'YXZ'); raiz.add(k); } b(1.5, 4.7, Y + .003, Y + .012, -3.7, -.9, rgb(0x5e2226)); b(1.65, 4.55, Y + .012, Y + .016, -3.55, -1.05, rgb(0x7a3034)); pend(mx, Y + 1.72, mz, 1); }
     // estantes, caixotes, sacas de café e cofre
     for (const [f, a, k] of [[SE, 1.6, 0], [SF, .7, 1], [SF, 3.3, 2]]) { for (const y of [.05, .7, 1.35, 2]) f.box(T, a, a + 1.9, Y + y, Y + y + .04, .02, .5, MADC, 'ftblr'); for (const q of [a, a + 1.85]) f.box(T, q, q + .05, Y, Y + 2.1, .02, .5, MAD, 'ftblr'); for (const y of [.09, .74, 1.39]) for (let i = 0; i < 4; i++) { const r = hash(i + k * 5, y * 9), q = a + .1 + i * .44, l = .26 + r * .13, e = .2 + hash(y, i + k) * .3; if (r < .15) continue; f.box(T, q, q + l, Y + y, Y + y + e, .08, .42, r < .45 ? CART : r < .7 ? VERDE : r < .85 ? rgb(0x7a2a2a) : rgb(0x5f6a72), 'ftlr'); } A(...(f === SE ? [UX + .25, UZ - a, UX + .25, UZ - a - 1.9] : [UX + a, UF + .25, UX + a + 1.9, UF + .25]), 7, 2.6, .25); }
@@ -166,6 +166,7 @@ export class Sala {
 
   // ---------- a cada instante: portas, conversas e luz da rua nas janelas de cima
   passo(dt) {
+    { const c = this.G.carta; if (c?.seg) { if (c.segK && !this.G.keys.has(c.segK)) c.seg = 0; else if ((c.segT -= dt) < 0) { c.segT = .07; this.poeN(c.n + c.seg); } } }   // a segurar, continua a contar
     const G = this.G, P = G.P, F = this.F, longe = Math.hypot(P.x - F.mx, P.z - F.mz) > 60; for (const o of this.folhas) for (const q of o) q.visible = !longe || Math.hypot(P.x - F.mx, P.z - F.mz) < 170; const antes = this.nivel; this.nivel = G.veh ? 0 : this.zona(P); this.trava = 99; if (longe) return;
     const gente = [G.veh || G.mont ? null : P, ...G.peds.filter(p => p.pose !== 'down' && (p.st === 'cop' || p.st === 'fight' || this.zona(p))), ...G.online.list].filter(p => p && p.y < this.FL + 2).map(p => { const [x, z] = this.local(p); return { p, x, z, eu: p === P }; }), som = (k, v) => G.snd.sfx(k, v);
     for (const q of this.ruas) { q.passo(dt, gente, som); this.trava = Math.min(this.trava, q.trava); } if (P.agarraPorta && (P.pose === 'down' || G.veh)) P.agarra = P.agarra2 = P.agarraPorta = null;
@@ -187,14 +188,14 @@ export class Sala {
   interage(E) {
     const G = this.G, P = G.P, [x, z] = this.local(P), n = this.nivel; if (P.pose === 'bench') return 'Anda para te levantares';
     if (n === 1 && z > BAL[2] - .1 && z < BAL[2] + 1.05 && x > BAL[0] - .4 && x < BAL[1] + .4) { if (E) this.pede(); return 'E: pedir ao balcão'; }
-    if (n < 3 && x > 8.1 && Math.abs(z - PZ) < 1.2) { if (E && !this.arr.g) { this.arr.mexe(P, z > PZ ? 1 : -1, Math.abs(x - 8.72) < .6 ? this.mundo(this.arr.pq ? x : 8.68, PZ + (z > PZ ? .56 : -.56)) : null); if (!this.arr.pq) P.h = this.rot(z > PZ ? Math.PI : 0); if (!this.arr.pq && !this.avisou && n === 1) { this.avisou = 1; G.bubble('Lá em cima é com o Chico. Eu cá não sei de nada.', this.zulmira); } } return this.arr.pq ? 'E: fechar a porta' : 'E: abrir a porta dos arrumos'; }
-    if (n === 3 && Math.hypot(P.x - this.mesa.x, P.z - this.mesa.z) < 1.65) { if (E) this.compra(); return 'E: falar com o Chico'; }
+    if (n < 3 && x > 8.1 && Math.abs(z - PZ) < 1.2) { if (E && !this.arr.g) { this.arr.mexe(P, z > PZ ? 1 : -1, Math.abs(x - 8.72) < .6 ? this.mundo(this.arr.pq ? x : 8.68, PZ + (z > PZ ? .56 : -.56)) : null); if (!this.arr.pq) P.h = this.rot(z > PZ ? Math.PI : 0); if (!this.arr.pq && !this.avisou && n === 1) { this.avisou = 1; G.bubble('Lá em cima é com o Fidalgo. Eu cá não sei de nada.', this.zulmira); } } return this.arr.pq ? 'E: fechar a porta' : 'E: abrir a porta dos arrumos'; }
+    if (n === 3 && Math.hypot(P.x - this.mesa.x, P.z - this.mesa.z) < 1.65) { if (E) this.compra(); return 'E: falar com o Fidalgo'; }
     if (n === 1 && x > .8 && x < 2.2 && z < -4) { if (E) G.bubble('Está ocupado!', this.cl[2]); return 'E: casa de banho'; }
     const q = n === 1 && this.lugares.find(q => !q.p && Math.hypot(q.x - P.x, q.z - P.z) < .95); if (q) { if (E) { P.x = q.x; P.z = q.z; P.h = q.h; P.vx = P.vz = 0; P.setPose('bench'); q.p = P; G.sitQ = q; } return 'E: sentar'; }
     return '';
   }
 
-  // ---------- balcão e Chico
+  // ---------- balcão e Fidalgo
   pede() {
     const G = this.G, P = G.P; P.h = this.rot(Math.PI); this.abreCarta('Café Fidalgo', 'Ao balcão', CARTA, i => {
       if (i.leva) { G.leva(i.p, i.leva, `${i.n} no inventário.`); return; } if (P.comeT > 0) return; if (G.fome > 94 && G.sede > 94 && P.hp > 95) { G.hud.toast('Estás cheio. Volta mais logo.'); return; } if (!G.paga(i.p)) return;
@@ -203,18 +204,38 @@ export class Sala {
     });
   }
   compra() {
-    const G = this.G; G.P.h = Math.atan2(this.chico.x - G.P.x, this.chico.z - G.P.z); if (!this.viu) { this.viu = 1; G.bubble('Quem te mandou cá? Bom, dinheiro é dinheiro.', this.chico); } else G.bubble(pick(['Outra vez tu?', 'Fala baixo.', 'O que precisas?']), this.chico);
-    this.abreCarta('Chico', 'Não me viste aqui', BALAS, i => { if (!mete(G, 'balas', i.q, 1)) { G.hud.toast('Não te cabem mais balas.', 'bad'); return; } if (!G.paga(i.p)) return; mete(G, 'balas', i.q); G.hud.toast(`${i.q} balas no inventário.`, 'good'); G.save(); });
+    const G = this.G; G.P.h = Math.atan2(this.fidalgo.x - G.P.x, this.fidalgo.z - G.P.z); if (!this.viu) { this.viu = 1; G.bubble('Quem te mandou cá? Bom, dinheiro é dinheiro.', this.fidalgo); } else G.bubble(pick(['Outra vez tu?', 'Fala baixo.', 'O que precisas?']), this.fidalgo);
+    this.loja();
   }
+  loja(i = 0) {
+    const G = this.G, tem = quantas(G, 'glock'); this.abreCarta('Fidalgo', 'Não me viste aqui', [{ n: ITENS.glock.nome, ic: ITENS.glock.icone, p: PRECO.glock, pt: tem ? 'Já tens' : null, id: 'glock' }, { n: ITENS.balas.nome, ic: ITENS.balas.icone, pt: '0,50 €', id: 'balas' }], o => {
+      if (o.id === 'balas') { this.quantos('balas'); return; } if (quantas(G, 'glock')) { G.hud.toast('Já tens uma Glock 18.'); return; } if (!mete(G, 'glock', 1, 1)) { G.hud.toast('Não tens lugar no inventário.', 'bad'); return; } if (!G.paga(o.p)) return;
+      mete(G, 'glock', 1); G.pente[1] = ARMAS[1].pente; G.hud.toast('Glock 18 no inventário, com o carregador cheio.', 'good'); G.save(); this.loja();
+    }); this.marca(i);
+  }
+  // escolher quantas: c.n é a quantidade, de 1 até ao que cabe e o dinheiro chega
+  quantos(id) {
+    const G = this.G, o = ITENS[id], cabem = mete(G, id, 1, 1) ? o.max - quantas(G, id) : 0, max = Math.min(cabem, Math.floor(G.money / PRECO[id])); if (max < 1) { G.hud.toast(cabem ? 'Não te chega o dinheiro.' : 'Não te cabem mais balas.', 'bad'); return; }
+    const c = G.carta, ul = document.getElementById('cartal'), el = (n, k, x = '', p = ul) => { const e = document.createElement(n); e.className = k; e.textContent = x; p.append(e); return e; }, toca = (b, f) => b.addEventListener('pointerdown', v => { v.preventDefault(); v.stopPropagation(); f(v); });
+    ul.textContent = ''; document.getElementById('cartat').textContent = o.nome; document.getElementById('cartaf').textContent = 'Setas ou números para escolher, E para comprar, Q para voltar'; el('div', 'qi').innerHTML = o.icone; const l = el('div', 'qr'); Object.assign(c, { id, max, seg: 0, dig: '' });
+    const passo = d => { const b = el('button', '', (d > 0 ? '+' : '−') + Math.abs(d), l); b.setAttribute('aria-label', (d > 0 ? 'Mais ' : 'Menos ') + Math.abs(d)); toca(b, v => { this.segura(d); try { b.setPointerCapture(v.pointerId); } catch { } }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => c.seg = 0); };
+    passo(-10); passo(-1); c.qn = el('b', '', '', l); passo(1); passo(10); const r = c.qs = el('input', 'qs'); r.type = 'range'; r.min = 1; r.max = max; r.tabIndex = -1; r.setAttribute('aria-label', 'Quantidade'); r.addEventListener('input', () => this.poeN(+r.value));
+    c.qc = el('button', 'qc'); toca(c.qc, () => this.leva()); toca(el('button', 'qv', 'Voltar'), () => this.loja(1)); c.n = 0; this.poeN(Math.min(ARMAS[1].pente, max)); G.snd.sfx('blip');
+  }
+  poeN(n) { const c = this.G.carta; c.n = Math.max(1, Math.min(c.max, n)); c.qn.textContent = c.n; c.qs.value = c.n; c.qc.textContent = `Comprar por ${Math.ceil(c.n * PRECO[c.id])} €`; }
+  segura(d, k) { const c = this.G.carta; this.poeN(c.n + d); Object.assign(c, { seg: d, segK: k, segT: .35, dig: '' }); }
+  leva() { const G = this.G, c = G.carta; if (!G.paga(Math.ceil(c.n * PRECO[c.id]))) return; mete(G, c.id, c.n); G.hud.toast(`${c.n} × ${ITENS[c.id].nome} no inventário.`, 'good'); G.save(); this.loja(1); }
   abreCarta(t, s, L, f) {
-    const G = this.G, e = document.getElementById('carta'), ul = document.getElementById('cartal'); document.getElementById('cartat').textContent = t; ul.textContent = ''; G.carta = { L, f, i: 0, s }; document.body.classList.add('compra'); G.P.vx = G.P.vz = 0;
-    L.forEach((q, i) => { const b = document.createElement('button'), m = (n, x) => { const o = document.createElement(n); o.textContent = x; b.append(o); }; m('i', i + 1); m('span', q.n); m('small', q.d); m('b', q.p + ' €'); b.addEventListener('pointerdown', v => { v.preventDefault(); v.stopPropagation(); this.marca(i); this.escolhe(); }); ul.append(b); }); this.marca(0); e.hidden = false; G.snd.sfx('blip');
+    const G = this.G, e = document.getElementById('carta'), ul = document.getElementById('cartal'); document.getElementById('cartat').textContent = t; ul.textContent = ''; G.carta = { L, f, i: 0, s }; document.getElementById('cartaf').textContent = 'Número ou setas e E para comprar. Q para sair'; document.body.classList.add('compra'); G.P.vx = G.P.vz = 0;
+    L.forEach((q, i) => { const b = document.createElement('button'), m = (n, x) => { const o = document.createElement(n); o.textContent = x; b.append(o); }; m('i', i + 1); if (q.ic) { b.className = 'ic'; b.insertAdjacentHTML('beforeend', q.ic); } m('span', q.n); if (q.d) m('small', q.d); m('b', q.pt || q.p + ' €'); b.addEventListener('pointerdown', v => { v.preventDefault(); v.stopPropagation(); this.marca(i); this.escolhe(); }); ul.append(b); }); this.marca(0); e.hidden = false; G.snd.sfx('blip');
   }
-  marca(i) { const c = this.G.carta; if (!c) return; c.i = (i + c.L.length) % c.L.length; document.getElementById('cartas').textContent = `${c.s}. Tens ${this.G.money} €`; [...document.getElementById('cartal').children].forEach((b, k) => b.classList.toggle('on', k === c.i)); }
+  marca(i) { const c = this.G.carta; if (!c || c.n) return; c.i = (i + c.L.length) % c.L.length; document.getElementById('cartas').textContent = `${c.s}. Tens ${this.G.money} €`; [...document.getElementById('cartal').children].forEach((b, k) => b.classList.toggle('on', k === c.i)); }
   escolhe() { const c = this.G.carta; if (c) { c.f(c.L[c.i]); this.marca(c.i); } }
   fechaCarta() { if (!this.G.carta) return; this.G.carta = null; document.getElementById('carta').hidden = true; document.body.classList.remove('compra'); }
   tecla(k) {
-    const c = this.G.carta; if (k === 'Escape' || k === 'KeyF' || k === 'KeyQ' || k === 'Backspace') this.fechaCarta(); else if (/^(Digit|Numpad)[1-9]$/.test(k)) { const i = k.at(-1) - 1; if (i < c.L.length) { this.marca(i); this.escolhe(); } } else if (k === 'ArrowDown' || k === 'KeyS') this.marca(c.i + 1); else if (k === 'ArrowUp' || k === 'KeyW') this.marca(c.i - 1); else if (k === 'Enter' || k === 'KeyE' || k === 'Space') this.escolhe();
+    const c = this.G.carta;
+    if (c.n) { const d = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1, ArrowUp: 10, KeyW: 10, ArrowDown: -10, KeyS: -10 }[k], t = this.G.time; if (d) this.segura(d, k); else if (/^(Digit|Numpad)\d$/.test(k)) { c.dig = (t - c.digT < 1.2 ? c.dig : '') + k.at(-1); c.digT = t; this.poeN(+c.dig); } else if (k === 'Enter' || k === 'KeyE' || k === 'Space') this.leva(); else if (k === 'Escape' || k === 'KeyF' || k === 'KeyQ' || k === 'Backspace') this.loja(1); return; }
+    if (k === 'Escape' || k === 'KeyF' || k === 'KeyQ' || k === 'Backspace') this.fechaCarta(); else if (/^(Digit|Numpad)[1-9]$/.test(k)) { const i = k.at(-1) - 1; if (i < c.L.length) { this.marca(i); this.escolhe(); } } else if (k === 'ArrowDown' || k === 'KeyS') this.marca(c.i + 1); else if (k === 'ArrowUp' || k === 'KeyW') this.marca(c.i - 1); else if (k === 'Enter' || k === 'KeyE' || k === 'Space') this.escolhe();
   }
 
 }

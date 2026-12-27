@@ -1,3 +1,4 @@
+import { ITENS, noLugar, escolhe } from './inventario.js';
 import { clamp, TAU, lerp } from './util.js';
 export const $ = i => document.getElementById(i);
 const fmt = v => v.toLocaleString('pt-PT') + ' €';
@@ -38,6 +39,14 @@ export class Hud {
     if (z > 3.2) { c.font = '600 12px "Barlow Condensed",sans-serif'; for (const s of G.shops) { if (s.big) continue; const x = X(s.x), y = Z(s.z) + 15; if (x < 0 || y < 0 || x > W || y > H) continue; c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = '#161a1c'; c.strokeText(s.name, x, y); c.fillStyle = '#ece7da'; c.fillText(s.name, x, y); } }
     const f = G.focus(); c.save(); c.translate(X(f.x), Z(f.z)); c.rotate(Math.PI - f.h); c.fillStyle = '#d9a441'; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -12); c.lineTo(9, 10); c.lineTo(0, 5); c.lineTo(-9, 10); c.closePath(); c.fill(); c.stroke(); c.restore();
   }
+  // ---------- inventário
+  slots() {
+    const { G } = this, k = G.slot + '|' + JSON.stringify(G.mochila); this.cls('inv', 'off', !!G.veh || !!G.dlg); if (this.last.inv === k) return; const e = $('slots'); this.last.inv = k;
+    if (!e.children.length) for (let i = 0; i < 6; i++) { const b = document.createElement('button'); b.addEventListener('pointerdown', v => { v.preventDefault(); v.stopPropagation(); if (G.state === 'play' && !G.busy) escolhe(G, i); }); e.append(b); }
+    [...e.children].forEach((b, i) => { const q = noLugar(G, i), o = q && ITENS[q[0]]; b.innerHTML = `<i>${i + 1}</i>${o ? o.icone : ''}${q?.[1] ? `<b>${q[1]}</b>` : ''}`; b.className = (i === G.slot ? 'on' : '') + (o ? '' : ' nada'); b.setAttribute('aria-label', `Lugar ${i + 1}: ${o ? o.nome + (q[1] ? ', ' + q[1] : '') : 'vazio'}`); b.setAttribute('aria-pressed', i === G.slot); });
+  }
+  nomeSlot() { const q = noLugar(this.G, this.G.slot), e = $('invn'); e.textContent = q ? ITENS[q[0]].nome : 'Vazio'; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
+  saltaSlot(i) { this.slots(); const b = $('slots').children[i]; b?.animate?.([{ background: '#d9a441cc' }, { background: '#0b0d0f94' }], { duration: 700, easing: 'ease-out' }); }
   toast(t, k = '') { const e = document.createElement('div'); e.className = 'toast ' + k; e.textContent = t; $('toasts').append(e); setTimeout(() => e.remove(), 4200); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); }
   banner(t, s, k = '') { const b = $('banner'); b.className = k; $('bt').textContent = t; $('bs').textContent = s || ''; b.hidden = false; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; clearTimeout(this.bT); this.bT = setTimeout(() => b.hidden = true, 4600); }
   street(n) { if (this.last.st === n) return; this.last.st = n; const e = $('street'); if (!n) return; e.textContent = n; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
@@ -45,7 +54,7 @@ export class Hud {
   frame() {
     const { G } = this, P = G.P; $('hpb').style.transform = `scaleX(${clamp(P.hp / 100, 0, 1)})`; $('fob').style.transform = `scaleX(${clamp(G.fome / 100, 0, 1)})`; $('seb').style.transform = `scaleX(${clamp(G.sede / 100, 0, 1)})`; this.cls('fo', 'low', G.fome < 20); this.cls('se', 'low', G.sede < 20); this.money(G.money); const h = Math.floor(G.clock), m = Math.floor((G.clock % 1) * 60 / 5) * 5; this.set('clock', String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'));
     const s = G.stars; if (this.last.stars !== s) { this.last.stars = s;[...$('stars').children].forEach((e, i) => e.classList.toggle('on', i < s)); $('stars').hidden = !s; } this.cls('stars', 'ev', G.evade > 0 && s > 0);
-    if (G.veh) { this.set('spd', String(Math.round(G.veh.speed * 3.6))); $('vhb').style.transform = `scaleX(${clamp(G.veh.hp / G.veh.t.hp, 0, 1)})`; } this.cls('car', 'on', !!G.veh); this.set('wpn', G.veh ? '' : G.weapon ? 'Fisga' : 'Punhos'); this.set('fps', G.verFps ? `${Math.round(1000 / G.frameMs)} fps, imagem a ${Math.round(G.res * 100)}%` : ''); this.cls('cross', 'on', !G.veh && G.weapon === 1);
+    if (G.veh) { this.set('spd', String(Math.round(G.veh.speed * 3.6))); $('vhb').style.transform = `scaleX(${clamp(G.veh.hp / G.veh.t.hp, 0, 1)})`; } this.cls('car', 'on', !!G.veh); this.slots(); this.set('fps', G.verFps ? `${Math.round(1000 / G.frameMs)} fps, imagem a ${Math.round(G.res * 100)}%` : ''); this.cls('cross', 'on', !G.veh && G.weapon === 1);
     this.set('obj', G.objText || ''); this.cls('obj', 'on', !!G.objText); this.set('timer', G.timer > 0 && G.timerOn ? Math.floor(G.timer / 60) + ':' + String(Math.floor(G.timer % 60)).padStart(2, '0') : ''); this.cls('timer', 'low', G.timer < 15); this.set('prompt', G.prompt || ''); this.cls('prompt', 'on', !!G.prompt);
   }
 }

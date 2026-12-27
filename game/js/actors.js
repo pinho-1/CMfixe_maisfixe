@@ -100,6 +100,7 @@ export class Crowd {
     if (p.agarra) { // mão numa porta: 'fora' debruça o tronco para o lado dela, 'empurra' põe o peso do corpo para a frente
       const G = p.agarra, f = G.fora || 0, b = G.empurra || 0; maos[G.g] = G; rolo = -G.g * .62 * f; lean += .3 * f + .3 * b; nod -= .12 * f + .14 * b; tw += -G.g * (.18 * f + .3 * b); olha += G.g * .35 * f; }
     if (p.comeT > 0 && !p.agarra && (!st || st === 'aim')) { const t = 1 - p.comeT / 1.15, w = sm(0, .22, t) * (1 - sm(.78, 1, t)); maos[-1] = { local: p.comeV ? [-.03, Q.py + .085 + .012 * Math.sin(p.t * 16), Q.pz + .2] : [.14, Q.oy - .13, .17], alvo: 1, w, polo: [-.7, -.6, -.3] }; nod -= (p.comeV ? .16 : -.25) * w; some = 0; } // leva à boca, ou põe o penso no braço
+    if (p.vira) { pel += p.vira; tw -= p.vira; } if (p.re < 0 && bx < .5) lean *= -.3;
     const gin = (calmo ? s * bal * am * 1.6 * (1 - rb * .5) : 0) - (p.inc || 0); A.makeRotationY(p.h + pel); A.setPosition(p.x, p.y + (hip + bob) * k, p.z); if (p.roll || gin || inc) A.multiply(R.makeRotationZ((p.roll || 0) + gin + inc)); if (anca) A.multiply(T.makeTranslation(anca, 0, 0)); if (p.pitch) A.multiply(R.makeRotationX(p.pitch)); if (root) A.multiply(R.makeRotationX(root)); A.multiply(R.makeScale(k * larg, k, k * larg));
     const o = this.olho, perto = !o || (p.x - o.x) ** 2 + (p.z - o.z) ** 2 < LONGE * LONGE, n = Q.nome, l = this.l, sentado = st === 'sit' || st === 'volante' || st === 'monta' && p.m?.q > .3 || st === 'ride' || st === 'bench', saia = Q.saia && !sentado, dois = L.vest || (Q.dois ? DOIS.setRGB(...Q.dois) : L.top);
     // pernas: cada par é [lado, coxa, joelho]
@@ -131,7 +132,7 @@ export const LOOK = (o) => { const r = { tipo: 'homem', shoe: c3(0x1d1a18), slv:
 let ID = 0;
 export class Person {
   constructor(x, z, look, o = {}) { Object.assign(this, { x, z, y: 0, h: rnd(TAU), look: look || randomLook(), t: rnd(10), id: ++ID, phase: rnd(6), anim: 0, pose: null, poseT: 0, punch: 0, hp: 60, vx: 0, vz: 0, vy: 0, say: null, scale: rnd(.95, 1.05) }, o); }
-  tick(dt) { this.t += dt; this.poseT += dt; this.phase += dt * cadencia(this.anim, this.baixa > .5); if (this.punch > 0) this.punch -= dt; if (this.kick > 0) this.kick -= dt; }
+  tick(dt) { this.t += dt; this.poseT += dt; this.phase += dt * cadencia(this.anim, this.baixa > .5) * (this.re || 1); if (this.punch > 0) this.punch -= dt; if (this.kick > 0) this.kick -= dt; }
   setPose(p) { if (this.pose !== p) { this.pose = p; this.poseT = 0; } }
 }
 

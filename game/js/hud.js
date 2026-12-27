@@ -1,4 +1,5 @@
 import { ITENS, noLugar, escolhe, TOTAL } from './inventario.js';
+import { cone } from './pistola.js';
 import { clamp, TAU, lerp } from './util.js';
 export const $ = i => document.getElementById(i);
 const fmt = v => v.toLocaleString('pt-PT') + ' €';
@@ -46,6 +47,8 @@ export class Hud {
     [...e.children].forEach((b, i) => { const q = noLugar(G, i), o = q && ITENS[q[0]]; b.innerHTML = `<i>${i + 1}</i>${o ? o.icone : ''}${q?.[1] ? `<b>${q[1]}</b>` : ''}`; b.className = (i === G.slot ? 'on' : '') + (o ? '' : ' nada'); b.setAttribute('aria-label', `Lugar ${i + 1}: ${o ? o.nome + (q[1] ? ', ' + q[1] : '') : 'vazio'}`); b.setAttribute('aria-pressed', i === G.slot); });
   }
   nomeSlot() { const q = noLugar(this.G, this.G.slot), e = $('invn'); e.textContent = q ? ITENS[q[0]].nome : 'Vazio'; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
+  // a mira abre à medida do cone de tiro: a distância do centro aos riscos é onde a bala pode cair
+  mira() { const { G } = this, m = document.body; if (this.last.arma !== G.weapon) { this.last.arma = G.weapon; m.classList.toggle('arma', G.weapon > 0); } this.cls('mirar', 'on', G.keys.has('Aim')); if (G.weapon !== 2) return; const v = Math.round(Math.tan(cone(G)) / Math.tan(G.cam.fov * Math.PI / 360) * innerHeight / 2 * 2) / 2 + 3; if (v !== this.last.ab) { this.last.ab = v; $('cross').style.setProperty('--ab', v + 'px'); } }
   acerto(zona, fim) { const e = $('hm'); e.className = fim ? 'fim' : zona; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
   saltaSlot(i) { this.slots(); const b = $('slots').children[i]; b?.animate?.([{ background: '#d9a441cc' }, { background: '#0b0d0f94' }], { duration: 700, easing: 'ease-out' }); }
   toast(t, k = '') { const e = document.createElement('div'); e.className = 'toast ' + k; e.textContent = t; $('toasts').append(e); setTimeout(() => e.remove(), 4200); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); }
@@ -55,7 +58,7 @@ export class Hud {
   frame() {
     const { G } = this, P = G.P; $('hpb').style.transform = `scaleX(${clamp(P.hp / 100, 0, 1)})`; $('fob').style.transform = `scaleX(${clamp(G.fome / 100, 0, 1)})`; $('seb').style.transform = `scaleX(${clamp(G.sede / 100, 0, 1)})`; this.cls('fo', 'low', G.fome < 20); this.cls('se', 'low', G.sede < 20); this.money(G.money); const h = Math.floor(G.clock), m = Math.floor((G.clock % 1) * 60 / 5) * 5; this.set('clock', String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'));
     const s = G.stars; if (this.last.stars !== s) { this.last.stars = s;[...$('stars').children].forEach((e, i) => e.classList.toggle('on', i < s)); $('stars').hidden = !s; } this.cls('stars', 'ev', G.evade > 0 && s > 0);
-    if (G.veh) { this.set('spd', String(Math.round(G.veh.speed * 3.6))); $('vhb').style.transform = `scaleX(${clamp(G.veh.hp / G.veh.t.hp, 0, 1)})`; } this.cls('car', 'on', !!G.veh); this.slots(); this.set('fps', G.verFps ? `${Math.round(1000 / G.frameMs)} fps, imagem a ${Math.round(G.res * 100)}%` : ''); this.cls('cross', 'on', !G.veh && G.weapon > 0); this.cls('cross', 'p', G.weapon === 2); this.set('fire', G.weapon === 2 ? 'Disparar' : 'Bater');
+    if (G.veh) { this.set('spd', String(Math.round(G.veh.speed * 3.6))); $('vhb').style.transform = `scaleX(${clamp(G.veh.hp / G.veh.t.hp, 0, 1)})`; } this.cls('car', 'on', !!G.veh); this.slots(); this.set('fps', G.verFps ? `${Math.round(1000 / G.frameMs)} fps, imagem a ${Math.round(G.res * 100)}%` : ''); this.cls('cross', 'on', !G.veh && G.weapon > 0); this.cls('cross', 'p', G.weapon === 2); this.mira(); this.set('fire', G.weapon === 2 ? 'Disparar' : 'Bater');
     this.set('obj', G.objText || ''); this.cls('obj', 'on', !!G.objText); this.set('timer', G.timer > 0 && G.timerOn ? Math.floor(G.timer / 60) + ':' + String(Math.floor(G.timer % 60)).padStart(2, '0') : ''); this.cls('timer', 'low', G.timer < 15); this.set('prompt', G.prompt || ''); this.cls('prompt', 'on', !!G.prompt);
   }
 }

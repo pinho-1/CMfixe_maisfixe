@@ -1,9 +1,13 @@
-import { THREE, clamp, lerp, rnd, pick, dist } from './util.js';
+import { THREE, clamp, lerp, damp, rnd, pick, dist } from './util.js';
 
-// Pistola automática do terceiro lugar: o modelo, os tiros e as zonas do corpo.
+// Pistola do terceiro lugar: o modelo, os tiros e as zonas do corpo.
 // Quantos tiros deitam alguém abaixo, por zona. As zonas somam-se: um no corpo e dois nas pernas também chega.
 export const TIROS = { cabeca: 1, corpo: 2, pernas: 3 };
-const ALCANCE = 120, CADENCIA = .075, ESPERA = .24; // um clique dá um tiro; a segurar, dispara em rajada ao fim de ESPERA segundos
+// auto: a segurar, dispara em rajada ao fim de 'espera' segundos. A pistola dá um tiro por clique; fica pronto para outras armas
+export const ARMAS = { 2: { auto: false, cadencia: .13, espera: .24, coice: .012 } };
+// Precisão: metade da abertura do cone de tiro, em radianos. A mira do ecrã desenha exatamente este cone.
+export const PRECISAO = { mirar: 0, mirarAndar: .012, parado: .02, andar: .04, correr: .1, ar: .06, tiro: .012 };
+const ALCANCE = 120;
 
 // ---------- modelo: cano para +z, punho para baixo, origem no meio do punho
 export const PISTOLA = (() => {
@@ -40,20 +44,27 @@ const mais = (o, d, t) => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * 
 export const pode = G => G.weapon === 2 && G.state === 'play' && !G.veh && !G.mont && !G.busy && !G.P.nada && G.P.pose !== 'down' && !(G.P.comeT > 0);
 export const mira = G => pode(G) && (G.keys.has('Aim') || G.time < (G.aimU || 0));
 export function gatilho(G, dt) {
-  const P = G.P; P.arma = G.weapon === 2; P.coice = Math.max(0, (P.coice || 0) - dt * 9); P.mira = Math.atan2(.2 - Math.sin(G.camPitch) * 10, Math.cos(G.camPitch) * 10); G.balaT = Math.max(-CADENCIA, (G.balaT || 0) - dt); if (!pode(G)) { G.rajada = 0; return; }
-  if (G.hit('Fire') && G.balaT <= 0) { G.rajada = 1; G.gatT = G.time; dispara(G); } else if (!G.keys.has('Fire')) G.rajada = 0; else if (G.rajada && G.time - G.gatT > ESPERA && G.balaT <= 0) { G.rajada++; dispara(G); }
+  const P = G.P; P.arma = G.weapon === 2; P.coice = Math.max(0, (P.coice || 0) - dt * 9); P.mira = Math.atan2(.2 - Math.sin(G.camPitch) * 10, Math.cos(G.camPitch) * 10); G.balaT = Math.max(0, (G.balaT || 0) - dt); abre(G, dt); if (!pode(G)) { G.rajada = 0; return; }
+  const W = ARMAS[G.weapon]; if (G.hit('Fire') && G.balaT <= 0) { G.rajada = 1; G.gatT = G.time; dispara(G); } else if (!G.keys.has('Fire')) G.rajada = 0; else if (W.auto && G.rajada && G.time - G.gatT > W.espera && G.balaT <= 0) { G.rajada++; dispara(G); }
 }
+// quanto está aberta a mira: alarga depressa e fecha devagar
+function abre(G, dt) {
+  const P = G.P, v = P.anim, A = PRECISAO, m = G.keys.has('Aim') && pode(G), a = m ? A.mirarAndar * clamp((v - .1) / 1.6, 0, 1) : v < 3.7 ? lerp(A.parado, A.andar, clamp((v - .1) / 3, 0, 1)) : lerp(A.andar, A.correr, clamp((v - 3.8) / 2.4, 0, 1)), q = a * (1 - .35 * (P.baixa || 0)) + (P.air ? A.ar : 0);
+  G.recuo = m ? 0 : Math.max(0, (G.recuo || 0) - dt * .045); G.cone = damp(G.cone ?? q, q, q > (G.cone ?? 0) ? 16 : 9, dt); if (q === 0 && G.cone < .0012) G.cone = 0;
+}
+export const cone = G => Math.min(.13, (G.cone || 0) + (G.recuo || 0));
 function dispara(G) {
-  const P = G.P, c = G.cam, D = new THREE.Vector3(); c.getWorldDirection(D); G.balaT += CADENCIA; if (G.balaT < .03) G.balaT = CADENCIA; G.aimU = G.time + .9; if (P.pose !== 'aim') P.setPose('aim'); P.h = G.camYaw;
-  // o primeiro tiro vai certo; em rajada a pistola abre e sobe
-  const ab = Math.min(.03, (G.rajada - 1) * .005) * (G.keys.has('Aim') ? .6 : 1) * (P.baixo ? .6 : 1); let d = { x: D.x + rnd(-ab, ab), y: D.y + rnd(-ab, ab), z: D.z + rnd(-ab, ab) }; const l = Math.hypot(d.x, d.y, d.z); d.x /= l; d.y /= l; d.z /= l;
+  const P = G.P, c = G.cam, D = new THREE.Vector3(); c.getWorldDirection(D); const W = ARMAS[G.weapon]; G.balaT = W.cadencia; G.aimU = G.time + .9; if (P.pose !== 'aim') P.setPose('aim'); P.h = G.camYaw;
+  let d = { x: D.x, y: D.y, z: D.z };
   const peito = { x: P.x, y: P.y + lerp(1.32, .85, P.baixa || 0), z: P.z }, s0 = Math.max(0, (P.x - c.position.x) * d.x + (peito.y - c.position.y) * d.y + (P.z - c.position.z) * d.z), o = mais(c.position, d, s0); let r = raio(G, o, d);
   if (r.tipo !== 'pessoa' && document.body.classList.contains('touch')) { // no telemóvel, um tiro que passa rente vai ao tronco
     let b = null, ba = .07; for (const p of G.peds) { const z = !p.morto && !p.fixed && p.zonaQ >= G.crowd.quadro && p.zonas?.find(z => z[0] === 'corpo'); if (!z) continue; const q = rumo(o, { x: (z[1] + z[4]) / 2, y: (z[2] + z[5]) / 2, z: (z[3] + z[6]) / 2 }), a = Math.acos(clamp(q.x * d.x + q.y * d.y + q.z * d.z, -1, 1)); if (a < ba && dist(p, P) < 45) { const e = raio(G, o, q); if (e.p === p) { ba = a; b = [q, e]; } } } if (b) [d, r] = b; }
+  const ab = cone(G); if (ab > 0) { // a bala cai num ponto ao acaso dentro da mira
+    const a = rnd(Math.PI * 2), t = Math.tan(ab) * Math.sqrt(rnd()), h = Math.hypot(d.x, d.z) || 1, u = Math.cos(a) * t, v = Math.sin(a) * t, X = d.z / h, Z = -d.x / h, e = { x: d.x + X * u - d.x * d.y / h * v, y: d.y + h * v, z: d.z + Z * u - d.z * d.y / h * v }, l = Math.hypot(e.x, e.y, e.z); d = { x: e.x / l, y: e.y / l, z: e.z / l }; r = raio(G, o, d); }
   let q = mais(o, d, r.t); const boca = { x: P.x + Math.sin(P.h) * .62 - Math.cos(P.h) * .06, y: peito.y + .1 + Math.sin(P.mira) * .6, z: P.z + Math.cos(P.h) * .62 + Math.sin(P.h) * .06 };
   // se houver uma parede ou um carro entre a arma e o alvo, a bala fica aí
   const f = rumo(peito, q), e = raio(G, peito, f, Math.max(.01, dist3(peito, q) - .12)); if (e.tipo && e.tipo !== 'chao' && !(e.tipo === 'pessoa' && e.p === r.p)) { r = e; q = mais(peito, f, e.t); }
-  P.coice = 1; G.camPitch = clamp(G.camPitch - (G.rajada > 1 ? .009 : .012), -.55, 1.25); G.camYaw += rnd(-.004, .004) * Math.min(3, G.rajada); G.snd.sfx('tiro');
+  P.coice = 1; G.camPitch = clamp(G.camPitch - W.coice, -.55, 1.25); G.camYaw += rnd(-.004, .004); if (!G.keys.has('Aim')) G.recuo = Math.min(.04, (G.recuo || 0) + PRECISAO.tiro); G.snd.sfx('tiro');
   G.glow.emit({ ...boca, life: .05, s: .75, r: 1, gg: .8, b: .42 }); G.glow.emit({ ...boca, life: .09, s: .35, r: 1, gg: .95, b: .8 }); G.smoke.emit({ ...boca, life: .5, s: .12, grow: .5, a: .3, vy: .4, r: .75, gg: .75, b: .75 });
   G.smoke.emit({ x: boca.x - Math.sin(P.h) * .2, y: boca.y + .05, z: boca.z - Math.cos(P.h) * .2, vx: -Math.cos(P.h) * rnd(1.2, 2), vy: rnd(1.4, 2.2), vz: Math.sin(P.h) * rnd(1.2, 2), g: 9, life: .5, s: .045, r: .85, gg: .62, b: .22 }); // cápsula
   const L = dist3(boca, q), n = Math.min(10, L | 0), u = rumo(boca, q); for (let i = 1; i <= n; i++) G.glow.emit({ ...mais(boca, u, L * i / (n + 1)), life: .05, s: .09, r: 1, gg: .85, b: .55 });

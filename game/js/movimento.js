@@ -56,3 +56,7 @@ export function salta(P, pede, chao, dt, som) {
   if (P.air) { P.agacha = damp(P.agacha || 0, 0, 16, dt); P.vy -= 13 * dt; P.y += P.vy * dt; P.voo = clamp((4.7 - P.vy) / 9.4, 0, 1); if (P.y <= chao) { P.y = chao; P.air = 0; P.cai = 1; P.forca = clamp(-P.vy / 5.2, .5, 1.5); P.vy = 0; if (P.corre) P.phase = P.lado > 0 ? Math.PI : 0; som(); } } // cai com a perna que passou para a frente, para a corrida seguir sem saltos
   else { P.y = chao; if (P.cai > 0) { P.cai = Math.max(0, P.cai - dt / (P.corre ? .3 : .42)); const t = 1 - P.cai; P.agacha = Math.min(1.15, (t < .2 ? sm(0, .2, t) : 1 - sm(.2, 1, t)) * P.forca * (P.corre ? .6 : 1)); } else if (!P.prep) P.agacha = 0; }
 }
+// A disparar, o tronco fica virado para a mira e as pernas para onde se anda; para trás, os passos fazem-se ao contrário
+export function pernas(P, mira, dt) {
+  const v = Math.hypot(P.vx, P.vz); let r = 0; if (mira && v > .4) { r = wrap(Math.atan2(P.vx, P.vz) - P.h); if (Math.abs(r) > (P.re < 0 ? 1.4 : 1.75)) { P.re = -1; r = wrap(r + Math.PI); } else P.re = 1; } else P.re = 1; P.vira = damp(P.vira || 0, r, 11, dt); if (Math.abs(P.vira) < .005) P.vira = 0;
+}

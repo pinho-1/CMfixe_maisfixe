@@ -23,6 +23,8 @@ export const cabe = (G, id) => { const q = G.mochila.find(q => q?.[0] === id); r
 export const quantas = (G, id) => G.mochila.find(q => q?.[0] === id)?.[1] || 0;
 export function gasta(G, id, n) { const i = G.mochila.findIndex(q => q?.[0] === id), q = G.mochila[i]; if (!q) return 0; const k = Math.min(n, q[1]); if ((q[1] -= k) < 1) G.mochila[i] = null; return k; }
 export const poe = (L, id, n) => { const i = L.indexOf(null); if (i < 0) return false; L[i] = [id, n]; return true; };
+// mete n unidades de uma vez; com prova = 1 só diz se cabem
+export function mete(G, id, n, prova) { const q = G.mochila.find(q => q?.[0] === id); if (q ? q[1] + n > cheio(id) : !G.mochila.includes(null)) return false; if (prova) return true; if (q) q[1] += n; else G.mochila[G.mochila.indexOf(null)] = [id, n]; G.hud.saltaSlot(G.mochila.findIndex(q => q?.[0] === id) + F); return true; }
 export const temUsaveis = L => L.some(q => q && ITENS[q[0]].frase);
 export function guarda(G, id) {
   if (!cabe(G, id)) return false; const q = G.mochila.find(q => q?.[0] === id); let i; if (q) { q[1]++; i = G.mochila.indexOf(q); } else { i = G.mochila.indexOf(null); G.mochila[i] = [id, 1]; } G.hud.saltaSlot(i + F);

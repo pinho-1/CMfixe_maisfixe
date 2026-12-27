@@ -65,7 +65,7 @@ export async function loadWorld(scene, onp, small = false) {
     const L = Math.hypot(bx - ax, bz - az); if (L < .05) return;
     const e = { ax, az, bx, bz, L, dx: (bx - ax) / L, dz: (bz - az) / L, top, th, q: 0 };
     const i0 = ids(Math.min(ax, bx) - 2), i1 = ids(Math.max(ax, bx) + 2), j0 = ids(Math.min(az, bz) - 2), j1 = ids(Math.max(az, bz) + 2);
-    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = key(i, j); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(e); }
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = key(i, j); let a = grid.get(k); if (!a) grid.set(k, a = []); a.push(e); } return e;
   };
   // Empurra um círculo para fora das paredes. Devolve a normal do último contacto.
   const hit = { n: 0, x: 0, z: 0, px: 0, pz: 0 };

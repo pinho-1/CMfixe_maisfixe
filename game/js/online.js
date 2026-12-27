@@ -13,7 +13,7 @@ export class Online {
     for (const [k, o] of this.map) if (!seen.has(k)) this.map.delete(k); this.list = [...this.map.values()]; this.cars = this.list.map(o => o.car).filter(Boolean); const n = this.list.length + 1; if (n !== this.n) { this.n = n; const e = document.getElementById('onl'); e.hidden = n < 2; e.textContent = n + ' na vila'; }
   }
   tick(dt) {
-    if (!this.room) return; this.t -= dt; const G = this.G, f = G.focus(); if (this.t < 0) { this.t = .1; this.room.presence({ x: +f.x.toFixed(2), z: +f.z.toFixed(2), h: +f.h.toFixed(3), v: G.veh ? G.veh.type : null, d: G.P.pose === 'dance' ? 1 : null, m: this.msg || null }).catch(() => { }); }
+    if (!this.room) return; this.t -= dt; const G = this.G, f = G.veh || G.P; if (this.t < 0) { this.t = .1; this.room.presence({ x: +f.x.toFixed(2), z: +f.z.toFixed(2), h: +f.h.toFixed(3), v: G.veh ? G.veh.type : null, d: G.P.pose === 'dance' ? 1 : null, m: this.msg || null }).catch(() => { }); }
     for (const o of this.list) { const far = Math.hypot(o.to.x - o.x, o.to.z - o.z); const px = o.x, pz = o.z; if (far > 25) { o.x = o.to.x; o.z = o.to.z; } else { o.x = damp(o.x, o.to.x, 9, dt); o.z = damp(o.z, o.to.z, 9, dt); } o.h += wrap(o.to.h - o.h) * (1 - Math.exp(-9 * dt)); o.y = G.w.H(o.x, o.z); o.anim = clamp(Math.hypot(o.x - px, o.z - pz) / Math.max(dt, .001), 0, 7); if (o.anim < .2) o.anim = 0; o.setPose(o.dance ? 'dance' : null); o.tick(dt); if (o.car) { const c = o.car; c.spin += o.anim * dt * 3; c.x = o.x; c.z = o.z; c.h = o.h; c.pousa(dt); } }
   }
   draw(crowd) { for (const o of this.list) if (!o.car || o.car.t.bike || o.car.t.open) { if (o.car) crowd.draw({ ...o, y: o.y + .02 + o.car.t.seat[1], pose: o.car.t.bike ? 'ride' : 'sit', anim: 0 }); else crowd.draw(o); } }

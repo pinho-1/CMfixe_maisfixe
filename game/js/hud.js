@@ -42,7 +42,7 @@ export class Hud {
   }
   // ---------- inventário
   slots() {
-    const { G } = this, k = G.slot + '|' + JSON.stringify(G.mochila); this.cls('inv', 'off', !!G.veh || !!G.dlg); if (this.last.inv === k) return; const e = $('slots'); this.last.inv = k;
+    const { G } = this, k = G.slot + '|' + JSON.stringify(G.mochila); this.cls('inv', 'off', !!G.veh || !!G.dlg || !!G.carta); if (this.last.inv === k) return; const e = $('slots'); this.last.inv = k;
     if (!e.children.length) for (let i = 0; i < TOTAL; i++) { const b = document.createElement('button'); b.addEventListener('pointerdown', v => { v.preventDefault(); v.stopPropagation(); if (G.state === 'play' && !G.busy) escolhe(G, i); }); e.append(b); }
     [...e.children].forEach((b, i) => { const q = noLugar(G, i), o = q && ITENS[q[0]]; b.innerHTML = `<i>${i + 1}</i>${o ? o.icone : ''}${q?.[1] ? `<b>${q[1]}</b>` : ''}`; b.className = (i === G.slot ? 'on' : '') + (o ? '' : ' nada'); b.setAttribute('aria-label', `Lugar ${i + 1}: ${o ? o.nome + (q[1] ? ', ' + q[1] : '') : 'vazio'}`); b.setAttribute('aria-pressed', i === G.slot); });
   }

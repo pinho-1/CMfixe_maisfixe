@@ -75,7 +75,7 @@ export class Crowd {
       olha = (Math.sin(p.t * .62 + p.id) * .5 + Math.sin(p.t * .23) * .25) * qt * sm(.8, 1, bx); // parado, vai espreitando para os lados
       if (st !== 'aim' && !(p.punch > 0)) { a1 = lerp(a1, -.98 - .42 * x, bt); a2 = lerp(a2, -.92 + .42 * x, bt); e1 = lerp(e1, -1.05 - .3 * x, bt); e2 = lerp(e2, -.95 + .3 * x, bt); z1 = lerp(z1, .16, bx); z2 = lerp(z2, .16, bx); f1 = lerp(f1, -.35, bx); f2 = lerp(f2, -.35, bx);
         const w = qt * sm(.55, .98, Math.min(bx, bt)), S = Math.sin(p.h), Co = Math.cos(p.h); if (w > 0) { maos[1] = { joelho: 1, w, polo: [.8, -.1, -.6] }; maos[-1] = { alvo: [p.x + (S * .43 - Co * .17) * k, p.y + (.13 + .008 * ar) * k, p.z + (Co * .43 + S * .17) * k], w, polo: [-.55, .1, -.8] }; } } } // parado: um antebraço no joelho e os dedos da outra mão junto ao chão
-    if (st === 'volante') { hip = .02; l1 = l2 = -1.5; k1 = k2 = .48; a1 = a2 = -1.05; e1 = e2 = -.45; sx = .03; bob = 0; }
+    if (st === 'volante') { hip = .02; l1 = l2 = -1.5; k1 = k2 = .48; a1 = a2 = -1.05; e1 = e2 = -.45; sx = .03; bob = 0; const q = p.tomba || 0; if (q) { lean = .62 * q; nod += .55 * q; inc = .16 * q; a1 = a2 = lerp(-1.05, -.35, q); e1 = e2 = lerp(-.45, -.2, q); } }
     else if (st === 'sit') { hip = .02; l1 = l2 = -1.45; k1 = k2 = 1.25; a1 = a2 = -1.0; e1 = e2 = -.5; sx = .04; bob = 0; }
     else if (st === 'ride') { hip = .02; l1 = l2 = -1.1; k1 = k2 = 1.5; a1 = a2 = -1.05; e1 = e2 = -.25; sx = .16; lean = .22; bob = 0; }
     else if (st === 'monta' && p.m) { // entre estar de pé e sentado ao volante: entra primeiro a perna de dentro, com a cabeça baixa

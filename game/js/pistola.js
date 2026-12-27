@@ -1,4 +1,5 @@
 import { quantas, gasta } from './inventario.js';
+import { tiroNoCarro, parteVidro } from './vehicles.js';
 import { THREE, clamp, lerp, damp, rnd, pick, dist } from './util.js';
 
 // Glock 18: o modelo, os tiros e as zonas do corpo.
@@ -40,16 +41,12 @@ const capsula = (o, d, z) => { // distância a que a linha o + d·t entra na cá
   const [, ax, ay, az, bx, by, bz, r] = z, ux = bx - ax, uy = by - ay, uz = bz - az, wx = o.x - ax, wy = o.y - ay, wz = o.z - az, b = ux * d.x + uy * d.y + uz * d.z, c = ux * ux + uy * uy + uz * uz || 1e-6, e = wx * d.x + wy * d.y + wz * d.z, f = ux * wx + uy * wy + uz * wz, den = c - b * b, s = clamp(den < 1e-7 ? 0 : (f - b * e) / den, 0, 1), t = s * b - e;
   const D = Math.hypot(wx + d.x * t - ux * s, wy + d.y * t - uy * s, wz + d.z * t - uz * s); if (D > r) return Infinity; const h = Math.sqrt(r * r - D * D); return t + h < 0 ? Infinity : Math.max(0, t - h);
 };
-const carro = (o, d, v) => { // caixa do carro
-  const S = Math.sin(v.h), K = Math.cos(v.h), x = o.x - v.x, z = o.z - v.z, O = [x * K - z * S, o.y - v.y, x * S + z * K], D = [d.x * K - d.z * S, d.y, d.x * S + d.z * K], T = v.t, A = [[-T.w / 2, T.w / 2], [.12, T.van || T.trator ? 2.2 : T.bike ? 1 : 1.42], [-T.half - .3, T.half + .3]]; let a = 0, b = Infinity;
-  for (let i = 0; i < 3; i++) { if (Math.abs(D[i]) < 1e-6) { if (O[i] < A[i][0] || O[i] > A[i][1]) return Infinity; continue; } const p = (A[i][0] - O[i]) / D[i], q = (A[i][1] - O[i]) / D[i]; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); } return a <= b ? a : Infinity;
-};
 export function raio(G, o, d, max) {
-  const w = G.w, r = { t: max, tipo: null }, m = w.ray(o.x, o.z, o.x + d.x * max, o.z + d.z * max, o.y, o.y + d.y * max); if (m < 1) { r.t = m * max; r.tipo = 'parede'; }
+  const w = G.w, vid = [], r = { t: max, tipo: null }, m = w.ray(o.x, o.z, o.x + d.x * max, o.z + d.z * max, o.y, o.y + d.y * max); if (m < 1) { r.t = m * max; r.tipo = 'parede'; }
   if (d.y < .15) for (let t = 0, p = 0; t <= r.t; p = t, t += .75) if (o.y + d.y * t < w.H(o.x + d.x * t, o.z + d.z * t, o.y)) { let a = p, b = t; for (let i = 0; i < 6; i++) { const c = (a + b) / 2; o.y + d.y * c < w.H(o.x + d.x * c, o.z + d.z * c, o.y) ? b = c : a = c; } r.t = b; r.tipo = 'chao'; break; }
-  for (const v of G.cars) { if (Math.hypot(v.x - o.x, v.z - o.z) > r.t + 6) continue; const t = carro(o, d, v); if (t < r.t) { r.t = t; r.tipo = 'carro'; r.v = v; } }
-  const gente = (p, npc) => { if (!p.zonas || p.zonaQ < G.crowd.quadro || (p.x - o.x) * d.x + (p.z - o.z) * d.z < -2) return; for (const z of p.zonas) { const t = capsula(o, d, z); if (t < r.t) { r.t = t; r.tipo = 'pessoa'; r.p = p; r.zona = z[0]; r.npc = npc; } } };
-  for (const p of G.peds) if (!p.morto) gente(p, p.fixed); for (const k in G.npc) gente(G.npc[k], true); return r;
+  for (const v of G.cars) { if (Math.hypot(v.x - o.x, v.z - o.z) > r.t + 6) continue; const q = tiroNoCarro(v, o, d); if (q.t < r.t) { r.t = q.t; r.tipo = 'carro'; r.v = v; } for (const e of q.vid) vid.push({ ...e, v }); }
+  const gente = (p, npc, carro) => { if (!p.zonas || p.zonaQ < G.crowd.quadro || (p.x - o.x) * d.x + (p.z - o.z) * d.z < -2) return; for (const z of p.zonas) { const t = capsula(o, d, z); if (t < r.t) { r.t = t; r.tipo = 'pessoa'; r.p = p; r.zona = z[0]; r.npc = npc; r.carro = carro; } } };
+  for (const p of G.peds) if (!p.morto) gente(p, p.fixed); for (const k in G.npc) gente(G.npc[k], true); for (const v of G.cars) if (v.driver && v.driver !== G.P && !v.driver.morto) gente(v.driver, false, v); r.vid = vid.filter(e => e.t < r.t); return r;   // a bala atravessa os vidros e parte-os
 }
 const mais = (o, d, t) => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t }), rumo = (a, b) => { const l = dist3(a, b) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l, z: (b.z - a.z) / l }; }, dist3 = (a, b) => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
 
@@ -80,7 +77,7 @@ function dispara(G) {
   G.pente[G.weapon]--; G.balaT = W.cadencia; G.aimU = G.time + .9; if (P.pose !== 'aim') P.setPose('aim'); P.h = G.camYaw;
   const peito = { x: P.x, y: altura(P), z: P.z }; let [o, d] = centro(G), r = raio(G, o, d, W.alcance);
   if (r.tipo !== 'pessoa' && document.body.classList.contains('touch')) { // no telemóvel, um tiro que passa rente vai ao tronco
-    let b = null, ba = .07; for (const p of G.peds) { const z = !p.morto && !p.fixed && p.zonaQ >= G.crowd.quadro && p.zonas?.find(z => z[0] === 'corpo'); if (!z) continue; const q = rumo(o, { x: (z[1] + z[4]) / 2, y: (z[2] + z[5]) / 2, z: (z[3] + z[6]) / 2 }), a = Math.acos(clamp(q.x * d.x + q.y * d.y + q.z * d.z, -1, 1)); if (a < ba && dist(p, P) < 45) { const e = raio(G, o, q, W.alcance); if (e.p === p) { ba = a; b = [q, e]; } } } if (b) [d, r] = b; }
+    let b = null, ba = .07; for (const p of [...G.peds, ...G.cars.map(v => v.driver)]) { const z = p && p !== P && !p.morto && !p.fixed && p.zonaQ >= G.crowd.quadro && p.zonas?.find(z => z[0] === 'corpo'); if (!z) continue; const q = rumo(o, { x: (z[1] + z[4]) / 2, y: (z[2] + z[5]) / 2, z: (z[3] + z[6]) / 2 }), a = Math.acos(clamp(q.x * d.x + q.y * d.y + q.z * d.z, -1, 1)); if (a < ba && dist(p, P) < 45) { const e = raio(G, o, q, W.alcance); if (e.p === p) { ba = a; b = [q, e]; } } } if (b) [d, r] = b; }
   const ab = cone(G); if (ab > 0) { // a bala cai num ponto ao acaso dentro da mira
     const a = rnd(Math.PI * 2), t = Math.tan(ab) * Math.sqrt(rnd()), h = Math.hypot(d.x, d.z) || 1, u = Math.cos(a) * t, v = Math.sin(a) * t, X = d.z / h, Z = -d.x / h, e = { x: d.x + X * u - d.x * d.y / h * v, y: d.y + h * v, z: d.z + Z * u - d.z * d.y / h * v }, l = Math.hypot(e.x, e.y, e.z); d = { x: e.x / l, y: e.y / l, z: e.z / l }; r = raio(G, o, d, W.alcance); }
   let q = mais(o, d, r.t); const boca = { x: P.x + Math.sin(P.h) * .62 - Math.cos(P.h) * .06, y: peito.y + .1 + Math.sin(P.mira) * .6, z: P.z + Math.cos(P.h) * .62 + Math.sin(P.h) * .06 };
@@ -90,6 +87,7 @@ function dispara(G) {
   G.glow.emit({ ...boca, life: .05, s: .75, r: 1, gg: .8, b: .42 }); G.glow.emit({ ...boca, life: .09, s: .35, r: 1, gg: .95, b: .8 }); G.smoke.emit({ ...boca, life: .5, s: .12, grow: .5, a: .3, vy: .4, r: .75, gg: .75, b: .75 });
   G.smoke.emit({ x: boca.x - Math.sin(P.h) * .2, y: boca.y + .05, z: boca.z - Math.cos(P.h) * .2, vx: -Math.cos(P.h) * rnd(1.2, 2), vy: rnd(1.4, 2.2), vz: Math.sin(P.h) * rnd(1.2, 2), g: 9, life: .5, s: .045, r: .85, gg: .62, b: .22 }); // cápsula
   const L = dist3(boca, q), n = Math.min(10, L | 0), u = rumo(boca, q); for (let i = 1; i <= n; i++) G.glow.emit({ ...mais(boca, u, L * i / (n + 1)), life: .05, s: .09, r: 1, gg: .85, b: .55 });
+  if (r.vid.length) { G.snd.sfx('vidro'); for (const e of r.vid) { parteVidro(e.v, e.k, e.u, e.w); if (e.v.ai?.kind === 'traffic') e.v.ai.scared = 8; } }
   if (r.tipo === 'pessoa') acerta(G, r, q, d); else if (r.tipo) { const t = r.tipo === 'chao' ? [.62, .55, .45] : [.8, .78, .73]; if (r.tipo === 'carro') { r.v.hp -= 9; if (r.v.driver && r.v.ai?.kind === 'traffic') r.v.ai.scared = 6; } for (let i = 0; i < 4; i++) G.smoke.emit({ ...q, vx: rnd(-1, 1) - d.x, vy: rnd(.3, 1.6), vz: rnd(-1, 1) - d.z, g: 3, life: rnd(.25, .5), s: .1, grow: .5, a: .7, r: t[0], gg: t[1], b: t[2] }); if (r.tipo === 'carro') for (let i = 0; i < 5; i++) G.glow.emit({ ...q, vx: rnd(-3, 3), vy: rnd(0, 3), vz: rnd(-3, 3), g: 9, life: .2, s: .08, r: 1, gg: .8, b: .4 }); }
   for (const p of G.peds) if (p !== r.p && dist(p, P) < 32 && ['walk', 'stand', 'seat', 'wait'].includes(p.st)) G.scare(p, P, 9);
   if (G.time - (G.tiroC ?? -9) > 3) { G.tiroC = G.time; G.crime(1); }
@@ -98,6 +96,7 @@ function acerta(G, r, q, d) {
   const p = r.p, P = G.P; if (r.npc) { G.bubble(pick(['Vira isso para lá!', 'Tem juízo, rapaz!']), p); return; }
   for (let i = 0; i < 5; i++) G.smoke.emit({ ...q, vx: rnd(-.8, .8) + d.x, vy: rnd(-.2, 1.1), vz: rnd(-.8, .8) + d.z, g: 5, life: rnd(.2, .4), s: .09, grow: .25, a: .8, r: .42, gg: .05, b: .04 });
   p.tiros = (p.tiros || 0) + 1 / TIROS[r.zona]; G.snd.sfx('hit', .5); const fim = p.tiros > .999; G.hud.acerto(r.zona, fim);
+  if (r.carro) { const v = r.carro, cop = p.look.tipo === 'gnr'; if (v.ai?.kind === 'traffic') v.ai.scared = 12; if (fim) { G.mataNoCarro(v); G.stats.ko++; G.crime(cop ? 3 : 1.6); } else G.crime(cop ? 1.5 : .8); return; }
   if (fim) { const luta = p.st === 'fight', cop = p.st === 'cop'; if (p.pose === 'down') p.hp = 0; else G.ko(p, P, r.zona === 'cabeca' ? 2.2 : 1.6); p.morto = 1; p.say = null; G.stats.ko++; if (!luta) G.crime(cop ? 3 : 1.6); }
   else if (p.pose !== 'down') { p.x += d.x * .12; p.z += d.z * .12; if (p.st === 'cop') G.crime(1.5); else if (p.st !== 'fight') { G.scare(p, P, 12); G.crime(.8); } }
 }

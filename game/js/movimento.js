@@ -45,6 +45,10 @@ export function anda(P, a, sp, m, dt, mira) {
   if (mira || v < .4) { const q = m > .1 ? alvo : 0; P.vx = damp(P.vx, Math.sin(a) * q, 11, dt); P.vz = damp(P.vz, Math.cos(a) * q, 11, dt); } else { const r = 1 - Math.exp(-14 * dt), x = P.vx / v, z = P.vz / v, h = m > .1 ? P.h : Math.atan2(x, z), X = lerp(x, Math.sin(h), r), Z = lerp(z, Math.cos(h), r), l = Math.hypot(X, Z) || 1; P.vx = X / l * n; P.vz = Z / l * n; }
   P.acel = damp(P.acel || 0, clamp((Math.hypot(P.vx, P.vz) - v) / Math.max(dt, .001) * .022, -.3, .2), 8, dt);
 }
+// Descer e levantar do agachamento, com uma mola: assenta um pouco abaixo e volta. O tronco vai à frente a descer e atrás a subir
+export function baixa(P, dt) {
+  const t = P.baixo ? 1 : 0, h = Math.min(dt, .04), w = t ? 12.5 : 11, z = t ? .7 : .95; P.vb = (P.vb || 0) + (w * w * (t - (P.baixa || 0)) - 2 * z * w * (P.vb || 0)) * h; P.baixa = Math.max(0, (P.baixa || 0) + P.vb * h); P.torso = damp(P.torso || 0, t, t ? 15 : 7.5, dt); if (!t && P.baixa < .006 && P.torso < .01) P.baixa = P.torso = P.vb = 0;
+}
 // Salto: agacha (mais parado, quase nada a correr), larga o chão, voa e dobra os joelhos ao cair
 export function salta(P, pede, chao, dt, som) {
   const v = Math.hypot(P.vx, P.vz); if (pede && P.baixo) P.baixo = 0; else if (pede && !P.air && !P.prep && !(P.cai > .55)) { P.corre = v > 2.4 ? 1 : 0; P.dur = P.corre ? .06 : .14; P.prep = 1e-4; P.cai = 0; P.lado = Math.sin(P.phase) > 0 ? -1 : 1; }

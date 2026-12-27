@@ -4,12 +4,12 @@ import { clamp, lerp, damp, wrap } from './util.js';
 // G.mont guarda o que está a decorrer: { v, s: lado (1 é o do condutor), fase: 'ir' | 'abre' | 'entra' | 'sai', t }
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const tipo = t => t.bike ? 'mota' : t.open ? 'trator' : 'carro';
-const DUR = { carro: [.36, .68], mota: [.1, .6], trator: [.16, .85] }; // segundos para abrir e para sentar
+const DUR = { carro: [.64, .68], mota: [.1, .6], trator: [.16, .85] }; // segundos para abrir e para sentar
 // onde se põe quem vai entrar, em medidas do veículo: um pouco atrás da porta, para ela poder abrir
 const sitio = (t, s) => t.bike ? [s * .5, t.seat[2]] : t.open ? [s * 1.2, t.seat[2] + .85] : [s * (t.w / 2 + .46), t.porta.zr - .16];
 const mundo = (v, [x, z]) => { const S = Math.sin(v.h), C = Math.cos(v.h); return [v.x + C * x + S * z, v.z - S * x + C * z]; };
 const livre = (G, v, s) => { const [x, z] = mundo(v, sitio(v.t, s)); return !G.w.push(x, z, .3).n && G.w.ray(v.x, v.z, x, z, v.y + 1) >= 1 && !G.cars.some(c => c !== v && Math.hypot(c.x - x, c.z - z) < 4 && G.carPush(c, { x, z, y: v.y }, .15)); };
-const abre = (v, s) => { if (!v.t.porta) return; if (v.porta) { v.porta.to = 1; v.porta.s = s; } else v.porta = { s, a: 0, to: 1, de: 0 }; };
+const abre = (v, s) => { if (!v.t.porta) return; if (v.porta) { v.porta.to = 1; v.porta.s = s; v.porta.devagar = 0; } else v.porta = { s, a: 0, to: 1, de: 0 }; };
 const fecha = v => { if (v.porta) v.porta.to = 0; };
 
 export function comeca(G, v) {
@@ -28,6 +28,11 @@ function coloca(G, v, s, q) {
   const [x, z] = mundo(v, [lerp(lerp(x0, xm, e), lerp(xm, x1, e), e), lerp(lerp(z0, zm, e), lerp(zm, bz, e), e)]), sob = k === 'trator' ? sm(.1, .75, q) : k === 'mota' ? sm(.35, 1, q) : sm(.25, .95, q); P.x = x; P.z = z; P.y = lerp(G.w.H(x, z), v.y + by, q <= 0 ? 0 : sob);
   P.h = v.h - s * (k === 'mota' ? .35 : 1.15) * (1 - sm(.1, .8, q));
 }
+// A mão agarra o puxador e vai com ele enquanto a porta abre; larga-a a meio, já com o cotovelo dobrado para trás
+function puxador(v, P, s, q) {
+  const p = v.t.porta, a = v.porta?.a || 0, e = a * a * (3 - 2 * a) * 1.12, r = p.zr + .13 - p.zf, x = p.X + .035 - r * Math.sin(e), z = p.zf + r * Math.cos(e), M = v.mat.elements, y = p.ym - .085, X = s * x; P.m.alvo = [0, 1, 2].map(i => M[i] * X + M[4 + i] * y + M[8 + i] * z + M[12 + i]);
+  P.m.garra = sm(.04, .32, q) * (1 - sm(.5, .85, a)); P.m.puxa = sm(.12, .75, a);
+}
 export function passo(G, dt) {
   const m = G.mont, v = m.v, P = G.P, t = v.t, s = m.s, k = tipo(t), [ta, te] = DUR[k]; m.t += dt; if (P.pose === 'down' || v.hp <= 0 || !G.cars.includes(v)) return desiste(G);
   if (m.fase === 'ir') {
@@ -39,11 +44,11 @@ export function passo(G, dt) {
     P.y = G.w.H(P.x, P.z); P.anim = Math.hypot(P.vx, P.vz); P.h += wrap(a - P.h) * (1 - Math.exp(-12 * dt)); return;
   }
   if (m.fase === 'abre') {
-    const q = clamp(m.t / ta, 0, 1), [x, z] = mundo(v, sitio(t, s)), e = sm(0, .5, q); P.x = lerp(m.x, x, e); P.z = lerp(m.z, z, e); P.y = G.w.H(P.x, P.z); P.h = m.h + wrap(v.h - s * (k === 'mota' ? .35 : 1.15) - m.h) * sm(0, .7, q); P.m.r = sm(0, .4, q);
-    if (!m.tem && q > .35) { m.tem = 1; G.toma(v); abre(v, s); if (v.porta) G.snd.sfx('door'); } if (q >= 1) { m.fase = 'entra'; m.t = 0; } return;
+    const q = clamp(m.t / ta, 0, 1), [x, z] = mundo(v, sitio(t, s)), e = sm(0, .5, q); P.x = lerp(m.x, x, e); P.z = lerp(m.z, z, e); P.y = G.w.H(P.x, P.z); P.h = m.h + wrap(v.h - s * (k === 'mota' ? .35 : 1.15) - m.h) * sm(0, .7, q); P.m.r = sm(0, k === 'carro' ? .32 : .4, q); if (k === 'carro') puxador(v, P, s, q);
+    if (!m.tem && q > .35) { m.tem = 1; G.toma(v); abre(v, s); if (v.porta) v.porta.devagar = 1; if (v.porta) G.snd.sfx('door'); } if (q >= 1) { m.fase = 'entra'; m.t = 0; } return;
   }
-  if (m.fase === 'entra') { const q = clamp(m.t / te, 0, 1); P.m.q = q; P.m.r = 1 - sm(0, .3, q); coloca(G, v, s, q); if (q >= 1) { G.mont = null; P.m = null; if (v.porta) { v.porta.de = s; v.porta.x = 0; } fecha(v); G.senta(v); } return; }
+  if (m.fase === 'entra') { const q = clamp(m.t / te, 0, 1); P.m.q = q; P.m.r = 1 - sm(0, .3, q); if (P.m.alvo) P.m.garra = 0; coloca(G, v, s, q); if (q >= 1) { G.mont = null; P.m = null; if (v.porta) { v.porta.de = s; v.porta.x = 0; } fecha(v); G.senta(v); } return; }
   const q = 1 - clamp((m.t - (v.porta ? .16 : 0)) / (te * .85), 0, 1); P.m.q = q; coloca(G, v, s, q); if (q <= 0) { G.mont = null; P.m = null; P.setPose(null); P.h = v.h - s * .9; fecha(v); }
 }
 // a porta move-se sozinha até onde lhe mandaram
-export function porta(v, dt, G) { const p = v.porta; p.a = clamp(p.a + (p.to ? 4.2 : -4.6) * dt, 0, 1); if (p.x !== undefined) p.x = Math.min(1, p.x + dt * 5); if (!p.to && p.a <= 0) { v.porta = null; if (Math.hypot(v.x - G.P.x, v.z - G.P.z) < 25) G.snd.sfx('door'); } }
+export function porta(v, dt, G) { const p = v.porta; p.a = clamp(p.a + (p.to ? p.devagar ? 2.9 : 4.2 : -4.6) * dt, 0, 1); if (p.x !== undefined) p.x = Math.min(1, p.x + dt * 5); if (!p.to && p.a <= 0) { v.porta = null; if (Math.hypot(v.x - G.P.x, v.z - G.P.z) < 25) G.snd.sfx('door'); } }

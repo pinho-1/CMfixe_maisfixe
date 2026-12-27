@@ -1,6 +1,7 @@
 import { Person } from './actors.js';
 import { Vehicle, TYPES, parteVidro } from './vehicles.js';
 import { TIROS } from './pistola.js';
+import { VERSAO } from './versao.js';
 import { liga, texto, codigo } from './rede.js';
 import { THREE, clamp, damp, wrap, hash } from './util.js';
 // Os outros jogadores da mesma sala: veem-se na vila e no mapa. Sem ligação, o jogo segue igual para uma pessoa.
@@ -57,13 +58,13 @@ export class Online {
   say(t) { this.msg = { t: t.slice(0, 80), i: Date.now() }; }
   tiro() { this.ti = (this.ti + 1) % 1e6; }
   estado() {
-    const G = this.G, P = G.P, v = G.veh, f = v || P, S = this.sala; this.pol = this.partilha(); { const a = performance.now(); this.ev = this.ev.filter(q => a - q.t < 1500).slice(-24); } return { x: r2(f.x), y: r2(f.y), z: r2(f.z), h: r2(wrap(f.h)), vx: r2(f.vx || 0), vz: r2(f.vz || 0), c: v ? v.type : null, cc: v ? v.col.getHex() : 0, p: v ? null : POSES.includes(P.pose) ? P.pose : null, f: (P.arma ? 1 : 0) + (P.baixo ? 2 : 0) + (P.air ? 4 : 0), r: P.rola ? r2(P.rola) : 0, mi: r2(P.mira || 0), ti: this.ti, mu: this.mu, hp: Math.max(0, Math.round(P.hp)), vd: v ? r2(Math.max(0, v.hp / v.t.hp)) : 1, vb: this.vidros(v), co: this.pol[0], pe: this.pol[1], ev: this.ev.map(q => q.e), n: this.nome, he: G.hero, of: G.outfit, cb: G.cabelo ?? -1, m: this.msg || null, sn: S.nome || '', pb: S.pub ? 1 : 0 };
+    const G = this.G, P = G.P, v = G.veh, f = v || P, S = this.sala; this.pol = this.partilha(); { const a = performance.now(); this.ev = this.ev.filter(q => a - q.t < 1500).slice(-24); } return { x: r2(f.x), y: r2(f.y), z: r2(f.z), h: r2(wrap(f.h)), vx: r2(f.vx || 0), vz: r2(f.vz || 0), c: v ? v.type : null, cc: v ? v.col.getHex() : 0, p: v ? null : POSES.includes(P.pose) ? P.pose : null, f: (P.arma ? 1 : 0) + (P.baixo ? 2 : 0) + (P.air ? 4 : 0), r: P.rola ? r2(P.rola) : 0, mi: r2(P.mira || 0), ti: this.ti, mu: this.mu, hp: Math.max(0, Math.round(P.hp)), vd: v ? r2(Math.max(0, v.hp / v.t.hp)) : 1, vb: this.vidros(v), co: this.pol[0], pe: this.pol[1], ev: this.ev.map(q => q.e), ve: VERSAO, n: this.nome, he: G.hero, of: G.outfit, cb: G.cabelo ?? -1, m: this.msg || null, sn: S.nome || '', pb: S.pub ? 1 : 0 };
   }
   sync(L) {
     const G = this.G, seen = new Set(), agora = performance.now(); for (const { id, s } of L) {
       if (!s || !num(s.x) || !num(s.z) || !num(s.h) || seen.size >= 30) continue; seen.add(id); const x = clamp(s.x, -1500, 1500), z = clamp(s.z, -1700, 1300); let o = this.map.get(id); if (o && o.bruto === s) continue;
       if (!o) { o = new Person(x, z, G.aspeto('nelo', 0, -1), { scale: 1 }); o.y = num(s.y) ? s.y : G.w.H(x, z); o.cor = CORES[Math.floor(hash(id.charCodeAt(0) + id.charCodeAt(1) * 7.3, id.charCodeAt(2) + id.charCodeAt(3) * 3.1) * CORES.length)]; o.novo = 1; o.idR = id; o.fc = new Map(); o.fp = new Map(); o.ign = new Map(); this.map.set(id, o); } o.bruto = s;
-      const nome = texto(s.n, 16) || 'Jogador'; if (o.tag !== nome) { o.tag = nome; if (o.novo) { o.novo = 0; o.ti = s.ti; G.hud.toast(nome + ' está na vila', 'good'); } }
+      const nome = texto(s.n, 16) || 'Jogador'; if (o.tag !== nome) { o.tag = nome; if (o.novo) { o.novo = 0; o.ti = s.ti; G.hud.toast(nome + ' está na vila', 'good'); const v = num(s.ve) ? s.ve : 0; o.versao = v; if (v !== VERSAO) G.hud.toast(v > VERSAO ? `${nome} tem uma versão mais nova. Recarrega a página para jogarem os dois na mesma.` : `${nome} tem uma versão antiga e precisa de recarregar a página.`, 'bad'); } }
       const lk = [s.he, s.of, s.cb].join(); if (lk !== o.lk) { o.lk = lk; o.look = G.aspeto(s.he, num(s.of) ? s.of | 0 : 0, num(s.cb) ? s.cb | 0 : -1); }
       o.to = { x, z, y: num(s.y) ? clamp(s.y, -200, 600) : null, h: s.h, vx: num(s.vx) ? clamp(s.vx, -70, 70) : 0, vz: num(s.vz) ? clamp(s.vz, -70, 70) : 0, t: agora };
       const ty = typeof s.c === 'string' && Object.hasOwn(TYPES, s.c) ? s.c : null, cc = num(s.cc) ? s.cc & 0xffffff : 0xffffff; if (ty !== o.ty) { o.ty = ty; o.car = ty ? new Vehicle(ty, x, z, s.h, G.w, cc) : null; if (o.car) { o.car.driver = o; o.car.rem = { o, nid: 0 }; } else { o.x = x; o.z = z; o.y = o.to.y ?? o.y; } } else if (o.car) o.car.col.set(cc); if (o.car) { o.car.hp = o.car.t.hp * (num(s.vd) ? clamp(s.vd, 0, 1) : 1); this.poeVidros(o.car, s.vb); }

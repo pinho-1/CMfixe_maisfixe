@@ -87,6 +87,7 @@ function dispara(G) {
   G.glow.emit({ ...boca, life: .05, s: .75, r: 1, gg: .8, b: .42 }); G.glow.emit({ ...boca, life: .09, s: .35, r: 1, gg: .95, b: .8 }); G.smoke.emit({ ...boca, life: .5, s: .12, grow: .5, a: .3, vy: .4, r: .75, gg: .75, b: .75 });
   G.smoke.emit({ x: boca.x - Math.sin(P.h) * .2, y: boca.y + .05, z: boca.z - Math.cos(P.h) * .2, vx: -Math.cos(P.h) * rnd(1.2, 2), vy: rnd(1.4, 2.2), vz: Math.sin(P.h) * rnd(1.2, 2), g: 9, life: .5, s: .045, r: .85, gg: .62, b: .22 }); // cápsula
   const L = dist3(boca, q), n = Math.min(10, L | 0), u = rumo(boca, q); for (let i = 1; i <= n; i++) G.glow.emit({ ...mais(boca, u, L * i / (n + 1)), life: .05, s: .09, r: 1, gg: .85, b: .55 });
+  if (r.tipo === 'carro') G.desprende(r.v); for (const e of r.vid) G.desprende(e.v);
   if (r.vid.length) { G.snd.sfx('vidro'); for (const e of r.vid) { parteVidro(e.v, e.k, e.u, e.w); G.online.vidro(e.v, e.k, e.u, e.w); if (e.v.ai?.kind === 'traffic') e.v.ai.scared = 8; } }
   if (r.tipo === 'pessoa') acerta(G, r, q, d); else if (r.tipo) { const t = r.tipo === 'chao' ? [.62, .55, .45] : [.8, .78, .73]; if (r.tipo === 'carro') { r.v.hp -= 9; G.online.chapa(r.v); if (r.v.driver && r.v.ai?.kind === 'traffic') r.v.ai.scared = 6; } for (let i = 0; i < 4; i++) G.smoke.emit({ ...q, vx: rnd(-1, 1) - d.x, vy: rnd(.3, 1.6), vz: rnd(-1, 1) - d.z, g: 3, life: rnd(.25, .5), s: .1, grow: .5, a: .7, r: t[0], gg: t[1], b: t[2] }); if (r.tipo === 'carro') for (let i = 0; i < 5; i++) G.glow.emit({ ...q, vx: rnd(-3, 3), vy: rnd(0, 3), vz: rnd(-3, 3), g: 9, life: .2, s: .08, r: 1, gg: .8, b: .4 }); }
   for (const p of G.peds) if (p !== r.p && dist(p, P) < 32 && ['walk', 'stand', 'seat', 'wait'].includes(p.st)) G.scare(p, P, 9);
@@ -95,7 +96,7 @@ function dispara(G) {
 function acerta(G, r, q, d) {
   const p = r.p, P = G.P; if (r.npc) { G.bubble(pick(['Vira isso para lá!', 'Tem juízo, rapaz!']), p); return; }
   for (let i = 0; i < 5; i++) G.smoke.emit({ ...q, vx: rnd(-.8, .8) + d.x, vy: rnd(-.2, 1.1), vz: rnd(-.8, .8) + d.z, g: 5, life: rnd(.2, .4), s: .09, grow: .25, a: .8, r: .42, gg: .05, b: .04 });
-  { const m = G.online.fere(p, r.zona); if (m) { const cop = !!p.fant; G.snd.sfx('hit', .5); G.hud.acerto(r.zona, m.fim); if (m.fim) { if (cop) p.morto = 1; G.crime(cop ? 3 : 1.6); } else G.crime(cop ? 1.5 : .8); return; } }   // é de outro jogador: quem desconta a vida é ele
+  { const m = G.online.fere(p, r.zona); if (m) { const cop = !!p.cop; G.snd.sfx('hit', .5); G.hud.acerto(r.zona, m.fim); if (m.fim) { if (cop) p.morto = 1; G.crime(cop ? 3 : 1.6); } else G.crime(cop ? 1.5 : .8); return; } }   // é de outro jogador: quem desconta a vida é ele
   p.tiros = (p.tiros || 0) + 1 / TIROS[r.zona]; G.snd.sfx('hit', .5); const fim = p.tiros > .999; G.hud.acerto(r.zona, fim);
   if (r.carro) { const v = r.carro, cop = p.look.tipo === 'gnr'; if (v.ai?.kind === 'traffic') v.ai.scared = 12; if (fim) { G.mataNoCarro(v); G.stats.ko++; G.crime(cop ? 3 : 1.6); } else G.crime(cop ? 1.5 : .8); return; }
   if (fim) { const luta = p.st === 'fight', cop = p.st === 'cop'; if (p.pose === 'down') p.hp = 0; else G.ko(p, P, r.zona === 'cabeca' ? 2.2 : 1.6); p.morto = 1; p.say = null; G.stats.ko++; if (!luta) G.crime(cop ? 3 : 1.6); }

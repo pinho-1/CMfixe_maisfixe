@@ -10,7 +10,7 @@ const limpa = d => { const c = codigo(d?.c), n = num(d?.n) ? Math.max(1, Math.mi
 const junta = (L, soma) => { const m = new Map(); for (const d of L) { const s = limpa(d); if (!s) continue; const q = m.get(s.c); if (!q) m.set(s.c, s); else { q.n = soma ? q.n + s.n : Math.max(q.n, s.n); q.nome ||= s.nome; } } return [...m.values()]; };
 
 class PelaPagina {
-  constructor(r) { this.r = r; }
+  constructor(r) { this.r = r; this.limite = 2900; }
   // cada jogador numa sala pública diz no átrio em qual está; a contagem é a soma
   ouve(f) { return this.r.onPeers(c => f(junta(c.peers.filter(p => !p.sameTab && p.kind === 'viewer' && p.presence.sala).map(p => ({ ...p.presence.sala, n: 1 })), true)), () => f(null)); }
   anuncia(d) { const k = JSON.stringify(d ? [d.c, d.s] : null); if (k === this.k) return; this.k = k; this.r.presence({ sala: d ? { c: d.c, s: d.s } : null }).catch(() => { }); }

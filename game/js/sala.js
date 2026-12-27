@@ -8,9 +8,10 @@ import { CASA_FIDALGO } from './fidalgo.js';
 import { Person, LOOK, CASA } from './actors.js';
 import { PISTOLA } from './pistola.js';
 import { mete } from './inventario.js';
+import { PortaDupla, PortaSimples } from './portas.js';
 
 const X0 = .1, X1 = 9.25, AX = 3.15, ZF = -5, TETO = 2.95, ALTO = 3.2, TETO2 = 5.95;             // salas de baixo; AX é a parede do arco
-const EX0 = 8.25, EX1 = 9.2, PZ = -1.75, SOBE0 = -2.35, SOBE1 = -5.75, PAT = -6.65, UX = .35, UZ = -.35, UF = -5.1, UC = 6.6; // escadas, patamar e armazém
+const EX0 = 8.25, EX1 = 9.2, PZ = -1.75, SOBE0 = -2.62, SOBE1 = -5.92, PAT = -6.65, UX = .35, UZ = -.35, UF = -5.1, UC = 6.6; // escadas, patamar e armazém
 const PORTAS = [[1, 2.4], [4.85, 6.65]], BAL = [2.3, 7.3, -2.9, -3.5];                              // portas da rua; balcão: x, x, frente, trás
 const PRETO = rgb(0x17181a), FERRO = rgb(0x26282b), INOX = rgb(0xa9b0b3), CINZA = rgb(0xb9bbbf), PAREDE = rgb(0xdfe0e3), CREME = rgb(0xe9ddbd), CASTE = rgb(0x3a2a20), MAD = rgb(0x6b4327), MADC = rgb(0x9a6a3c), VERM = rgb(0xb3202a), BCO = rgb(0xf2f0ea), REB = rgb(0xb9b0a0), CART = rgb(0xb08a58), JUTA = rgb(0xa58c62), VERDE = rgb(0x3f4a34), W1 = [1, 1, 1];
 const rampa = z => ALTO * clamp((SOBE0 - z) / (SOBE0 - SOBE1), 0, 1);
@@ -35,7 +36,7 @@ const BALAS = [{ n: '17 balas de pistola', p: 10, d: 'Um carregador', q: 17 }, {
 export class Sala {
   constructor(G) {
     this.G = G; this.nivel = 0; const w = this.w = G.w, casa = w.B[CASA_FIDALGO], F = this.F = casa.F[2]; this.FL = w.shopAt.find(s => s.cafe && s.f === F).N; this.R0 = Math.atan2(F.nx, F.nz);
-    this.ab = [0, 0]; this.pa = 0; this.pq = 0; this.g = new THREE.Group(); this.g.position.set(F.p[0], this.FL, F.p[1]); this.g.rotation.y = this.R0; w.group.add(this.g);
+    this.g = new THREE.Group(); this.g.position.set(F.p[0], this.FL, F.p[1]); this.g.rotation.y = this.R0; w.group.add(this.g);
     this.constroi(); this.paredes(); this.chao(); this.gente(); this.g.updateMatrixWorld(true); CASA.m.value.copy(this.g.matrixWorld).invert(); CASA.on.value = 1;
   }
   // de medidas da casa para o mundo e ao contrário
@@ -53,7 +54,7 @@ export class Sala {
       const a = X - F.mx, b = Z - F.mz; if (a * a + b * b > 100) return H(X, Z); const x = (X - F.p[0]) * F.dx + (Z - F.p[1]) * F.dz, z = (X - F.p[0]) * F.nx + (Z - F.p[1]) * F.nz;
       if (z > 0) { for (const [p, q, l] of DEG) if (x > p && x < q && z < l) return Math.max(H(X, Z), lerp(FL, H(X, Z), clamp((z - .12) / (l - .12), 0, 1))); return H(X, Z); }
       if (x < -.05 || x > 9.98 + z * .09 || z < -5.15 - (x + .5) * .24) return H(X, Z);
-      if (x > 8.2 && z < SOBE0) return FL + rampa(z); return y > FL + 2 ? FL + ALTO : FL;
+      if (x > 8.2 && z < PZ) return FL + Math.max(.055 * clamp((PZ - z) / .08, 0, 1), rampa(z)); return y > FL + 2 ? FL + ALTO : FL;
     };
   }
 
@@ -88,7 +89,7 @@ export class Sala {
     const muro = (f, u0, u1, y0, y1, c, d = 0) => malha([f.x(u0, d), y0, f.z(u0, d)], [f.dx * (u1 - u0), 0, f.dz * (u1 - u0)], [0, y1 - y0, 0], [f.nx, 0, f.nz], c), corta = (f, it, u0, u1, y0, y1, d = .02, c = W1) => f.cut(T, it, u0, u1, y0, y1, d, c), rep = (f, it, u0, u1, y0, y1, m, d = .02, c = W1) => { const n = Math.max(1, Math.round((u1 - u0) / m)); for (let i = 0; i < n; i++) corta(f, it, lerp(u0, u1, i / n), lerp(u0, u1, (i + 1) / n), y0, y1, d, c); };
     const torno = (x, y, z, prof, c, n = 10) => g.lathe(x, y, z, prof, n, c, pb), A = (...q) => this.A ? this.A(...q) : (this.fila ||= []).push(q), lampada = new Geo({ uv: 2 }), luz = new Geo({ uv: 2 }), ac = (f, u, y) => { f.box(T, u - .45, u + .45, y, y + .3, 0, .22, BCO, 'ftblr'); f.box(T, u - .4, u + .4, y + .03, y + .07, .22, .225, FERRO, 'f'); };
     // ---------- sala grande e sala do fundo: ladrilho bege, paredes claras e teto cinzento
-    for (const [x0, x1, z0, z1] of [[X0, 8.2, 0, ZF], [8.2, X1, 0, SOBE0]]) malha([x0, .002, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], [0, 1, 0], rgb(0xcdbf9f), .6, R.ladr);
+    b(8.2, X1, -.1, .055, PZ - .08, PZ, CASTE); for (const [x0, x1, z0, z1, y] of [[X0, 8.2, 0, ZF, .002], [8.2, X1, 0, PZ, .002], [8.2, X1, PZ, SOBE0, .056]]) malha([x0, y, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], [0, 1, 0], rgb(0xcdbf9f), .6, R.ladr);
     malha([X0, TETO, -.2], [X1 - X0, 0, 0], [0, 0, PZ + .2], [0, -1, 0], CINZA); malha([X0, TETO, PZ], [8.15 - X0, 0, 0], [0, 0, ZF - PZ], [0, -1, 0], CINZA);
     const RUA = fac(X1, -.2, X0, -.2), ESQ = fac(X0, -.2, X0, ZF), DIR = fac(X1, PZ, X1, -.2), FUN = fac(X0, ZF, 8.15, ZF), DIV = fac(8.15, ZF, 8.15, PZ), ARR = fac(8.15, PZ, X1, PZ), rx = x => X1 - x;
     muro(ESQ, 0, ESQ.L, 0, TETO, PAREDE); muro(DIR, 0, DIR.L, 0, TETO, PAREDE); muro(FUN, 0, FUN.L, 0, 1.75, CREME); muro(FUN, 0, FUN.L, 1.75, TETO, PAREDE); muro(DIV, 0, DIV.L, 0, TETO, PAREDE); muro(ARR, 0, .15, 0, TETO, PAREDE); muro(ARR, 1, ARR.L, 0, TETO, PAREDE); muro(ARR, .15, 1, 2.15, TETO, PAREDE);
@@ -156,20 +157,20 @@ export class Sala {
     { const o = new Geo({ uv: 2 }); for (const [a, c] of PORTAS) o.box((a + c) / 2, 0, -.3, c - a, 2.5, .02, [.16, .15, .14], { uv: [0, 0] }); junta(o, new THREE.MeshBasicMaterial({ vertexColors: true }), 1e9, 150); }   // de muito longe, só o escuro das portas
 
     // ---------- portas que abrem ao passar
-    this.folhas = PORTAS.map(([a, c], k) => [1, -1].map(s => { const l = (c - a) / 2 - .055, o = new THREE.Group(), q = new Geo({ uv: 2 }), t = (x0, x1, y0, y1, d = .024) => q.box(s * (x0 + x1) / 2, y0, 0, x1 - x0, y1 - y0, d * 2, PRETO, pb, 0, 1, 1, true); t(0, .08, .02, 2.1); t(l - .08, l, .02, 2.1); t(0, l, .02, .26); t(0, l, 1.99, 2.1); for (const z of [.055, -.055]) q.box(s * (l - .13), .92, z, .025, .42, .025, INOX, pb, 0, 1, 1, true); o.add(new THREE.Mesh(q.build(), w.mat.dentro), new THREE.Mesh(vidro(s * .08, s * (l - .08), .26, 1.99), w.mVidro)); o.children[1].renderOrder = 7; o.position.set(s > 0 ? a + .055 : c - .055, 0, -.11); raiz.add(o); o.s = s; return o; }));
+    this.folhas = PORTAS.map(([a, c], k) => [1, -1].map(s => { const l = (c - a) / 2 - .055, o = new THREE.Group(), q = new Geo({ uv: 2 }), t = (x0, x1, y0, y1, d = .024) => q.box(s * (x0 + x1) / 2, y0, 0, x1 - x0, y1 - y0, d * 2, PRETO, pb, 0, 1, 1, true); t(0, .08, .02, 2.1); t(l - .08, l, .02, 2.1); t(0, l, .02, .26); t(0, l, 1.99, 2.1); for (const z of [.055, -.055]) q.box(s * (l - .13), .92, z, .025, .42, .025, INOX, pb, 0, 1, 1, true); o.add(new THREE.Mesh(q.build(), w.mat.dentro), new THREE.Mesh(vidro(s * .08, s * (l - .08), .26, 1.99), w.mVidro)); o.children[1].renderOrder = 7; o.position.set(s > 0 ? a + .055 : c - .055, 0, -.11); raiz.add(o); o.s = s; o.puxa = l - .13; return o; })); this.ruas = PORTAS.map(([a, c], k) => new PortaDupla(a, c, -.11, this.folhas[k]));
     function vidro(x0, x1, y0, y1) { const v = new THREE.PlaneGeometry(Math.abs(x1 - x0), y1 - y0); v.translate((x0 + x1) / 2, (y0 + y1) / 2, 0); return v; } for (const [a, c] of PORTAS) { const m = new THREE.Mesh(vidro(a + .05, c - .05, 2.14, 2.44), w.mVidro); m.position.z = -.11; m.renderOrder = 7; raiz.add(m); }
     // porta dos arrumos
-    { const d = new Geo({ uv: 2 }), r = R.door1, c = rgb(0x4a3222), uv = [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]].map(uv => ({ uv })), l = .85; for (const [z, n] of [[.022, 1], [-.022, -1]]) d.quad([0, .02, z], [l, .02, z], [l, 2.12, z], [0, 2.12, z], c, ...uv, [0, 0, n]); d.box(l - .02, .02, 0, .04, 2.1, .044, c, pb); for (const z of [.05, -.05]) d.box(l - .1, 1, z, .1, .025, .025, rgb(0xb9a15a), pb); const s = new Geo({ uv: 2 }); s.face(.22, .026, .63, .026, 1.5, 1.6, 0, 1, w.S.r.h_arr, [.8, .8, .8]); const p = this.porta = new THREE.Group(); p.position.set(8.3, 0, PZ); p.add(new THREE.Mesh(d.build(), this.mSala), new THREE.Mesh(s.build(), sg)); raiz.add(p); }
+    { const d = new Geo({ uv: 2 }), r = R.door1, c = rgb(0x4a3222), uv = [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]].map(uv => ({ uv })), l = .85; for (const [z, n] of [[.022, 1], [-.022, -1]]) d.quad([0, .02, z], [l, .02, z], [l, 2.12, z], [0, 2.12, z], c, ...uv, [0, 0, n]); d.box(l - .02, .02, 0, .04, 2.1, .044, c, pb); for (const z of [.05, -.05]) d.box(l - .1, 1, z, .1, .025, .025, rgb(0xb9a15a), pb); const s = new Geo({ uv: 2 }); s.face(.22, .026, .63, .026, 1.5, 1.6, 0, 1, w.S.r.h_arr, [.8, .8, .8]); const p = this.porta = new THREE.Group(); p.position.set(8.3, 0, PZ); p.add(new THREE.Mesh(d.build(), this.mSala), new THREE.Mesh(s.build(), sg)); raiz.add(p); this.arr = new PortaSimples(p, l - .1); }
     if (this.fila) { const L = this.fila; this.fila = null; const pd = this.paredes; this.paredes = () => { pd.call(this); for (const q of L) this.A(...q); }; }
   }
 
   // ---------- a cada instante: portas, conversas e luz da rua nas janelas de cima
   passo(dt) {
-    const G = this.G, P = G.P, F = this.F, longe = Math.hypot(P.x - F.mx, P.z - F.mz) > 60; for (const o of this.folhas) for (const q of o) q.visible = !longe || Math.hypot(P.x - F.mx, P.z - F.mz) < 170; const antes = this.nivel; this.nivel = G.veh ? 0 : this.zona(P); if (longe) return;
-    const L = [G.veh ? null : P, ...G.peds.filter(p => p.pose !== 'down' && (p.st === 'cop' || p.st === 'fight' || this.zona(p))), ...G.online.list].filter(Boolean).map(p => p.y > this.FL + 2 ? [99, 99] : this.local(p));
-    PORTAS.forEach(([a, c], k) => { const m = L.some(([x, z]) => x > a - .25 && x < c + .25 && Math.abs(z + .1) < 1.15) ? 1 : 0; if (m && this.ab[k] < .02) G.snd.sfx('door', .5); this.ab[k] = damp(this.ab[k], m, m ? 9 : 4, dt); if (this.ab[k] < .004) this.ab[k] = 0; for (const o of this.folhas[k]) o.rotation.y = o.s * this.ab[k] * 1.5; });
+    const G = this.G, P = G.P, F = this.F, longe = Math.hypot(P.x - F.mx, P.z - F.mz) > 60; for (const o of this.folhas) for (const q of o) q.visible = !longe || Math.hypot(P.x - F.mx, P.z - F.mz) < 170; const antes = this.nivel; this.nivel = G.veh ? 0 : this.zona(P); this.trava = 99; if (longe) return;
+    const gente = [G.veh || G.mont ? null : P, ...G.peds.filter(p => p.pose !== 'down' && (p.st === 'cop' || p.st === 'fight' || this.zona(p))), ...G.online.list].filter(p => p && p.y < this.FL + 2).map(p => { const [x, z] = this.local(p); return { p, x, z, eu: p === P }; }), som = (k, v) => G.snd.sfx(k, v);
+    for (const q of this.ruas) { q.passo(dt, gente, som); this.trava = Math.min(this.trava, q.trava); } if (P.agarraPorta && (P.pose === 'down' || G.veh)) P.agarra = P.agarra2 = P.agarraPorta = null;
     const d = 1 - Math.min(1, G.nite ?? 0); this.mLuz.color.setRGB(lerp(.05, 1, d), lerp(.07, 1, d), lerp(.13, 1, d));
-    if (this.pq && !L.some(([x, z]) => Math.hypot(x - 8.72, z - PZ) < 2.4) && !(this.nivel === 2)) { this.pq = 0; G.snd.sfx('door'); } this.pa = damp(this.pa, this.pq, 7, dt); this.porta.rotation.y = -this.pa * 1.62; this.trinco.top = this.pa > .6 ? -Infinity : this.tr;
+    const r = this.arr; if (r.pq && !r.g && !gente.some(q => Math.hypot(q.x - 8.72, q.z - PZ) < 2.4) && this.nivel !== 2) { r.pq = 0; som('door'); } r.passo(dt, som); this.trinco.top = r.pa > .55 ? -Infinity : this.tr;
     if (!antes && this.nivel === 1 && !(G.time - (this.olaT ?? -99) < 45) && !G.stars) { this.olaT = G.time; this.zulT = .5; } if (this.zulT > 0 && (this.zulT -= dt) <= 0) G.bubble(`${G.ola()}! O que vai ser?`, this.zulmira); if (antes && !this.nivel) this.fechaCarta();
     if (this.nivel === 1 && (this.cT = (this.cT ?? 9) - dt) < 0) { this.cT = 16 + Math.random() * 14; if (!G.carta) G.bubble(pick(['Hoje o café está bom.', 'Ó Zulmira, muda lá o canal.', 'Isto é que vai um frio.', 'O Campomaiorense joga em casa?', 'Mais uma e vou à vida.']), pick(this.cl)); }
   }
@@ -179,14 +180,14 @@ export class Sala {
   rumo(p, alvo) {
     const F = this.F; if (Math.abs(alvo.x - F.mx) + Math.abs(alvo.z - F.mz) > 60) return alvo; const a = this.zona(p), b = this.zona(alvo); if (a === b) return alvo; const [x, z] = this.local(p), M = (X, Z) => { const [q, r] = this.mundo(X, Z); return { x: q, z: r, meio: 1 }; }, C = 8.72;
     if (a === 0 || a === 1 && b === 0) { if (a === 0 && Math.hypot(x - 4, z) > 16) return alvo; const c = PORTAS.map(([m, n]) => (m + n) / 2).sort((m, n) => Math.abs(m - x) - Math.abs(n - x))[0], al = Math.abs(x - c) < .4; return a ? al || z > -.6 ? M(c, 1.4) : M(c, -1) : al && z < 1.7 ? M(c, -1.2) : M(c, 1.2); }
-    if (a === 1) { if (Math.hypot(x - C, z - PZ) < 1.4) this.pq = 1; return Math.abs(x - C) < .28 ? M(C, -3) : M(C, -.95); } if (a === 2) return b === 3 ? M(C, -6.2) : (z > -3 && (this.pq = 1), M(C, -.9)); return Math.abs(x - C) < .3 && z < -5.6 ? M(C, -4.8) : x < 8.1 && z > -5.6 && x < 7 ? M(7.4, -5.9) : M(C, -6.2);
+    if (a === 1) { if (Math.hypot(x - C, z - PZ) < 1.1 && !this.arr.pq && !this.arr.g) this.arr.mexe(p, 1); return Math.abs(x - C) < .28 ? M(C, -3) : M(C, -.95); } if (a === 2) return b === 3 ? M(C, -6.28) : (z > -3 && !this.arr.pq && !this.arr.g && this.arr.mexe(p, -1), M(C, -.9)); return Math.abs(x - C) < .3 && z < -5.8 ? M(C, -4.8) : x < 8.1 && z > -5.6 && x < 7 ? M(7.4, -6.25) : M(C, -6.28);
   }
 
   // o que se pode fazer onde se está: devolve o texto a mostrar
   interage(E) {
     const G = this.G, P = G.P, [x, z] = this.local(P), n = this.nivel; if (P.pose === 'bench') return 'Anda para te levantares';
     if (n === 1 && z > BAL[2] - .1 && z < BAL[2] + 1.05 && x > BAL[0] - .4 && x < BAL[1] + .4) { if (E) this.pede(); return 'E: pedir ao balcão'; }
-    if (n < 3 && x > 8.1 && Math.abs(z - PZ) < 1.2) { if (E) { this.pq = this.pq ? 0 : 1; G.snd.sfx('door'); if (this.pq && !this.avisou && n === 1) { this.avisou = 1; G.bubble('Lá em cima é com o Chico. Eu cá não sei de nada.', this.zulmira); } } return this.pq ? 'E: fechar a porta' : 'E: abrir a porta dos arrumos'; }
+    if (n < 3 && x > 8.1 && Math.abs(z - PZ) < 1.2) { if (E && !this.arr.g) { this.arr.mexe(P, z > PZ ? 1 : -1, Math.abs(x - 8.72) < .6 ? this.mundo(this.arr.pq ? x : 8.68, PZ + (z > PZ ? .56 : -.56)) : null); if (!this.arr.pq) P.h = this.rot(z > PZ ? Math.PI : 0); if (!this.arr.pq && !this.avisou && n === 1) { this.avisou = 1; G.bubble('Lá em cima é com o Chico. Eu cá não sei de nada.', this.zulmira); } } return this.arr.pq ? 'E: fechar a porta' : 'E: abrir a porta dos arrumos'; }
     if (n === 3 && Math.hypot(P.x - this.mesa.x, P.z - this.mesa.z) < 1.65) { if (E) this.compra(); return 'E: falar com o Chico'; }
     if (n === 1 && x > .8 && x < 2.2 && z < -4) { if (E) G.bubble('Está ocupado!', this.cl[2]); return 'E: casa de banho'; }
     const q = n === 1 && this.lugares.find(q => !q.p && Math.hypot(q.x - P.x, q.z - P.z) < .95); if (q) { if (E) { P.x = q.x; P.z = q.z; P.h = q.h; P.vx = P.vz = 0; P.setPose('bench'); q.p = P; G.sitQ = q; } return 'E: sentar'; }

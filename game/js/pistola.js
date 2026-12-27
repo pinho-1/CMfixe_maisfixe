@@ -3,11 +3,22 @@ import { THREE, clamp, lerp, damp, rnd, pick, dist } from './util.js';
 // Pistola do terceiro lugar: o modelo, os tiros e as zonas do corpo.
 // Quantos tiros deitam alguém abaixo, por zona. As zonas somam-se: um no corpo e dois nas pernas também chega.
 export const TIROS = { cabeca: 1, corpo: 2, pernas: 3 };
+// Uma linha por arma, pela ordem dos lugares (0 punhos, 1 fisga, 2 pistola). alcance: até onde acerta, em metros. pente: balas que cabem no carregador. recarga: segundos.
 // auto: a segurar, dispara em rajada ao fim de 'espera' segundos. A pistola dá um tiro por clique; fica pronto para outras armas
-export const ARMAS = { 2: { auto: false, cadencia: .13, espera: .24, coice: .012 } };
+export const ARMAS = {
+  0: { alcance: 1.9 },
+  1: { alcance: 18 },
+  2: { alcance: 25, pente: 17, recarga: 1.5, auto: false, cadencia: .13, espera: .24, coice: .012 },
+};
+const comPente = Object.keys(ARMAS).filter(k => ARMAS[k].pente);
+// balas no carregador de cada arma: cheias no início, ou o que estava gravado
+export const balas = L => Object.fromEntries(comPente.map(k => [k, Number.isInteger(L?.[k]) ? clamp(L[k], 0, ARMAS[k].pente) : ARMAS[k].pente]));
 // Precisão: metade da abertura do cone de tiro, em radianos. A mira do ecrã desenha exatamente este cone.
 export const PRECISAO = { mirar: 0, mirarAndar: .012, parado: .02, andar: .04, correr: .1, ar: .06, tiro: .012 };
-const ALCANCE = 120;
+
+
+// carregador, para a mão esquerda ao recarregar
+export const PENTE = (() => { const g = new THREE.BoxGeometry(.022, .1, .04).toNonIndexed(), n = g.attributes.position.count; g.deleteAttribute('uv'); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, () => .06), 3)); return g; })();
 
 // ---------- modelo: cano para +z, punho para baixo, origem no meio do punho
 export const PISTOLA = (() => {
@@ -31,7 +42,7 @@ const carro = (o, d, v) => { // caixa do carro
   const S = Math.sin(v.h), K = Math.cos(v.h), x = o.x - v.x, z = o.z - v.z, O = [x * K - z * S, o.y - v.y, x * S + z * K], D = [d.x * K - d.z * S, d.y, d.x * S + d.z * K], T = v.t, A = [[-T.w / 2, T.w / 2], [.12, T.van || T.trator ? 2.2 : T.bike ? 1 : 1.42], [-T.half - .3, T.half + .3]]; let a = 0, b = Infinity;
   for (let i = 0; i < 3; i++) { if (Math.abs(D[i]) < 1e-6) { if (O[i] < A[i][0] || O[i] > A[i][1]) return Infinity; continue; } const p = (A[i][0] - O[i]) / D[i], q = (A[i][1] - O[i]) / D[i]; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); } return a <= b ? a : Infinity;
 };
-export function raio(G, o, d, max = ALCANCE) {
+export function raio(G, o, d, max) {
   const w = G.w, r = { t: max, tipo: null }, m = w.ray(o.x, o.z, o.x + d.x * max, o.z + d.z * max, o.y, o.y + d.y * max); if (m < 1) { r.t = m * max; r.tipo = 'parede'; }
   if (d.y < .15) for (let t = 0, p = 0; t <= r.t; p = t, t += .75) if (o.y + d.y * t < w.H(o.x + d.x * t, o.z + d.z * t)) { let a = p, b = t; for (let i = 0; i < 6; i++) { const c = (a + b) / 2; o.y + d.y * c < w.H(o.x + d.x * c, o.z + d.z * c) ? b = c : a = c; } r.t = b; r.tipo = 'chao'; break; }
   for (const v of G.cars) { if (Math.hypot(v.x - o.x, v.z - o.z) > r.t + 6) continue; const t = carro(o, d, v); if (t < r.t) { r.t = t; r.tipo = 'carro'; r.v = v; } }
@@ -44,9 +55,16 @@ const mais = (o, d, t) => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * 
 export const pode = G => G.weapon === 2 && G.state === 'play' && !G.veh && !G.mont && !G.busy && !G.P.nada && G.P.pose !== 'down' && !(G.P.comeT > 0);
 export const mira = G => pode(G) && (G.keys.has('Aim') || G.time < (G.aimU || 0));
 export function gatilho(G, dt) {
-  const P = G.P; P.arma = G.weapon === 2; P.coice = Math.max(0, (P.coice || 0) - dt * 9); P.mira = Math.atan2(.2 - Math.sin(G.camPitch) * 10, Math.cos(G.camPitch) * 10); G.balaT = Math.max(0, (G.balaT || 0) - dt); abre(G, dt); if (!pode(G)) { G.rajada = 0; return; }
-  const W = ARMAS[G.weapon]; if (G.hit('Fire') && G.balaT <= 0) { G.rajada = 1; G.gatT = G.time; dispara(G); } else if (!G.keys.has('Fire')) G.rajada = 0; else if (W.auto && G.rajada && G.time - G.gatT > W.espera && G.balaT <= 0) { G.rajada++; dispara(G); }
+  const P = G.P; P.arma = G.weapon === 2; P.coice = Math.max(0, (P.coice || 0) - dt * 9); P.mira = Math.atan2(.2 - Math.sin(G.camPitch) * 10, Math.cos(G.camPitch) * 10); G.balaT = Math.max(0, (G.balaT || 0) - dt); abre(G, dt); if (!pode(G)) { G.rajada = 0; P.recarga = 0; return; }
+  const W = ARMAS[G.weapon]; if ((G.alT = (G.alT || 0) - dt) < 0) { G.alT = .1; const [o, d] = centro(G); G.aoAlcance = !!raio(G, o, d, W.alcance).tipo; }
+  if (P.recarga > 0) { const a = P.recarga; P.recarga += dt / W.recarga; for (const [t, s] of [[.14, 1], [.62, 1.3], [.84, .8]]) if (a < t && P.recarga >= t) { G.snd.sfx('pente', s); if (t === .62) { G.pente[G.weapon] = W.pente; G.save(); } } if (P.recarga >= 1) P.recarga = 0; else return; }
+  if (G.hit('Fire') && G.balaT <= 0) { G.rajada = 1; G.gatT = G.time; dispara(G); } else if (!G.keys.has('Fire')) G.rajada = 0; else if (W.auto && G.rajada && G.time - G.gatT > W.espera && G.balaT <= 0) { G.rajada++; dispara(G); }
 }
+// carrega o carregador até ao fim, se faltar pelo menos uma bala. Trocar de arma, cair ou entrar num carro antes de o carregador entrar cancela
+export function recarrega(G) { if (!pode(G) || G.P.recarga > 0 || G.pente[G.weapon] >= ARMAS[G.weapon].pente) return false; G.P.recarga = .001; G.rajada = 0; return true; }
+// linha do centro da mira, a começar à altura do jogador para não acertar no que está atrás dele
+const altura = P => P.y + lerp(1.32, .85, P.baixa || 0);
+function centro(G) { const P = G.P, c = G.cam.position, d = new THREE.Vector3(); G.cam.getWorldDirection(d); return [mais(c, d, Math.max(0, (P.x - c.x) * d.x + (altura(P) - c.y) * d.y + (P.z - c.z) * d.z)), { x: d.x, y: d.y, z: d.z }]; }
 // quanto está aberta a mira: alarga depressa e fecha devagar
 function abre(G, dt) {
   const P = G.P, v = P.anim, A = PRECISAO, m = G.keys.has('Aim') && pode(G), a = m ? A.mirarAndar * clamp((v - .1) / 1.6, 0, 1) : v < 3.7 ? lerp(A.parado, A.andar, clamp((v - .1) / 3, 0, 1)) : lerp(A.andar, A.correr, clamp((v - 3.8) / 2.4, 0, 1)), q = a * (1 - .35 * (P.baixa || 0)) + (P.air ? A.ar : 0);
@@ -54,13 +72,13 @@ function abre(G, dt) {
 }
 export const cone = G => Math.min(.13, (G.cone || 0) + (G.recuo || 0));
 function dispara(G) {
-  const P = G.P, c = G.cam, D = new THREE.Vector3(); c.getWorldDirection(D); const W = ARMAS[G.weapon]; G.balaT = W.cadencia; G.aimU = G.time + .9; if (P.pose !== 'aim') P.setPose('aim'); P.h = G.camYaw;
-  let d = { x: D.x, y: D.y, z: D.z };
-  const peito = { x: P.x, y: P.y + lerp(1.32, .85, P.baixa || 0), z: P.z }, s0 = Math.max(0, (P.x - c.position.x) * d.x + (peito.y - c.position.y) * d.y + (P.z - c.position.z) * d.z), o = mais(c.position, d, s0); let r = raio(G, o, d);
+  const P = G.P, W = ARMAS[G.weapon]; if (G.pente[G.weapon] < 1) { G.rajada = 0; G.balaT = .25; G.snd.sfx('seco'); if (G.time - (G.secoT ?? -9) > 4) { G.secoT = G.time; G.hud.toast(document.body.classList.contains('touch') ? 'Sem balas. Toca em Recarga.' : 'Sem balas. Carrega no R para recarregar.'); } return; }
+  G.pente[G.weapon]--; G.balaT = W.cadencia; G.aimU = G.time + .9; if (P.pose !== 'aim') P.setPose('aim'); P.h = G.camYaw;
+  const peito = { x: P.x, y: altura(P), z: P.z }; let [o, d] = centro(G), r = raio(G, o, d, W.alcance);
   if (r.tipo !== 'pessoa' && document.body.classList.contains('touch')) { // no telemóvel, um tiro que passa rente vai ao tronco
-    let b = null, ba = .07; for (const p of G.peds) { const z = !p.morto && !p.fixed && p.zonaQ >= G.crowd.quadro && p.zonas?.find(z => z[0] === 'corpo'); if (!z) continue; const q = rumo(o, { x: (z[1] + z[4]) / 2, y: (z[2] + z[5]) / 2, z: (z[3] + z[6]) / 2 }), a = Math.acos(clamp(q.x * d.x + q.y * d.y + q.z * d.z, -1, 1)); if (a < ba && dist(p, P) < 45) { const e = raio(G, o, q); if (e.p === p) { ba = a; b = [q, e]; } } } if (b) [d, r] = b; }
+    let b = null, ba = .07; for (const p of G.peds) { const z = !p.morto && !p.fixed && p.zonaQ >= G.crowd.quadro && p.zonas?.find(z => z[0] === 'corpo'); if (!z) continue; const q = rumo(o, { x: (z[1] + z[4]) / 2, y: (z[2] + z[5]) / 2, z: (z[3] + z[6]) / 2 }), a = Math.acos(clamp(q.x * d.x + q.y * d.y + q.z * d.z, -1, 1)); if (a < ba && dist(p, P) < 45) { const e = raio(G, o, q, W.alcance); if (e.p === p) { ba = a; b = [q, e]; } } } if (b) [d, r] = b; }
   const ab = cone(G); if (ab > 0) { // a bala cai num ponto ao acaso dentro da mira
-    const a = rnd(Math.PI * 2), t = Math.tan(ab) * Math.sqrt(rnd()), h = Math.hypot(d.x, d.z) || 1, u = Math.cos(a) * t, v = Math.sin(a) * t, X = d.z / h, Z = -d.x / h, e = { x: d.x + X * u - d.x * d.y / h * v, y: d.y + h * v, z: d.z + Z * u - d.z * d.y / h * v }, l = Math.hypot(e.x, e.y, e.z); d = { x: e.x / l, y: e.y / l, z: e.z / l }; r = raio(G, o, d); }
+    const a = rnd(Math.PI * 2), t = Math.tan(ab) * Math.sqrt(rnd()), h = Math.hypot(d.x, d.z) || 1, u = Math.cos(a) * t, v = Math.sin(a) * t, X = d.z / h, Z = -d.x / h, e = { x: d.x + X * u - d.x * d.y / h * v, y: d.y + h * v, z: d.z + Z * u - d.z * d.y / h * v }, l = Math.hypot(e.x, e.y, e.z); d = { x: e.x / l, y: e.y / l, z: e.z / l }; r = raio(G, o, d, W.alcance); }
   let q = mais(o, d, r.t); const boca = { x: P.x + Math.sin(P.h) * .62 - Math.cos(P.h) * .06, y: peito.y + .1 + Math.sin(P.mira) * .6, z: P.z + Math.cos(P.h) * .62 + Math.sin(P.h) * .06 };
   // se houver uma parede ou um carro entre a arma e o alvo, a bala fica aí
   const f = rumo(peito, q), e = raio(G, peito, f, Math.max(.01, dist3(peito, q) - .12)); if (e.tipo && e.tipo !== 'chao' && !(e.tipo === 'pessoa' && e.p === r.p)) { r = e; q = mais(peito, f, e.t); }

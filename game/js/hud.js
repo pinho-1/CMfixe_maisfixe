@@ -1,5 +1,5 @@
 import { ITENS, noLugar, escolhe, TOTAL } from './inventario.js';
-import { cone } from './pistola.js';
+import { cone, ARMAS } from './pistola.js';
 import { clamp, TAU, lerp } from './util.js';
 export const $ = i => document.getElementById(i);
 const fmt = v => v.toLocaleString('pt-PT') + ' €';
@@ -48,7 +48,7 @@ export class Hud {
   }
   nomeSlot() { const q = noLugar(this.G, this.G.slot), e = $('invn'); e.textContent = q ? ITENS[q[0]].nome : 'Vazio'; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
   // a mira abre à medida do cone de tiro: a distância do centro aos riscos é onde a bala pode cair
-  mira() { const { G } = this, m = document.body; if (this.last.arma !== G.weapon) { this.last.arma = G.weapon; m.classList.toggle('arma', G.weapon > 0); } this.cls('mirar', 'on', G.keys.has('Aim')); if (G.weapon !== 2) return; const v = Math.round(Math.tan(cone(G)) / Math.tan(G.cam.fov * Math.PI / 360) * innerHeight / 2 * 2) / 2 + 3; if (v !== this.last.ab) { this.last.ab = v; $('cross').style.setProperty('--ab', v + 'px'); } }
+  mira() { const { G } = this, m = document.body; if (this.last.arma !== G.weapon) { this.last.arma = G.weapon; m.classList.toggle('arma', G.weapon > 0); m.classList.toggle('fogo', !!ARMAS[G.weapon].pente); } const W = ARMAS[G.weapon], n = G.pente[G.weapon], ve = W.pente && !G.veh; this.set('wpn', ve ? `${n} / ${W.pente}` : ''); this.cls('wpn', 'zero', !!ve && n < 1); this.cls('rec', 'on', !!ve && n < 1); this.cls('cross', 'longe', G.weapon === 2 && !G.aoAlcance); this.cls('mirar', 'on', G.keys.has('Aim')); if (G.weapon !== 2) return; const v = Math.round(Math.tan(cone(G)) / Math.tan(G.cam.fov * Math.PI / 360) * innerHeight / 2 * 2) / 2 + 3; if (v !== this.last.ab) { this.last.ab = v; $('cross').style.setProperty('--ab', v + 'px'); } }
   acerto(zona, fim) { const e = $('hm'); e.className = fim ? 'fim' : zona; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
   saltaSlot(i) { this.slots(); const b = $('slots').children[i]; b?.animate?.([{ background: '#d9a441cc' }, { background: '#0b0d0f94' }], { duration: 700, easing: 'ease-out' }); }
   toast(t, k = '') { const e = document.createElement('div'); e.className = 'toast ' + k; e.textContent = t; $('toasts').append(e); setTimeout(() => e.remove(), 4200); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); }

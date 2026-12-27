@@ -21,7 +21,7 @@ export function guarda(G, id) {
   if (!cabe(G, id)) return false; const q = G.mochila.find(q => q?.[0] === id); let i; if (q) { q[1]++; i = G.mochila.indexOf(q); } else { i = G.mochila.indexOf(null); G.mochila[i] = [id, 1]; } G.hud.saltaSlot(i + F);
   if (!G.jaGuardou) { G.jaGuardou = 1; G.hud.toast(document.body.classList.contains('touch') ? 'Guardado. Toca no objeto para o escolher e outra vez para o usar.' : `Guardado. Carrega em ${i + F + 1} para o escolher e outra vez para o usar.`); } return true;
 }
-export function escolhe(G, i) { if (G.veh || G.mont || G.P.pose === 'down') return; if (G.slot === i) { if (i >= F) usa(G); return; } G.slot = i; G.weapon = i < F ? i : 0; if (G.P.pose === 'aim') G.P.setPose(null); G.aimU = 0; if (document.body.classList.contains('touch')) G.keys.delete('Aim'); G.hud.nomeSlot(); }
+export function escolhe(G, i) { if (G.veh || G.mont || G.P.pose === 'down') return; if (G.slot === i) { if (i >= F) usa(G); return; } G.slot = i; G.weapon = i < F ? i : 0; if (G.P.pose === 'aim') G.P.setPose(null); G.aimU = 0; G.P.recarga = 0; if (document.body.classList.contains('touch')) G.keys.delete('Aim'); G.hud.nomeSlot(); }
 // o lugar seguinte que não esteja vazio
 export function segue(G) { let i = G.slot; do i = (i + 1) % TOTAL; while (!noLugar(G, i)); if (i !== G.slot) escolhe(G, i); }
 export function usa(G) {

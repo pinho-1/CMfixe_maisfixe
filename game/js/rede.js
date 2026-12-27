@@ -15,8 +15,8 @@ class PelaPagina {
   ouve(f) { return this.r.onPeers(c => f(junta(c.peers.filter(p => !p.sameTab && p.kind === 'viewer' && p.presence.sala).map(p => ({ ...p.presence.sala, n: 1 })), true)), () => f(null)); }
   anuncia(d) { const k = JSON.stringify(d ? [d.c, d.s] : null); if (k === this.k) return; this.k = k; this.r.presence({ sala: d ? { c: d.c, s: d.s } : null }).catch(() => { }); }
   async entra(c, f, fim) {
-    const s = await this.r.join('s-' + c); s.onPeers(q => f(q.peers.filter(p => !p.sameTab && p.kind === 'viewer').map(p => ({ id: p.peer, s: p.presence }))), e => fim(e.code));
-    return { envia: d => { s.presence(d).catch(() => { }); }, primeiro: () => true, sai: () => s.leave().catch(() => { }) };
+    let eu = ''; const s = await this.r.join('s-' + c); s.onPeers(q => { eu = q.peers.find(p => p.sameTab)?.peer || eu; f(q.peers.filter(p => !p.sameTab && p.kind === 'viewer').map(p => ({ id: p.peer, s: p.presence }))); }, e => fim(e.code));
+    return { envia: d => { s.presence(d).catch(() => { }); }, primeiro: () => true, eu: () => eu, sai: () => s.leave().catch(() => { }) };
   }
 }
 
@@ -30,7 +30,7 @@ class Direta {
   async entra(c, f) {
     const R = this.T.joinRoom(this.cfg, 's-' + c), A = R.makeAction('eu'), L = new Map(), diz = () => f([...L].map(([id, s]) => ({ id, s }))); let eu = '', ult = null; R.getSelf().then(s => eu = s.peerId);
     A.onMessage((s, { peerId }) => { if (s && typeof s === 'object') { L.set(peerId, s); diz(); } }); R.onPeerJoin(({ peerId }) => { if (ult) A.send(ult, { target: peerId }).catch(() => { }); }); R.onPeerLeave(({ peerId }) => { L.delete(peerId); diz(); });
-    return { envia: d => { ult = d; A.send(d).catch(() => { }); }, primeiro: () => !!eu && Object.keys(R.getPeers()).every(p => eu < p), sai: () => R.leave().catch(() => { }) };
+    return { envia: d => { ult = d; A.send(d).catch(() => { }); }, primeiro: () => !!eu && Object.keys(R.getPeers()).every(p => eu < p), eu: () => eu, sai: () => R.leave().catch(() => { }) };
   }
 }
 

@@ -32,7 +32,7 @@ export function guarda(G, id) {
 }
 // escolher um lugar vazio, ou outra vez a arma que está na mão, deixa as mãos livres
 export function escolhe(G, i) {
-  if (G.veh || G.mont || G.P.pose === 'down') return; const id = noLugar(G, i)?.[0], o = ITENS[id];
+  if (G.dentro || G.mont || G.P.pose === 'down') return; const id = noLugar(G, i)?.[0], o = ITENS[id];
   if (id === 'balas') { if (ARMAS[G.weapon].municao === 'balas') recarrega(G); else G.hud.toast(quantas(G, 'glock') ? 'Escolhe a Glock 18 e recarrega.' : 'Falta-te a arma.'); return; } // as balas não se levam na mão: tocar nelas recarrega
   if (G.slot === i && o?.frase) { usa(G); return; } if (!o && G.slot < 0) return;
   G.slot = !o || G.slot === i ? -1 : i; G.weapon = G.slot < 0 ? 0 : o.arma || 0; if (G.P.pose === 'aim') G.P.setPose(null); G.aimU = 0; G.P.recarga = 0; if (document.body.classList.contains('touch')) G.keys.delete('Aim'); G.hud.nomeSlot();

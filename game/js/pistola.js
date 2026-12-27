@@ -45,7 +45,7 @@ const carro = (o, d, v) => { // caixa do carro
 };
 export function raio(G, o, d, max) {
   const w = G.w, r = { t: max, tipo: null }, m = w.ray(o.x, o.z, o.x + d.x * max, o.z + d.z * max, o.y, o.y + d.y * max); if (m < 1) { r.t = m * max; r.tipo = 'parede'; }
-  if (d.y < .15) for (let t = 0, p = 0; t <= r.t; p = t, t += .75) if (o.y + d.y * t < w.H(o.x + d.x * t, o.z + d.z * t)) { let a = p, b = t; for (let i = 0; i < 6; i++) { const c = (a + b) / 2; o.y + d.y * c < w.H(o.x + d.x * c, o.z + d.z * c) ? b = c : a = c; } r.t = b; r.tipo = 'chao'; break; }
+  if (d.y < .15) for (let t = 0, p = 0; t <= r.t; p = t, t += .75) if (o.y + d.y * t < w.H(o.x + d.x * t, o.z + d.z * t, o.y)) { let a = p, b = t; for (let i = 0; i < 6; i++) { const c = (a + b) / 2; o.y + d.y * c < w.H(o.x + d.x * c, o.z + d.z * c, o.y) ? b = c : a = c; } r.t = b; r.tipo = 'chao'; break; }
   for (const v of G.cars) { if (Math.hypot(v.x - o.x, v.z - o.z) > r.t + 6) continue; const t = carro(o, d, v); if (t < r.t) { r.t = t; r.tipo = 'carro'; r.v = v; } }
   const gente = (p, npc) => { if (!p.zonas || p.zonaQ < G.crowd.quadro || (p.x - o.x) * d.x + (p.z - o.z) * d.z < -2) return; for (const z of p.zonas) { const t = capsula(o, d, z); if (t < r.t) { r.t = t; r.tipo = 'pessoa'; r.p = p; r.zona = z[0]; r.npc = npc; } } };
   for (const p of G.peds) if (!p.morto) gente(p, p.fixed); for (const k in G.npc) gente(G.npc[k], true); return r;

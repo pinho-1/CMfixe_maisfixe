@@ -1,12 +1,12 @@
 // Café Fidalgo, na esquina da Rua Miguel Bombarda com a Rua Direita, feito a partir de uma fotografia: duas portas com aros pretos, dois toldos pretos,
 // rodapé e cunhal de tijolo de vidrado bordeaux, janelas com estores de pano e de cana, águas-furtadas em arco e o painel turístico ao canto.
-// Medidas na parede da Rua Miguel Bombarda (F[2], 10 m, da esquerda para a direita). A sala, as portas e o vidro vêm de cafes.js.
+// Medidas na parede da Rua Miguel Bombarda (F[2], 10 m, da esquerda para a direita). A sala, as portas e os degraus estão em sala.js.
 import { rgb, lerp } from './util.js';
 import { COR as C, guarda } from './houses.js';
 import { arco, arCond, cabos } from './fachada.js';
 
 export const CASA_FIDALGO = 1187;
-export const FIDALGO = { [CASA_FIDALGO]: { bare: 1, cafe: 1, one: 1, h: 8.2, wall: C.branco, wk: 1, roof: 'gable', rid: 2, sl: .3, over: .36, rc: rgb(0xb4684a) } };
+export const FIDALGO = { [CASA_FIDALGO]: { bare: 1, cafe: 1, one: 1, oca: 1, h: 8.2, wall: C.branco, wk: 1, roof: 'gable', rid: 2, sl: .3, over: .36, rc: rgb(0xb4684a) } };
 const PRETO = rgb(0x17181a), FERRO = rgb(0x1d1e1f), ESC = rgb(0x7d878c), CAL = rgb(0xf3f1ea), REBOCO = rgb(0xb9a184), W1 = [1, 1, 1];
 
 export function fidalgo(w) {
@@ -18,9 +18,8 @@ export function fidalgo(w) {
   const V = [[1, 2.4], [4.85, 6.65]], ab = .17, topo = N + 2.5;
   rodape(F, .24, V[0][0] - ab, .82); rodape(F, V[0][1] + ab, V[1][0] - ab, .82); rodape(F, V[1][1] + ab, L - .74, .82); tijolo(F, .01, .24, g(.1) - .25, fila(B0 + 2.75)); { const t = fila(B0 + 3.08); for (let i = 0; i < 5; i++) tijolo(F, L - .74 + (i > 3 ? 0 : (4 - i) * .1), L, i > 3 ? g(L - .3) - .25 : t - (i + 1) * .11, i > 3 ? t - .44 : t - i * .11); tijolo(F, V[0][1] - .42, V[0][1] + ab, topo + .16, fila(topo + .5)); } tijolo(S, 0, .62, S.gy(.3) - .25, fila(B0 + 3.02)); rodape(S, .62, S.L - .02, .82);
   // aros pretos das portas
-  for (const [a, b] of V) { for (const [p, q] of [[a - ab, a], [b, b + ab]]) F.box(DT, p, q, Math.min(g(p), g(q)) - .1, topo + .16, 0, .07, PRETO, 'ftlr'); F.box(DT, a - ab, b + ab, topo, topo + .16, 0, .07, PRETO, 'ftblr'); }
+  for (const [a, b] of V) { for (const [p, q] of [[a - ab, a], [b, b + ab]]) F.box(DT, p, q, Math.min(g(p), g(q)) - .1, topo + .16, 0, .07, PRETO, 'ftlr'); F.box(DT, a - ab, b + ab, topo - .1, topo + .16, 0, .07, PRETO, 'ftblr'); }
 
-  { const [a, b] = V[0], y = Math.min(g(a), g(b)); if (N - y > .28) F.box(FT, a - .02, b + .02, y - .2, (N + y) / 2 + .03, .08, .4, rgb(0xd9d6ce), 'ftlr'); }   // a rua desce: degrau na porta da esquerda
   // toldos de lona preta: a pala, os lados e a sanefa com a risca branca e o nome
   const toldo = (a, b, y, D, q, k, lg, dir) => {
     const G = F.g(DT), pb = w.pb, P = (u, d, h) => [F.x(u, d), h, F.z(u, d)], y0 = y - q, n = [F.nx * .4, .9, F.nz * .4], sob = PRETO.map(v => v * .6), cl = rgb(0x24262a), h = .3;

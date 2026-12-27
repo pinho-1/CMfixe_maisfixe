@@ -137,7 +137,7 @@ export async function houses(w, tick, SPEC = {}) {
     let eI = 0;
     for (let i = 0; i < n; i++) {
       const p = P[i], q = P[(i + 1) % n], F = new Fac(w, p, q), L = F.L, f = +fl[i]; B.F.push(F); let nm = -1, sa = 0, sb = 0, side = 0; if (f === 2) { nm = en[4 * eI]; sa = en[4 * eI + 1]; sb = en[4 * eI + 2]; side = en[4 * eI + 3]; eI++; } F.nm = nm; F.sa = sa; F.sb = sb; F.side = side; F.fl = f;
-      if (L < .05) continue; if (!(sp.open && sp.nof.includes(i))) w.addEdge(p[0], p[1], q[0], q[1], eave + 1); if (sp.skip) continue;
+      if (L < .05) continue; if (!(sp.open && sp.nof.includes(i))) { const e = w.addEdge(p[0], p[1], q[0], q[1], eave + 1); if (sp.oca) (w.ocas ||= []).push(e); } if (sp.skip) continue;
       const at = u => [p[0] + F.dx * u, p[1] + F.dz * u], top = u => RY(at(u)) + par;
       // cortes onde o telhado muda de água
       const cs = [0, L]; if (!flat) for (let j = 0; j < PL.length; j++) for (let k = j + 1; k < PL.length; k++) { const v = u => { const o = at(u); return PL[j][2] - PL[j][0] * o[0] - PL[j][1] * o[1] - (PL[k][2] - PL[k][0] * o[0] - PL[k][1] * o[1]); }, v0 = v(0), v1 = v(L); if (v0 * v1 < 0) { const u = L * v0 / (v0 - v1), o = at(u), m = PL[j][2] - PL[j][0] * o[0] - PL[j][1] * o[1]; if (PL.every(z => z[2] - z[0] * o[0] - z[1] * o[1] > m - .01) && u > .05 && u < L - .05) cs.push(u); } }

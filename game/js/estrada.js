@@ -26,7 +26,7 @@ export function batida(G, v, m, de) {
   }
 }
 // uma pancada que tire mais de um quinto da vida põe a pessoa uns segundos sem sentidos: ecrã às escuras, som abafado e ninguém ao volante. Quanto mais forte, mais tempo
-export function desmaia(G, n) { if (n < 20 || G.P.hp <= 0) return; const T = clamp(1 + n * .035, 1.7, 4.2); if (G.tonto) { G.tonto.T = Math.max(G.tonto.T, G.tonto.t + T); return; } G.tonto = { t: 0, T }; G.snd.zumbe(T + 1.2); G.tel?.fecha(true); if (G.carta) G.sala.fechaCarta(); }
+export function desmaia(G, n) { if (n < 20 || G.P.hp <= 0) return; G.stand?.fecha(); const T = clamp(1 + n * .035, 1.7, 4.2); if (G.tonto) { G.tonto.T = Math.max(G.tonto.T, G.tonto.t + T); return; } G.tonto = { t: 0, T }; G.snd.zumbe(T + 1.2); G.tel?.fecha(true); if (G.carta) G.sala.fechaCarta(); }
 export function passaTonto(G, dt) {
   const q = G.tonto, P = G.P, e = document.getElementById('zonzo'); P.tomba = damp(P.tomba || 0, q ? 1 : 0, q ? 9 : 3.5, dt); if (P.tomba < .01) P.tomba = 0;
   if (q) { q.t += dt; if (P.hp <= 0 || G.state !== 'play') { G.tonto = null; G.acorda = 0; } else if (q.t >= q.T) { G.tonto = null; G.acorda = 1.6; G.keys.clear(); } } else if (G.acorda > 0) G.acorda = Math.max(0, G.acorda - dt);

@@ -39,19 +39,10 @@ export function manda(G, q) {
 }
 
 // ---------- MirandaCar
-const NOMES = (() => { const c = h => { const r = h >> 16 & 255, g = h >> 8 & 255, b = h & 255, M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 510, s = M - m; if (s < 26 || s < M * .16) return l < .16 ? 'Preto' : l < .4 ? 'Cinzento-escuro' : l < .78 ? 'Cinzento' : 'Branco'; let H = M === r ? ((g - b) / s + 6) % 6 : M === g ? (b - r) / s + 2 : (r - g) / s + 4; H *= 60; const n = H < 14 || H > 340 ? 'Vermelho' : H < 38 ? l < .35 ? 'Castanho' : 'Laranja' : H < 66 ? l > .75 ? 'Creme' : 'Amarelo' : H < 170 ? 'Verde' : H < 255 ? 'Azul' : 'Bordô'; return n + (l > .62 && n !== 'Creme' ? '-claro' : l < .22 && n !== 'Castanho' ? '-escuro' : ''); }; return c; })();
-const bola = c => `<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="#${c.toString(16).padStart(6, '0')}" stroke="#ffffff80" stroke-width="1.5"/></svg>`;
-const ficha = t => { const k = TYPES[t], n = Math.round(k.prot * 5); return `${Math.round(k.max * 3.6 * .9 / 5) * 5} km/h, ${lugares(k)} ${lugares(k) > 1 ? 'lugares' : 'lugar'}, proteção ${n} em 5`; };
-export function stand(G, s) {
-  const S = G.sala, tit = 'MirandaCar', L = [];
-  if (G.garagem.length) L.push({ n: 'Vender um dos meus', d: 'Dão-te metade do preço', pt: `${G.garagem.length}`, vende: 1 });
-  for (const t in PRECOS) L.push({ n: TYPES[t].name, d: ficha(t), p: PRECOS[t], t });
-  const volta = () => { const m = G.carta?.i || 0; stand(G, s); S.marca(m); };
-  S.abreCarta(tit, 'Carros à venda', L, q => {
-    if (q.vende) { S.abreCarta(tit, 'Qual queres vender?', G.garagem.map(q => ({ n: TYPES[q.t].name, d: q.p, p: Math.round(PRECOS[q.t] * (q.av ? .3 : .5)), q })), o => { const v = naRua(G, o.q); if (v && v === G.dentro) return; if (v) G.rm(v); G.garagem = G.garagem.filter(q => q !== o.q); G.addMoney(o.p); G.hud.toast(`Vendeste o ${o.n}.`, 'good'); G.save(); S.fechaCarta(); }); return; }
-    if (G.garagem.length >= MAX_CARROS) { G.hud.toast(`Já tens ${MAX_CARROS} carros. Vende um primeiro.`, 'bad'); return; } if (G.money < q.p) { G.hud.toast(`Não chega. Faltam ${q.p - G.money} €.`, 'bad'); return; }
-    const cores = [...new Set(TYPES[q.t].cols)], us = {}; S.abreCarta(q.n, 'Que cor?', cores.map(c => { let n = NOMES(c); us[n] = (us[n] || 0) + 1; if (us[n] > 1) n += ' ' + us[n]; return { n, p: q.p, c, ic: bola(c) }; }), o => {
-      if (!G.paga(q.p)) return; const r = { t: q.t, c: o.c, p: matricula(), av: 0 }; G.garagem.push(r); S.fechaCarta(); poeNaRua(G, r, G.roadSpot(s.x, s.z)); G.snd.sfx('ok'); G.hud.banner(TYPES[q.t].name, `Matrícula ${r.p}, em nome de ${nome(G)}`, 'win'); G.hud.toast('Está à porta. No telemóvel, em Garagem, podes pedi-lo onde estiveres.', 'good'); G.save();
-    });
-  });
+export const nomeCor = (() => { const c = h => { const r = h >> 16 & 255, g = h >> 8 & 255, b = h & 255, M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 510, s = M - m; if (s < 26 || s < M * .16) return l < .16 ? 'Preto' : l < .4 ? 'Cinzento-escuro' : l < .78 ? 'Cinzento' : 'Branco'; let H = M === r ? ((g - b) / s + 6) % 6 : M === g ? (b - r) / s + 2 : (r - g) / s + 4; H *= 60; const n = H < 14 || H > 340 ? 'Vermelho' : H < 38 ? l < .35 ? 'Castanho' : 'Laranja' : H < 66 ? l > .75 ? 'Creme' : 'Amarelo' : H < 170 ? 'Verde' : H < 255 ? 'Azul' : 'Bordô'; return n + (l > .62 && n !== 'Creme' ? '-claro' : l < .22 && n !== 'Castanho' ? '-escuro' : ''); }; return c; })();
+export const valor = q => Math.round(PRECOS[q.t] * (q.av ? .3 : .5));
+// s: onde se entrega
+export function compra(G, t, cor, s) {
+  if (G.garagem.length >= MAX_CARROS || !G.paga(PRECOS[t])) return false; const r = { t, c: cor, p: matricula(), av: 0 }; G.garagem.push(r); poeNaRua(G, r, s); G.way = { x: s.x, z: s.z }; G.gps = null; G.navigate(); G.snd.sfx('ok'); G.hud.banner(TYPES[t].name, `Matrícula ${r.p}, em nome de ${nome(G)}`, 'win'); G.hud.toast('Está lá fora, à saída do stand. No telemóvel, em Garagem, podes pedi-lo onde estiveres.', 'good'); G.save(); return true;
 }
+export function vende(G, q) { const v = naRua(G, q); if (v && v === G.dentro) return; const p = valor(q); if (v) G.rm(v); G.garagem = G.garagem.filter(o => o !== q); G.addMoney(p); G.hud.toast(`Vendeste o ${TYPES[q.t].name} por ${p} €.`, 'good'); G.save(); }

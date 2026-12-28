@@ -266,6 +266,7 @@ export class Telemovel {
 
   // ---------- Abrir / Fechar / Navegar
   toggle() {
+    if (this.G.stand?.aberto) return;
     if (this.aberto) { this.fecha(); return; }
     if (this.notifEl?.classList.contains('on') && this.notifAlvo) this.abreEm(this.notifAlvo);
     else this.abre();

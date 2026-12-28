@@ -5,16 +5,21 @@
 import { THREE, hash } from './util.js';
 import { U } from './mats.js';
 import { PR, marcaLeve, marcaRealce, realceMax } from './nivel.js';
-import { Ricochete } from './ricochete.js';
+import { Ricochete, junta } from './ricochete.js';
+import { passosCeu, tinge } from './ceu.js';
 import { PV, quer, realca } from './realce.js';
 
 export const LIGA = { cor: 1, cantos: 0, luz: 0, relevo: 0, vidros: 0, verde: 0, relva: 0, gente: 0 };
-// baixa: só as cores. Automática: tudo num computador, e num telemóvel o que quase não pesa. Alta: tudo.
-export const niveis = (q, tel) => { const b = q !== 'baixa', p = b && (!tel || q === 'alta'); Object.assign(LIGA, { cor: 1, cantos: +p, luz: p ? PR.luz : 0, relevo: +b, vidros: +b, verde: +b, relva: +p, gente: +b }); const n = p ? q === 'alta' ? 2 : realceMax() : 0, m = PR.luz ? n : 0; Object.assign(quer, { ao: +(n > 0), contacto: +(n > 1), luz: +(m > 1), normais: +(m > 0), pbr: +(m > 1), rug: +(m > 0), var: +(m > 0) }); };
-// quando a automática vê o jogo lento, tira primeiro o que mais pesa, a começar pela luz e pelos materiais novos (se teve de os tirar todos, da próxima vez abre já com menos). Devolve se ainda havia o que tirar
-export const alivia = () => { if (quer.contacto) { Object.assign(quer, { contacto: 0, luz: 0, pbr: 0 }); return true; } if (quer.ao) { for (const k in quer) quer[k] = 0; marcaRealce(Math.max(0, realceMax() - 1)); return true; } for (const k of ['cantos', 'luz', 'relva']) if (LIGA[k]) { LIGA[k] = 0; if (k === 'relva') marcaLeve(1); return true; } return false; };
-// folha das portas e janelas com o dobro da definição, menos em telemóveis e na qualidade baixa
-export const definicao = tel => { let q; try { q = JSON.parse(localStorage.getItem('raia2'))?.q; } catch { } return tel ? .5 : q === 'baixa' ? 1 : 2; };
+// p: as partes da qualidade escolhida (nivel.js), cada uma de 0 a 2
+export const niveis = p => {
+  const L = p.luz, T = p.tex; Object.assign(LIGA, { cor: 1, cantos: +(L > 0), luz: +(L > 0), relevo: +(T > 0), vidros: +(T > 0), verde: +(p.veg > 0), relva: +(p.veg > 1), gente: +(T > 0) });
+  Object.assign(quer, { ao: +(L > 0), contacto: +(L > 1), luz: +(L > 1), som: p.som, normais: +(T > 1), rug: +(T > 1), var: +(T > 1) }); passosCeu.value = L ? 20 : 8;
+};
+// quando a automática vê o jogo lento, tira primeiro o que mais pesa, a começar pela luz e pelos materiais (se teve de os tirar todos, da próxima vez abre já com menos). Devolve se ainda havia o que tirar
+export const alivia = () => {
+  if (quer.contacto) { Object.assign(quer, { contacto: 0, luz: 0, som: Math.min(quer.som, 1) }); return true; } if (quer.ao || quer.normais) { Object.assign(quer, { ao: 0, normais: 0, rug: 0, var: 0 }); marcaRealce(Math.max(0, realceMax() - 1)); return true; }
+  for (const k of ['cantos', 'luz', 'relva']) if (LIGA[k]) { LIGA[k] = 0; if (k === 'relva') marcaLeve(1); return true; } return false;
+};
 
 const VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const tela = (fs, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: 'varying vec2 v;\n' + fs, depthTest: false, depthWrite: false, toneMapped: false });
@@ -45,8 +50,8 @@ class Passes {
         float h1=ga+max(-ac(h.y)-ga,-1.5708), h2=ga+min(ac(h.x)-ga,1.5708), sg=sin(ga); vis+=ln*.25*((-cos(2.*h1-ga)+cn+2.*h1*sg)+(-cos(2.*h2-ga)+cn+2.*h2*sg)); }
       gl_FragColor=vec4(mix(clamp(vis/3.,0.,1.),1.,smoothstep(80.,140.,z))); }`, this.u);
     const SOL = '#include <packing>\nuniform sampler2D sm; uniform mat4 sM,cW; uniform vec3 Lv,Lw; uniform float n,sOn; float aoSol(vec3 p){ vec4 w=cW*vec4(p,1.); w.xyz+=Lw*.12; vec4 c=sM*w; c.xyz/=c.w; if(sOn<.5||c.x<0.||c.y<0.||c.x>1.||c.y>1.) return 1.; return step(c.z,unpackRGBAToDepth(texture2D(sm,c.xy))); }\n';
-    this.mK = tela(PROF + SOL + `void main(){ float z=zv(v); gl_FragColor=vec4(1.,0.,0.,1.); if(z>70.) return; vec3 p=pv(v), a=pv(v+vec2(px.x,0.))-p, b=p-pv(v-vec2(px.x,0.)), c=pv(v+vec2(0.,px.y))-p, d=p-pv(v-vec2(0.,px.y)); vec3 N=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d)); float nl=dot(N,Lv), s=aoSol(p)*step(.0,nl); gl_FragColor.y=s; if(s<.5||nl<.06) return;
-      float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))), Lm=.30+z*.022, o=0.; p+=N*(.006+z*.0009); for(int i=0;i<14;i++){ float t=(float(i)+g+.3)/14.; vec3 q=p+Lv*Lm*t*t; vec2 u=.5+.5*q.xy/(-q.z)/P.zw; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) break; float e=-q.z-zv(u); if(e>.004+z*.0009&&e<.10+Lm*.35){ o=1.-smoothstep(.55,1.,t); break; } } gl_FragColor.x=1.-o*smoothstep(70.,45.,z)*smoothstep(.06,.2,nl); }`, { ...this.u, ...S });
+    this.mK = tela(PROF + SOL + `void main(){ float z=zv(v); gl_FragColor=vec4(1.,0.,0.,1.);  vec3 p=pv(v), a=pv(v+vec2(px.x,0.))-p, b=p-pv(v-vec2(px.x,0.)), c=pv(v+vec2(0.,px.y))-p, d=p-pv(v-vec2(0.,px.y)); vec3 N=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d)); float nl=dot(N,Lv), s=aoSol(p)*step(.0,nl); gl_FragColor.y=s; if(s<.5||nl<.06) return;
+      float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))), Lm=.30+z*.022, o=0.; p+=N*(.006+z*.0009); for(int i=0;i<14;i++){ float t=(float(i)+g+.3)/14.; vec3 q=p+Lv*Lm*t*t; vec2 u=.5+.5*q.xy/(-q.z)/P.zw; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) break; float e=-q.z-zv(u); if(e>.012+z*.0028&&e<.10+Lm*.35){ o=1.-smoothstep(.55,1.,t); break; } } gl_FragColor.x=1.-o*smoothstep(15.,8.,z)*smoothstep(.06,.2,nl); }`, { ...this.u, ...S });
     this.mF2 = tela(`uniform sampler2D tC,tA,tB,tK; uniform vec2 px; uniform float n,uA,uK; void main(){ vec3 c=texture2D(tC,v).rgb; float a=texture2D(tA,v).x, l=dot(c,vec3(.3,.6,.1)); vec2 k=vec2(1.,.4); if(uK>.5) k=(texture2D(tK,v).xy*2.+texture2D(tK,v+vec2(px.x,px.y*.5)*1.2).xy+texture2D(tK,v+vec2(-px.x*.5,px.y)*1.2).xy+texture2D(tK,v+vec2(-px.x,-px.y*.5)*1.2).xy+texture2D(tK,v+vec2(px.x*.5,-px.y)*1.2).xy)/6.;
       if(uA>.5){ a=pow(a,2.1); a=mix(a,1.,uK>.5?k.y*.45*(1.-n):smoothstep(.55,.95,l)*.45); vec3 al=clamp(c,0.,.9), m=max(vec3(a),((a*(2.0404*al-.3324)-(4.7951*al-.6417))*a+(2.7552*al+.6903))*a); c*=pow(m,vec3(.62)); } else { a=mix(a,1.,smoothstep(.6,1.,l)*.3); c*=mix(vec3(1.),vec3(.62,.62,.64)*a+vec3(.38,.38,.36)*a*a,step(a,.999)); }
       c*=mix(vec3(1.),mix(vec3(.50,.55,.64),vec3(.8),n),1.-k.x); c+=texture2D(tB,v).rgb*mix(.35,.38,n)*(1.-c*.7); gl_FragColor=vec4(c,1.); }`, { tC: { value: null }, tA: { value: null }, tB: { value: null }, tK: { value: null }, px: this.u.px, n: U.night, uA: { value: 0 }, uK: { value: 0 } });
@@ -97,13 +102,15 @@ class Relva {
 }
 
 // prepara a relva durante o carregamento (cerca de um segundo num computador lento), menos onde não vai aparecer
-export const semeia = (G, tel) => { if (definicao(tel) > 1) { G._relva = new Relva(G.w, G.scene); G._relva.grupo.visible = false; } };
-// no fim do arranque, já com carros e pessoas feitos: a luz indireta entra em todos os materiais
-export const acende = async G => { await realca(G); if (PR.luz) G._ric = new Ricochete(G, G._relva ? [G._relva.mat] : []); };
+export const semeia = G => { if (PR.relva) relva(G).grupo.visible = false; };
+const relva = G => { if (!G._relva) { G._relva = new Relva(G.w, G.scene); if (G._ric) junta(G._relva.mat); } return G._relva; };
+// a luz indireta entra em todos os materiais; os relevos e o brilho precisam dela para se ligarem. Faz-se no fim do arranque, ou a meio do jogo quando se sobe a qualidade
+const acesa = G => { if (!G._ric && (LIGA.luz || quer.luz || quer.normais || quer.rug || quer.var)) G._ric = new Ricochete(G, G._relva ? [G._relva.mat] : []); };
+export const acende = async G => { await realca(G); acesa(G); };
 export function pinta(G) {
-  realca(G); const L = LIGA; U.fx.value.set(L.relevo, L.vidros, L.verde, L.gente);
+  realca(G); acesa(G); const L = LIGA; U.fx.value.set(L.relevo, L.vidros, L.verde, L.gente);
   if (G._ric) { if (L.luz) { G.w.poolMat.color.setScalar(U.night.value * .07); G._ric.passo(); } else G._ric.apaga(); }
-  if (L.relva) { const p = G.cam.position; (G._relva ||= new Relva(G.w, G.scene)).grupo.visible = true; G._relva.passo(p.x, p.z); } else if (G._relva) G._relva.grupo.visible = false;
+  if (L.relva) { const p = G.cam.position; relva(G).grupo.visible = true; G._relva.passo(p.x, p.z); } else if (G._relva) G._relva.grupo.visible = false;
   if (L.cantos) { (G._pas ||= new Passes(G.ren)).pinta(G.scene, G.cam, G); return; } if (G._pas) { G._pas.larga(); G._pas = null; }
   G.ren.render(G.scene, G.cam);
 }
@@ -117,5 +124,5 @@ export function afina(G, k, gold) {
   if (PV.luz) { G.sun.intensity *= 1 + .30 * k; G.hemi.intensity *= 1 - .20 * k; S.hor.value.lerp(CLARO, .16 * k * (1 - gold)); }
   if (LIGA.luz) G.hemi.intensity *= 1 - .22 * k * (1 - gold) + .16 * gold;
   S.top.value.lerp(T.topo, .75 * k * (1 - gold)); S.hor.value.lerp(T.hor, .45 * k * (1 - gold)).lerp(T.hor2, .35 * gold);
-  G.fog.color.copy(S.hor.value);
+  tinge(G, k, gold);
 }

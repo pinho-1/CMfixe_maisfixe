@@ -1,3 +1,0 @@
-mat-cor.jpg e mat-rel.jpg: fotografias de materiais com licenca CC0.
-Poly Haven: plaster, smooth_concrete_floor, asphalt_02, stone wall, large_red_bricks, dark_wooden_planks.
-ambientCG: Ground037, Rock023.

@@ -1,6 +1,7 @@
 import { $ } from './hud.js';
 import { liga, naPagina, texto, codigo } from './rede.js';
 import { MAX_SALA } from './online.js';
+import { entra } from './entrada.js';
 import { VERSAO, versao, haNova, atualiza } from './versao.js';
 // Menu de entrada: as salas abertas, criar uma sala, entrar com um código ou jogar sozinho.
 const FIXAS = [['avenida', 'Avenida'], ['praca', 'Praça'], ['castelo', 'Castelo']], LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -31,7 +32,7 @@ export class Salas {
     $('criar').disabled = !!this.semRede; $('entrac').disabled = !!this.semRede;
   }
   joga(s) {
-    if (this.saiu) return; this.saiu = 1; const G = this.G; guardado('cmfixe-nome', texto($('nome').value, 16)); G.online.nome = this.nome(); document.activeElement?.blur?.(); G.begin(G.saved); this.para?.(); if (s) G.online.entra(s);
+    if (this.saiu) return; this.saiu = 1; const G = this.G; guardado('cmfixe-nome', texto($('nome').value, 16)); G.online.nome = this.nome(); document.activeElement?.blur?.(); const novo = !G.saved; G.begin(G.saved); this.para?.(); if (s) G.online.entra(s); entra(G, s ? s.nome || `Sala ${s.c.toUpperCase()}` : 'Campo Maior', novo);
   }
   // no menu de pausa
   pausa() { const s = this.G.online.sala, e = $('psala'); $('convida').hidden = !s; e.hidden = !s; if (!s) return; e.textContent = `${s.nome || 'Sala'}. Código ${s.c.toUpperCase()}. ${[this.G.online.nome + ' (tu)', ...this.G.online.list.map(o => o.tag + (o.versao === VERSAO ? '' : ' (outra versão)'))].join(', ')}. Versão ${versao(VERSAO)}`; $('convida').textContent = convite(s.c) ? 'Convidar amigos' : 'Copiar o código da sala'; }

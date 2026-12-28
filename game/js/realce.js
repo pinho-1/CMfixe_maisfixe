@@ -1,23 +1,20 @@
 // Luz e materiais mais ricos, por partes: PV diz o que está ligado e quer o que a qualidade escolhida pede (niveis, em grafico.js).
-// ao: oclusão por horizontes · contacto: sombras finas junto ao que toca no chão · luz: ambiente com direção, bruma e sombras mais nítidas
-// normais: relevo de cada pedra e telha · pbr: fotografias de materiais · rug: brilho conforme a rugosidade · var: casas, telhados e ruas menos iguais
+// ao: oclusão por horizontes · contacto: sombras finas junto ao que toca no chão · luz: ambiente com direção e bruma · som: sombras (0 sem, 1 normais, 2 nítidas)
+// normais: relevo de cada pedra e telha · rug: brilho conforme a rugosidade · var: casas, telhados e ruas menos iguais
 import { THREE } from './util.js';
 import { U } from './mats.js';
-export const PV = { ao: 0, contacto: 0, luz: 0, normais: 0, pbr: 0, rug: 0, var: 0 }, quer = { ...PV };
-export const chave = () => 'pv' + PV.luz + PV.normais + PV.pbr + PV.rug + PV.var;
-export const defs = () => `${PV.luz ? '#define P_LUZ\n' : ''}${PV.normais ? '#define P_NOR\n' : ''}${PV.pbr ? '#define P_PBR\n' : ''}${PV.rug ? '#define P_RUG\n' : ''}${PV.var ? '#define P_VAR\n' : ''}${PV.pbr || PV.rug ? '#define P_ESP\n' : ''}`;
-export const PU = { uNM: { value: null }, uFA: { value: null }, uFN: { value: null }, pT: null, pH: null, pS: null, pN: null };
+export const PV = { ao: 0, contacto: 0, luz: 0, som: 1, normais: 0, rug: 0, var: 0 }, quer = { ...PV };
+export const chave = () => 'pv' + PV.luz + PV.normais + PV.rug + PV.var;
+export const defs = () => `${PV.luz ? '#define P_LUZ\n' : ''}${PV.normais ? '#define P_NOR\n' : ''}${PV.rug ? '#define P_RUG\n' : ''}${PV.var ? '#define P_VAR\n' : ''}${PV.rug ? '#define P_ESP\n' : ''}`;
+export const PU = { uNM: { value: null }, pT: null, pH: null, pS: null, pN: null };
 
 export const REALCE_F = `
 #if defined(P_NOR)||defined(P_ESP)
-vec2 pvM=vec2(0.),pvU=vec2(0.),pvM2=vec2(0.),pvU2=vec2(0.); float pvR=.9,pvK=1.;
+vec2 pvM=vec2(0.),pvU=vec2(0.); float pvR=.9,pvK=1.;
 vec3 pvN(vec3 n,vec3 p,vec2 uv,vec2 m){ vec3 q0=dFdx(p),q1=dFdy(p); vec2 s0=dFdx(uv),s1=dFdy(uv); vec3 a=cross(q1,n),b=cross(n,q0),T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y; float d=max(dot(T,T),dot(B,B)); float k=d==0.?0.:inversesqrt(d); return normalize(T*(m.x*k)+B*(m.y*k)+n); }
 #endif
 #ifdef P_NOR
 uniform highp sampler2DArray uNM;
-#endif
-#ifdef P_PBR
-uniform highp sampler2DArray uFA,uFN;
 #endif
 #ifdef P_ESP
 uniform vec3 pT,pH; uniform float pN;
@@ -26,9 +23,6 @@ uniform vec3 pT,pH; uniform float pN;
 export const NORMAL_F = `
 #ifdef P_NOR
 normal=pvN(normal,-vViewPosition,pvU,pvM);
-#endif
-#ifdef P_PBR
-normal=pvN(normal,-vViewPosition,pvU2,pvM2);
 #endif
 `;
 // brilho conforme a rugosidade: sol (GGX) e céu refletido, já com a sombra do sol contada
@@ -79,17 +73,14 @@ export function relevos(ren, pedra) {
   for (let i = 0; i < n; i++) { u.k.value = i; q.material = a; ren.setRenderTarget(H); ren.render(s, cam); const m = [].concat(TAM[i]); u.d.value.set(S / 2 / m[0], S / 2 / (m[1] ?? m[0])); q.material = b; ren.setRenderTarget(A, i); ren.render(s, cam); }
   ren.setRenderTarget(null); ren.toneMapping = tm; H.dispose(); return t;
 }
-// fotografias de materiais (Poly Haven e ambientCG, CC0): cor e, noutra folha, relevo e rugosidade
-const folha = async (f, aniso) => { const im = await createImageBitmap(await (await fetch(new URL('../data/' + f, import.meta.url))).blob()), S = im.width, n = im.height / S, c = document.createElement('canvas'); c.width = S; c.height = S * n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const t = new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0, 0, S, S * n).data.buffer), S, S, n); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; };
-
-// prepara o que for preciso e liga; se as fotografias não chegarem, segue-se sem elas. Só se recompila o que mudou
+// prepara o que for preciso e liga; só se recompila o que mudou
 let ocupado = false; const igual = () => { for (const k in PV) if (PV[k] !== quer[k]) return false; return true; };
 export async function realca(G) {
   if (ocupado || igual()) return; ocupado = true;
   try {
-    if (quer.normais) PU.uNM.value ||= relevos(G.ren, U.pedra.value); if (quer.pbr && !PU.uFA.value) try { const [a, b] = await Promise.all([folha('mat-cor.jpg', 4), folha('mat-rel.jpg', 4)]); PU.uFA.value = a; PU.uFN.value = b; } catch { quer.pbr = 0; }
-    const antes = chave(), L0 = PV.luz; Object.assign(PV, quer);
-    if (L0 !== PV.luz) { const s = G.sun.shadow, q = PV.luz ? 55 : 75; s.mapSize.setScalar(PV.luz ? 3072 : 2048); Object.assign(s.camera, { left: -q, right: q, top: q, bottom: -q }); s.camera.updateProjectionMatrix(); s.map?.dispose(); s.map = null; }
+    if (quer.normais) PU.uNM.value ||= relevos(G.ren, U.pedra.value);
+    const antes = chave(), L0 = PV.som; Object.assign(PV, quer);
+    if (L0 !== PV.som && PV.som) { const s = G.sun.shadow, q = PV.som > 1 ? 55 : 75; s.mapSize.setScalar(PV.som > 1 ? 3072 : 2048); Object.assign(s.camera, { left: -q, right: q, top: q, bottom: -q }); s.camera.updateProjectionMatrix(); s.map?.dispose(); s.map = null; }
     if (antes !== chave()) { const v = new Set(); G.scene.traverse(m => { for (const k of [].concat(m.material || [])) if (k._gi && !v.has(k)) { v.add(k); k.needsUpdate = true; } }); }
   } finally { ocupado = false; }
 }

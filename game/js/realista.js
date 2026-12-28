@@ -61,7 +61,7 @@ export class Reais {
     this.nulo = { put() { } };
   }
   // começa a ir buscar; primeiro quem joga e quem está perto do arranque
-  busca(primeiro = []) { const T = ['h2c', 'h2k', 'm1c', 'm1k', 'm3c', 'm3k', 'h1c', 'h1k', 'm2c', 'm2k', 'h13c', 'h13k', 'h4c', 'h4k', 'h3c', 'h3k', 'h7c', 'h9k', 'h9c', 'h10k', 'h11c', 'h8c', 'h8k', 'h5c', 'h5k', 'm4c', 'm4k', 'm5c', 'm5k', 'h6c', 'h6k', 'h12c', 'h12k'], F = [...new Set([...primeiro, ...T])]; let n = 0; const vai = async () => { while (n < F.length) { const k = F[n++]; try { this.partes.set(k, await this.traz(k)); } catch (e) { console.warn('pessoa em falta', k, e); } this.espera = this.espera.filter(f => !f(this)); } }; return Promise.all([vai(), vai(), vai()]); }
+  busca(primeiro = []) { const T = ['h2c', 'h2k', 'm1c', 'm1k', 'm3c', 'm3k', 'h1c', 'h1k', 'm2c', 'm2k', 'h13c', 'h13k', 'h4c', 'h4k', 'h3c', 'h3k', 'h7c', 'h9k', 'h9c', 'h10k', 'h11c', 'h8c', 'h8k', 'h5c', 'h5k', 'm4c', 'm4k', 'm5c', 'm5k', 'h6c', 'h6k', 'h12c', 'h12k'], F = [...new Set([...primeiro, ...T])]; this.total = F.length; let n = 0; const vai = async () => { while (n < F.length) { const k = F[n++]; try { this.partes.set(k, await this.traz(k)); } catch (e) { console.warn('pessoa em falta', k, e); } this.espera = this.espera.filter(f => !f(this)); } }; return Promise.all([vai(), vai(), vai()]); }
   async imagem(b, cor) {
     const l = this.simples ? .5 : 1; let i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); if (l < 1 && i.width > 300) { const p = i; i = await createImageBitmap(p, { resizeWidth: p.width * l, resizeHeight: p.height * l, resizeQuality: 'medium', premultiplyAlpha: 'none' }); p.close(); }
     const t = new THREE.Texture(i); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (cor) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
@@ -95,6 +95,12 @@ export class Reais {
       // dedos: meio dobrados (à vontade) e fechados (a agarrar), já em medidas da mão. A palma está virada para dentro
       const D = Q['dedos' + i] = FORMAS.map(() => []), den = i ? 1 : -1, eixo = V(0, -1, 0).cross(V(den, 0, 0)).normalize(); for (const [n, F] of FORMAS.entries()) for (let k = 0; k < 5; k++) { const ang = F[k][0], an2 = F[k][1]; const g = (o, e, t, base) => { const p = o.clone(); return T(p.x, p.y, p.z).multiply(M().makeRotationAxis(e, t)).multiply(T(-p.x, -p.y, -p.z)).multiply(base); }, p0 = j(`${s} Finger${k}`).applyMatrix4(mao.m), p1 = j(`${s} Finger${k}1`).applyMatrix4(mao.m), pol = !k, e = pol ? V(0, 0, 1).cross(V(den, 0, 0)).lerp(eixo, .35).normalize() : eixo, t = ang, A = g(p0, e, t, mao.m), q1 = p1.clone().applyMatrix4(g(p0, e, t, M())); D[n].push(A, g(q1, e, an2, A)); }
     }); return this.Q[c.fem] = Q;
+  }
+  // antes de se entrar no jogo: mede os corpos, manda as texturas para a placa gráfica e deixa uma pessoa de cada em cena, para tudo ficar compilado. Devolve quem as tira
+  async aquece(ren, conta) {
+    const K = [...this.partes.keys()], C = K.filter(k => k.endsWith('c')), H = K.filter(k => k.endsWith('k')), V = []; let n = 0;
+    for (const k of K) { const p = this.partes.get(k); if (p.H?.j && k.endsWith('c')) this.medidas(p); for (const q of p.P) for (const t of [q.mat.map, q.mat.normalMap]) if (t?.image) ren.initTexture(t); if (++n % 3 === 0) await conta(n / K.length); }
+    for (let i = 0; i < Math.max(C.length, H.length); i++) if (C.length && H.length) { const v = this.nasce({ c: '', k: '' }, this.partes.get(C[i % C.length]), this.partes.get(H[i % H.length])); for (const m of v.m) m.frustumCulled = false; V.push(v); } return () => { for (const v of V) this.larga(v); };
   }
   // para pôr coisas por cima de uma pessoa (vendedor.js): medidas com a superfície do tronco, a contar da anca, e da cabeça, a contar do pescoço
   medidasDe(p) {

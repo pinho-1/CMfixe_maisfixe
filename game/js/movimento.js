@@ -16,6 +16,11 @@ export function corrida(ph, J, a, b, am, c) {
   const p1 = perna(u), p2 = perna((u + .5) % 1), v = u % .5; // a anca segue a perna que está apoiada; entre apoios, o corpo vai no ar
   const w = (v - d) / (.5 - d), anca = v < d ? h(v) : lerp(h(d), h(0), w) + lerp(.02, .035, J) * 4 * w * (1 - w); return { p1, p2, anca, d };
 }
+// Andar: calcanhar primeiro, joelho que cede ao receber o peso, perna estendida a passar por baixo do corpo, ponta do pé a empurrar e joelho recolhido no ar
+const PASSO = { coxa: curva([[0, 26], [.1, 21], [.22, 9], [.36, -3], [.5, -13], [.6, -7], [.72, 14], [.83, 27], [.93, 28]]), joelho: curva([[0, 5], [.08, 15], [.16, 19], [.28, 12], [.4, 6], [.5, 15], [.61, 41], [.71, 62], [.82, 40], [.92, 9]]), pe: curva([[0, -17], [.06, -4], [.12, 0], [.34, 1], [.44, 9], [.53, 27], [.62, 52], [.72, 40], [.84, 2], [.93, -15]]) };
+export function passeia(ph, a, b, am) {
+  const u = ph / (2 * Math.PI) - Math.floor(ph / (2 * Math.PI)), perna = v => [-PASSO.coxa(v) * am, PASSO.joelho(v) * lerp(.35, 1, Math.min(1, am)) * Math.min(1, am * 2.5), PASSO.pe(v) * am], p1 = perna(u), p2 = perna((u + .5) % 1); return { p1, p2, anca: Math.max(altura(...p1, a, b), altura(...p2, a, b)) };
+}
 // Valores a espaços iguais, de 0 a 1, ligados por uma curva suave
 const chaves = (A, u) => { const n = A.length - 1, x = clamp(u, 0, 1) * n, i = Math.min(n - 1, x | 0), t = x - i, p = A[i], q = A[i + 1], m = i ? (q - A[i - 1]) / 2 : 0, o = i < n - 1 ? (A[i + 2] - p) / 2 : 0, a = t * t, c = a * t; return p * (2 * c - 3 * a + 1) + m * (c - 2 * a + t) + q * (3 * a - 2 * c) + o * (c - a); };
 // Pose do corpo no ar. u: 0 ao largar o chão, 1 ao cair. corre: salto em corrida. f é a perna que larga à frente e t a que larga atrás:

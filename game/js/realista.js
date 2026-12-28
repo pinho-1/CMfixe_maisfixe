@@ -6,12 +6,34 @@
 import { THREE, hash } from './util.js';
 import { U } from './mats.js';
 import { junta } from './ricochete.js';
+import { PUNHO } from './mota.js';
 
 const M = () => new THREE.Matrix4(), V = (x, y, z) => new THREE.Vector3(x, y, z), BAIXO = V(0, -1, 0), NO = 39, LINHAS = 64;
 // ossos, pela ordem dos ficheiros
 const [ANCA, MEIO, PEITO, PESCOCO, CABECA, COXA, CANELA, PE] = [0, 1, 2, 3, 4, 5, 6, 7], BRACO = 11, CLAV = 17, DEDOS = 19;
 const NOMES = ['Pelvis', 'Spine', 'Spine2', 'Neck', 'Head', 'L Thigh', 'L Calf', 'L Foot', 'R Thigh', 'R Calf', 'R Foot', 'L UpperArm', 'L Forearm', 'L Hand', 'R UpperArm', 'R Forearm', 'R Hand', 'L Clavicle', 'R Clavicle'];
 for (const s of 'LR') for (let i = 0; i < 5; i++) for (const k of ['', '1']) NOMES.push(`${s} Finger${i}${k}`);
+
+// formas da mão, do polegar ao mindinho: quanto dobra cada dedo na base e no meio
+const FORMAS = [
+  [[.10, .15], [.22, .30], [.26, .36], [.30, .42], [.34, .48]],        // 0 à vontade
+  [[.40, .60], [1.20, 1.35], [1.25, 1.40], [1.28, 1.40], [1.30, 1.40]],  // 1 punho fechado
+  [[.18, .30], [.34, .50], [1.00, 1.30], [1.05, 1.30], [1.10, 1.30]],     // 2 punho de arma, com o indicador no gatilho
+  [[-.12, .20], [.62, .95], [.66, 1.00], [.68, 1.00], [.70, .95]],       // 3 fuste apoiado na palma
+  [[.30, .45], [.90, 1.15], [1.00, 1.25], [1.02, 1.25], [1.04, 1.20]],    // 4 guiador
+  [[.05, .10], [.80, 1.00], [.82, 1.05], [.84, 1.05], [.85, 1.00]]       // 5 mão de apoio na pistola
+];
+// onde e como cada mão pega. Na mão alinhada, os dedos apontam para -y, a palma olha para dentro e o polegar fica para +z.
+// [forma, meio do que se agarra, raio, eixos da mão nas medidas do objeto (x, y; z sai do produto)]
+const rodaX = (v, a) => [v[0], v[1] * Math.cos(a) - v[2] * Math.sin(a), v[1] * Math.sin(a) + v[2] * Math.cos(a)], rodaZ = (v, a) => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]], punho = a => [[1, 0, 0], [0, Math.sin(a), -Math.cos(a)]], fuste = a => [rodaZ([0, -1, 0], a), rodaZ([1, 0, 0], a)];
+const barra = (s, a) => { const d = V(s * .17, -.019, -.075).normalize(), z = d.clone().negate(), y = V(0, Math.sin(a), -Math.cos(a)); y.addScaledVector(z, -y.dot(z)).normalize(); const x = y.clone().cross(z); return [x.toArray(), y.toArray()]; };
+export const PEGAS = {
+  1: { '-1': [2, [0, -.040, -.012], .016, ...punho(.28)], 1: [5, [.012, -.052, .012], .034, ...punho(.12)] },
+  2: { '-1': [2, [0, .004, -.060], .019, ...punho(.80)], 1: [3, [0, .040, .355], .026, ...fuste(-.45)] },
+  3: { '-1': [2, [0, -.006, -.056], .020, ...punho(.80)], 1: [3, [0, .020, .30], .024, ...fuste(-.45)] },
+  mota: { 1: [4, PUNHO, .0175, ...barra(1, .42)], '-1': [4, [-PUNHO[0], PUNHO[1], PUNHO[2]], .0175, ...barra(-1, .42)] }
+};
+for (const k in PEGAS) for (const g of [-1, 1]) { const q = PEGAS[k][g], [, c, r, x, y] = q, X = V(...x), Y = V(...y), Z = X.clone().cross(Y); q.m = M().makeBasis(X, Y, Z).setPosition(...c).multiply(M().makeTranslation(g * (.017 + r), .080, 0)); q.i = q.m.clone().invert(); }
 
 // ---------- quem é quem: [corpo, cabeça]; h1 a h12 homens, h13 GNR, m1 a m5 mulheres (m3 é a mais velha)
 const POR = {
@@ -69,7 +91,7 @@ export class Reais {
       const a = COXA + i * 3, b = BRACO + i * 3; B[a] = vira(s + ' Thigh', s + ' Calf', .43 * q / d('L Thigh', 'L Calf')).m; B[a + 1] = vira(s + ' Calf', s + ' Foot', (.405 * q - tor) / d('L Calf', 'L Foot')).m; const f = J[s + ' Foot'], dd = J['L Toe0'], y = Math.atan2(dd[0] - J['L Foot'][0], dd[2] - J['L Foot'][2]) * (i ? 1 : -1) * .5; B[a + 2] = T(0, tor, -.012).multiply(M().makeRotationY(y)).multiply(T(-f[0], -f[1], -f[2]));
       B[b] = vira(s + ' UpperArm', s + ' Forearm').m; B[b + 1] = vira(s + ' Forearm', s + ' Hand').m; const mao = vira(s + ' Hand', s + ' Finger2'); B[b + 2] = mao.m;
       // dedos: meio dobrados (à vontade) e fechados (a agarrar), já em medidas da mão. A palma está virada para dentro
-      const D = Q['dedos' + i] = [[], []], den = i ? 1 : -1, eixo = V(0, -1, 0).cross(V(den, 0, 0)).normalize(); for (const [n, ang] of [[0, .28], [1, 1.25]]) for (let k = 0; k < 5; k++) { const g = (o, e, t, base) => { const p = o.clone(); return T(p.x, p.y, p.z).multiply(M().makeRotationAxis(e, t)).multiply(T(-p.x, -p.y, -p.z)).multiply(base); }, p0 = j(`${s} Finger${k}`).applyMatrix4(mao.m), p1 = j(`${s} Finger${k}1`).applyMatrix4(mao.m), pol = !k, e = pol ? V(0, 0, 1).cross(V(den, 0, 0)).lerp(eixo, .35).normalize() : eixo, t = pol ? ang * .32 : ang * (n ? 1 : .8 + k * .1), A = g(p0, e, t, mao.m), q1 = p1.clone().applyMatrix4(g(p0, e, t, M())); D[n].push(A, g(q1, e, pol ? ang * .5 : ang * 1.05, A)); }
+      const D = Q['dedos' + i] = FORMAS.map(() => []), den = i ? 1 : -1, eixo = V(0, -1, 0).cross(V(den, 0, 0)).normalize(); for (const [n, F] of FORMAS.entries()) for (let k = 0; k < 5; k++) { const ang = F[k][0], an2 = F[k][1]; const g = (o, e, t, base) => { const p = o.clone(); return T(p.x, p.y, p.z).multiply(M().makeRotationAxis(e, t)).multiply(T(-p.x, -p.y, -p.z)).multiply(base); }, p0 = j(`${s} Finger${k}`).applyMatrix4(mao.m), p1 = j(`${s} Finger${k}1`).applyMatrix4(mao.m), pol = !k, e = pol ? V(0, 0, 1).cross(V(den, 0, 0)).lerp(eixo, .35).normalize() : eixo, t = ang, A = g(p0, e, t, mao.m), q1 = p1.clone().applyMatrix4(g(p0, e, t, M())); D[n].push(A, g(q1, e, an2, A)); }
     }); return this.Q[c.fem] = Q;
   }
   // para pôr coisas por cima de uma pessoa (vendedor.js): medidas com a superfície do tronco, a contar da anca, e da cabeça, a contar do pescoço
@@ -84,20 +106,24 @@ export class Reais {
   nasce(d, c, k) {
     const os = Array.from({ length: 1 }, () => new THREE.Bone()), s = new THREE.Skeleton(os, [M()]); s.boneMatrices = new Float32Array(LINHAS * 16); s.boneTexture = new THREE.DataTexture(s.boneMatrices, 16, 16, THREE.RGBAFormat, THREE.FloatType); s.boneTexture.needsUpdate = true; s.update = () => { };
     const bola = new THREE.Sphere(V(0, 0, 0), 1.7), m = [...c.P, ...k.P].map(q => { const o = new THREE.SkinnedMesh(q.geo[0], q.mat); o.bindMode = 'detached'; o.skeleton = s; o.matrixAutoUpdate = false; o.boundingSphere = bola; o.castShadow = o.receiveShadow = true; o.geos = q.geo; this.cena.add(o); return o; });
-    return { d, s, m, bola, E: s.boneMatrices, Q: { ...this.medidas(c) }, q: this.q, X: Array.from({ length: 24 }, M), n: 0 };
+    return { d, s, m, bola, E: s.boneMatrices, Q: { ...this.medidas(c) }, q: this.q, X: Array.from({ length: 24 }, M), maos: [M(), M()], mao: [null, null] };
   }
   larga(v) { for (const o of v.m) this.cena.remove(o); v.s.boneTexture.dispose(); }
   begin() { this.q++; }
   end() { for (const [id, v] of this.vivos) { const on = v.q === this.q; for (const o of v.m) o.visible = on; if (this.q - v.q > 900) { this.larga(v); this.vivos.delete(id); } } }
   // ---------- uma pessoa, peça a peça, pela ordem em que o actors.js as calcula
-  abre(v, p, A, d) { v.q = this.q; v.pn = v.bn = 0; v.lod = Math.min(2, (d < 81 ? 0 : d < 900 ? 1 : 2) + (this.simples ? 1 : 0)); v.X[0].copy(A); v.bola.center.setFromMatrixPosition(A); v.pega = [0, 0]; const Q = v.Q; Q.jeito = JEITO[p.look.tipo] || NORMAL; for (const o of v.m) o.geometry = o.geos[v.lod]; this.v = v; }
+  abre(v, p, A, d) { v.q = this.q; v.pn = v.bn = 0; v.lod = Math.min(2, (d < 81 ? 0 : d < 900 ? 1 : 2) + (this.simples ? 1 : 0)); v.X[0].copy(A); v.bola.center.setFromMatrixPosition(A); v.pega = [0, 0]; v.mao = [null, null]; const Q = v.Q; Q.jeito = JEITO[p.look.tipo] || NORMAL; for (const o of v.m) o.geometry = o.geos[v.lod]; this.v = v; }
   peca(k, m) { const v = this.v; if (k === 'coxa') v.X[1 + v.pn * 3].copy(m); else if (k === 'canela') v.X[2 + v.pn * 3].copy(m); else if (k === 'sapato') v.X[3 + v.pn++ * 3].copy(m); else if (k === 'manga' || k === 'braco') v.X[8 + v.bn * 2].copy(m); else if (k === 'punho' || k === 'antebraco') v.X[9 + v.bn++ * 2].copy(m); }
+  // matriz da mão que pega num objeto: ob é a matriz dele, g o lado (-1 direita). E o contrário: onde fica o objeto que a mão leva
+  naMao(k, g, ob, out) { return out.multiplyMatrices(ob, PEGAS[k][g].m); }
+  daMao(k, g, mao, out) { return out.multiplyMatrices(mao, PEGAS[k][g].i); }
+  forma(k, g) { return PEGAS[k][g][0]; }
   tronco(m) { this.v.X[7].copy(m); }
   fecha(v, p, D) {
     const E = v.E, Q = v.Q, B = Q.B, X = v.X, R = this.R ||= M(), S = this.S ||= M(), W = this.W ||= M(), poe = (i, m) => m.toArray(E, i * 16), osso = (i, m, b) => poe(i, R.multiplyMatrices(m, b)), mist = (a, b, t) => { const x = a.elements, y = b.elements, z = S.elements; for (let i = 0; i < 16; i++) z[i] = x[i] + (y[i] - x[i]) * t; return S; }, A = X[0], C = X[7];
     osso(ANCA, A, B[ANCA]); osso(MEIO, mist(A, C, .6), B[MEIO]); osso(PEITO, C, B[PEITO]);
     for (let i = 0; i < 2; i++) { const a = COXA + i * 3; osso(a, X[1 + i * 3], B[a]); osso(a + 1, X[2 + i * 3], B[a + 1]); osso(a + 2, X[3 + i * 3], B[a + 2]); }   // a primeira perna é a esquerda
-    for (let i = 0; i < 2; i++) { const l = 1 - i, b = BRACO + l * 3, o = X[8 + i * 2], f = X[9 + i * 2]; W.multiplyMatrices(o, B[b]); poe(b, W); R.multiplyMatrices(C, B[PEITO]); poe(CLAV + l, mist(R, W, .3)); osso(b + 1, f, B[b + 1]); W.copy(f).multiply(R.makeTranslation(0, -Q.v, 0)); osso(b + 2, W, B[b + 2]); const Z = Q['dedos' + l][v.pega[i] ? 1 : 0]; for (let k = 0; k < 10; k++) osso(DEDOS + l * 10 + k, W, v.lod > 1 ? B[b + 2] : Z[k]); }   // e o primeiro braço é o direito
+    for (let i = 0; i < 2; i++) { const l = 1 - i, b = BRACO + l * 3, o = X[8 + i * 2], f = X[9 + i * 2]; W.multiplyMatrices(o, B[b]); poe(b, W); R.multiplyMatrices(C, B[PEITO]); poe(CLAV + l, mist(R, W, .3)); osso(b + 1, f, B[b + 1]); W.copy(f).multiply(R.makeTranslation(0, -Q.v, 0)); if (v.mao[i]) W.copy(v.mao[i]); osso(b + 2, W, B[b + 2]); const Z = Q['dedos' + l][+v.pega[i]]; for (let k = 0; k < 10; k++) osso(DEDOS + l * 10 + k, W, v.lod > 1 ? B[b + 2] : Z[k]); }   // e o primeiro braço é o direito
     const H = X[14].multiplyMatrices(D, B[CABECA]); poe(CABECA, H); poe(PESCOCO, mist(R.multiplyMatrices(C, B[PEITO]), H, .5));
     const L = p.look, d = v.d, t = 40 * 16, cor = (o, c, on) => { E[t + o] = c.r; E[t + o + 1] = c.g; E[t + o + 2] = c.b; E[t + o + 3] = on ? 1 : 0; }; cor(0, L.top, d.cima); cor(4, L.leg, d.baixo); cor(8, d.chapeu && L.hat || L.hair || L.top, d.cabelo); cor(12, RISCA, d.risca); v.s.boneTexture.needsUpdate = true;
   }

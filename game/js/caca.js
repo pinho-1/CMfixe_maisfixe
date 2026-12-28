@@ -6,6 +6,8 @@ import { Fac, guarda, COR as C } from './houses.js';
 import { Person, LOOK, CASA } from './actors.js';
 import { PortaDupla } from './portas.js';
 import { Sala } from './sala.js';
+import { ARMAS } from './pistola.js';
+import { ITENS, PRECO, mete, quantas } from './inventario.js';
 
 export const CASA_CACA = 2553;
 const VAOS = [[.75, 2.95], [5.3, 7.5]], PORTAS = [[1.2, 2.5], [5.75, 7.05]], CASA_P = [3.72, 4.62], ALT = 2.34, TETO = 2.95, ZF = -6, ZB = -3.5, XC = [3.42, 4.92, -1.15];   // vãos das lojas, partes que abrem, porta da casa; ZB é a frente dos balcões e XC o canto da escada da casa
@@ -47,7 +49,8 @@ function grade(c, a, b) { c(a, a + .05, .01, ALT - .09, .022, BCO); c(b - .05, b
 
 // ---------- a loja por dentro. Os menus e a navegação deles vêm da Sala
 const LUZES = [[2.1, 2.8, -1.9, [1, .99, .95], 1.25], [6.1, 2.8, -1.9, [1, .99, .95], 1.25], [3.9, 2.8, -4.9, [1, .97, .9], 1], [1, 2.6, -4.9, [1, .95, .86], .5], [6.7, 2.6, -4.9, [1, .95, .86], .5]];
-const CARTA = [{ n: 'Fato de caça', p: 45, d: 'Verde e castanho, com colete', fato: 1 }, { n: 'Pão com queijo', p: 4, d: 'O farnel, para levar', leva: 'merenda' }, { n: 'Água e bolachas', p: 3, d: 'Para levar', leva: 'agua' }, { n: 'Penso', p: 10, d: 'Para quando o anzol escapa', leva: 'penso' }];
+const DONO = 'João José Lopes Paio', FATO = 45, CARTA = ['cana', 'isco', 'engodo', 'espingarda', 'cartuchos', 'carabina', 'balas308', 'fato'];
+const FATO_IC = '<svg class="cor" viewBox="0 0 64 64" aria-hidden="true"><path d="M22 9l-13 8 4 17 6-2v24h26V32l6 2 4-17-13-8-5 5H27z" fill="#55603e" stroke="#0b0e12" stroke-width="1.500" stroke-linejoin="round"/><path d="M23 13l9 9 9-9 3 43H20z" fill="#7a6644" stroke="#0b0e12" stroke-width="1.200"/><path d="M32 22v34" stroke="#3c3120" stroke-width="1.800"/><path d="M23 38h6v7h-6zM35 38h6v7h-6z" fill="#5e4d30"/></svg>';
 export class Caca extends Sala {
   monta(G) {
     this.G = G; this.nivel = 0; const w = this.w = G.w, F = this.F = w.B[CASA_CACA].F[0]; this.FL = NIVEL(F); this.R0 = Math.atan2(F.nx, F.nz); this.luzTipo = 2;
@@ -135,9 +138,15 @@ export class Caca extends Sala {
     const F = this.F; if (Math.abs(alvo.x - F.mx) + Math.abs(alvo.z - F.mz) > 60) return alvo; const a = this.zona(p), b = this.zona(alvo); if (a === b) return alvo; const [x, z] = this.local(p); if (!a && Math.hypot(x - 4, z) > 16) return alvo;
     const M = (X, Z) => { const [q, r] = this.mundo(X, Z); return { x: q, z: r, meio: 1 }; }, c = PORTAS.map(([m, n]) => (m + n) / 2).sort((m, n) => Math.abs(m - x) - Math.abs(n - x))[0], al = Math.abs(x - c) < .35; return a ? al || z > -.6 ? M(c, 1.3) : M(c, -1) : al && z < 1.6 ? M(c, -1.2) : M(c, 1.1);
   }
-  interage(E) { const G = this.G, [x, z] = this.local(G.P); if (z < ZB + 1.15) { if (E) this.loja(); return 'E: falar ao balcão'; } if (x > 6.6 && z > -1.7) { if (E) this.fato(); return `E: levar o fato de caça, ${CARTA[0].p} €`; } if (E) G.bubble(pick(['Isso é para carpa.', 'Essa cana é leve como uma pena.', 'Esse isco não falha no Caia.', 'Mexe à vontade, mas arruma.']), this.dono); return 'E: espreitar'; }
-  fato() { const G = this.G; if (G.outfit === G.FATO_CACA) { G.hud.toast('Já o tens vestido.'); return; } if (!G.paga(CARTA[0].p)) return; G.dress(G.FATO_CACA); G.snd.sfx('ok'); G.hud.toast('Fato de caça vestido.', 'good'); G.save(); }
+  interage(E) { const G = this.G, [x, z] = this.local(G.P); if (z < ZB + 1.15) { if (E) this.loja(); return `E: falar com ${DONO}`; } if (x > 6.6 && z > -1.7) { if (E) this.fato(); return `E: levar o fato de caça, ${FATO} €`; } if (E) G.bubble(pick(['Isso é para carpa.', 'Essa cana é leve como uma pena.', 'Esse isco não falha no Caia.', 'Mexe à vontade, mas arruma.']), this.dono); return 'E: espreitar'; }
+  fato() { const G = this.G; if (G.outfit === G.FATO_CACA) { G.hud.toast('Já o tens vestido.'); return; } if (!G.paga(FATO)) return; G.dress(G.FATO_CACA); G.snd.sfx('ok'); G.hud.toast('Fato de caça vestido.', 'good'); G.save(); }
   loja(i = 0) {
-    const G = this.G; G.P.h = Math.atan2(this.dono.x - G.P.x, this.dono.z - G.P.z); this.abreCarta('Caça e Pesca', 'Ao balcão', CARTA, q => { if (q.fato) this.fato(); else { const m = G.money; G.leva(q.p, q.leva, `${q.n} no inventário.`); if (G.money < m) G.bubble(pick(['Aqui tens.', 'Boa pescaria!', 'Volta sempre.']), this.dono); } }); this.marca(i);
+    const G = this.G; G.P.h = Math.atan2(this.dono.x - G.P.x, this.dono.z - G.P.z); const eur = n => n % 1 ? n.toFixed(2).replace('.', ',') : n;
+    this.abreCarta('Caça e Pesca', DONO, CARTA.map(id => { if (id === 'fato') return { id, n: 'Fato de caça', ic: FATO_IC, p: FATO, pt: G.outfit === G.FATO_CACA ? 'Vestido' : null }; const o = ITENS[id], tem = o.max === 1 && quantas(G, id); return { id, n: o.nome, ic: o.icone, p: PRECO[id], pt: tem ? 'Já tens' : `${eur(PRECO[id])} €` }; }), q => this.vende(q.id)); this.marca(i);
+  }
+  vende(id) {
+    const G = this.G, o = ITENS[id], i = CARTA.indexOf(id); if (id === 'fato') { this.fato(); this.loja(i); return; } if (o.max > 1) { this.quantos(id, i, { cartuchos: 10, balas308: 8, isco: 1, engodo: 1 }[id]); return; }
+    if (quantas(G, id)) { G.hud.toast(`Já tens: ${o.nome}.`); return; } if (!mete(G, id, 1, 1)) { G.hud.toast('Não tens lugar no inventário.', 'bad'); return; } if (!G.paga(PRECO[id])) return; mete(G, id, 1);
+    if (o.arma) G.pente[o.arma] = ARMAS[o.arma].pente; G.hud.toast(o.arma ? `${o.nome} no inventário, já carregada.` : `${o.nome} no inventário.`, 'good'); G.bubble(o.arma ? pick(['Trata-a bem, que ela trata de ti.', 'Cuidado com isso.', 'Sempre apontada para o chão, ouviste?']) : 'Boa pescaria!', this.dono); G.save(); this.loja(i);
   }
 }

@@ -7,7 +7,7 @@ import { Fac } from './houses.js';
 import { CASA_FIDALGO } from './fidalgo.js';
 import { Person, LOOK, CASA } from './actors.js';
 import { PISTOLA, ARMAS } from './pistola.js';
-import { ITENS, mete, quantas } from './inventario.js';
+import { ITENS, PRECO, mete, quantas } from './inventario.js';
 import { PortaDupla, PortaSimples } from './portas.js';
 
 const X0 = .1, X1 = 9.25, AX = 3.15, ZF = -5, TETO = 2.95, ALTO = 3.2, TETO2 = 5.95;             // salas de baixo; AX é a parede do arco
@@ -31,7 +31,6 @@ const CARTA = [
   { n: 'Pão com queijo', p: 4, d: 'Para levar', leva: 'merenda' },
   { n: 'Água e bolachas', p: 3, d: 'Para levar', leva: 'agua' }
 ];
-const PRECO = { glock: 150, balas: .5 };   // em euros; as balas vendem-se à unidade e a conta arredonda para cima
 
 export class Sala {
   constructor(G) { this.monta(G); }
@@ -212,24 +211,24 @@ export class Sala {
   }
   loja(i = 0) {
     const G = this.G, tem = quantas(G, 'glock'); this.abreCarta('Fidalgo', 'Não me viste aqui', [{ n: ITENS.glock.nome, ic: ITENS.glock.icone, p: PRECO.glock, pt: tem ? 'Já tens' : null, id: 'glock' }, { n: ITENS.balas.nome, ic: ITENS.balas.icone, pt: '0,50 €', id: 'balas' }], o => {
-      if (o.id === 'balas') { this.quantos('balas'); return; } if (quantas(G, 'glock')) { G.hud.toast('Já tens uma Glock 18.'); return; } if (!mete(G, 'glock', 1, 1)) { G.hud.toast('Não tens lugar no inventário.', 'bad'); return; } if (!G.paga(o.p)) return;
+      if (o.id === 'balas') { this.quantos('balas', 1); return; } if (quantas(G, 'glock')) { G.hud.toast('Já tens uma Glock 18.'); return; } if (!mete(G, 'glock', 1, 1)) { G.hud.toast('Não tens lugar no inventário.', 'bad'); return; } if (!G.paga(o.p)) return;
       mete(G, 'glock', 1); G.pente[1] = ARMAS[1].pente; G.hud.toast('Glock 18 no inventário, com o carregador cheio.', 'good'); G.save(); this.loja();
     }); this.marca(i);
   }
   // escolher quantas: c.n é a quantidade, de 1 até ao que cabe e o dinheiro chega
-  quantos(id) {
-    const G = this.G, o = ITENS[id], cabem = mete(G, id, 1, 1) ? o.max - quantas(G, id) : 0, max = Math.min(cabem, Math.floor(G.money / PRECO[id])); if (max < 1) { G.hud.toast(cabem ? 'Não te chega o dinheiro.' : `Já levas ${o.max} balas, é o máximo.`, 'bad'); return; }
+  quantos(id, volta, quant) {
+    const G = this.G, o = ITENS[id], cabem = mete(G, id, 1, 1) ? o.max - quantas(G, id) : 0, max = Math.min(cabem, Math.floor(G.money / PRECO[id])); if (max < 1) { G.hud.toast(cabem ? 'Não te chega o dinheiro.' : `Já levas ${o.max}, é o máximo.`, 'bad'); return; }
     const c = G.carta, ul = document.getElementById('cartal'), el = (n, k, x = '', p = ul) => { const e = document.createElement(n); e.className = k; e.textContent = x; p.append(e); return e; }, toca = (b, f) => b.addEventListener('pointerdown', v => { v.preventDefault(); v.stopPropagation(); f(v); });
-    ul.textContent = ''; document.getElementById('cartat').textContent = o.nome; document.getElementById('cartas').textContent = `Tens ${G.money} € e ${quantas(G, id)} de ${o.max} balas`; document.getElementById('cartaf').textContent = 'Setas ou números para escolher, E para comprar, Q para voltar'; el('div', 'qi').innerHTML = o.icone; const l = el('div', 'qr'); Object.assign(c, { id, max, seg: 0, dig: '' });
+    ul.textContent = ''; document.getElementById('cartat').textContent = o.nome; document.getElementById('cartas').textContent = `Tens ${G.money} € e ${quantas(G, id)} de ${o.max}`; document.getElementById('cartaf').textContent = 'Setas ou números para escolher, E para comprar, Q para voltar'; el('div', 'qi').innerHTML = o.icone; const l = el('div', 'qr'); Object.assign(c, { id, max, volta, seg: 0, dig: '' });
     const passo = d => { const b = el('button', '', (d > 0 ? '+' : '−') + Math.abs(d), l); b.setAttribute('aria-label', (d > 0 ? 'Mais ' : 'Menos ') + Math.abs(d)); toca(b, v => { this.segura(d); try { b.setPointerCapture(v.pointerId); } catch { } }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => c.seg = 0); };
     passo(-10); passo(-1); c.qn = el('b', '', '', l); passo(1); passo(10); const r = c.qs = el('input', 'qs'); r.type = 'range'; r.min = 1; r.max = max; r.tabIndex = -1; r.setAttribute('aria-label', 'Quantidade'); r.addEventListener('input', () => this.poeN(+r.value));
-    c.qc = el('button', 'qc'); toca(c.qc, () => this.leva()); toca(el('button', 'qv', 'Voltar'), () => this.loja(1)); c.n = 0; this.poeN(Math.min(ARMAS[1].pente, max)); G.snd.sfx('blip');
+    c.qc = el('button', 'qc'); toca(c.qc, () => this.leva()); toca(el('button', 'qv', 'Voltar'), () => this.loja(volta)); c.n = 0; this.poeN(Math.min(quant || ARMAS[1].pente, max)); G.snd.sfx('blip');
   }
   poeN(n) { const c = this.G.carta; c.n = Math.max(1, Math.min(c.max, n)); c.qn.textContent = c.n; c.qs.value = c.n; c.qc.textContent = `Comprar por ${Math.ceil(c.n * PRECO[c.id])} €`; }
   segura(d, k) { const c = this.G.carta; this.poeN(c.n + d); Object.assign(c, { seg: d, segK: k, segT: .35, dig: '' }); }
-  leva() { const G = this.G, c = G.carta; if (!G.paga(Math.ceil(c.n * PRECO[c.id]))) return; mete(G, c.id, c.n); G.hud.toast(`${c.n} × ${ITENS[c.id].nome} no inventário.`, 'good'); G.save(); this.loja(1); }
+  leva() { const G = this.G, c = G.carta; if (!G.paga(Math.ceil(c.n * PRECO[c.id]))) return; mete(G, c.id, c.n); G.hud.toast(`${c.n} × ${ITENS[c.id].nome} no inventário.`, 'good'); G.save(); this.loja(c.volta); }
   abreCarta(t, s, L, f) {
-    const G = this.G, e = document.getElementById('carta'), ul = document.getElementById('cartal'); document.getElementById('cartat').textContent = t; ul.textContent = ''; G.carta = { L, f, i: 0, s }; document.getElementById('cartaf').textContent = 'Número ou setas e E para comprar. Q para sair'; document.body.classList.add('compra'); G.P.vx = G.P.vz = 0;
+    const G = this.G, e = document.getElementById('carta'), ul = document.getElementById('cartal'); document.getElementById('cartat').textContent = t; ul.textContent = ''; ul.className = L.length > 6 ? 'densa' : ''; G.carta = { L, f, i: 0, s }; document.getElementById('cartaf').textContent = 'Número ou setas e E para comprar. Q para sair'; document.body.classList.add('compra'); G.P.vx = G.P.vz = 0;
     L.forEach((q, i) => { const b = document.createElement('button'), m = (n, x) => { const o = document.createElement(n); o.textContent = x; b.append(o); }; m('i', i + 1); if (q.ic) { b.className = 'ic'; b.insertAdjacentHTML('beforeend', q.ic); } m('span', q.n); if (q.d) m('small', q.d); m('b', q.pt || q.p + ' €'); b.addEventListener('pointerdown', v => { v.preventDefault(); v.stopPropagation(); this.marca(i); this.escolhe(); }); ul.append(b); }); this.marca(0); e.hidden = false; G.snd.sfx('blip');
   }
   marca(i) { const c = this.G.carta; if (!c || c.n) return; c.i = (i + c.L.length) % c.L.length; document.getElementById('cartas').textContent = `${c.s}. Tens ${this.G.money} €`; [...document.getElementById('cartal').children].forEach((b, k) => b.classList.toggle('on', k === c.i)); }
@@ -237,7 +236,7 @@ export class Sala {
   fechaCarta() { if (!this.G.carta) return; this.G.carta = null; document.getElementById('carta').hidden = true; document.body.classList.remove('compra'); }
   tecla(k) {
     const c = this.G.carta;
-    if (c.n) { const d = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1, ArrowUp: 10, KeyW: 10, ArrowDown: -10, KeyS: -10 }[k], t = this.G.time; if (d) this.segura(d, k); else if (/^(Digit|Numpad)\d$/.test(k)) { c.dig = (t - c.digT < 1.2 ? c.dig : '') + k.at(-1); c.digT = t; this.poeN(+c.dig); } else if (k === 'Enter' || k === 'KeyE' || k === 'Space') this.leva(); else if (k === 'Escape' || k === 'KeyF' || k === 'KeyQ' || k === 'Backspace') this.loja(1); return; }
+    if (c.n) { const d = { ArrowRight: 1, KeyD: 1, ArrowLeft: -1, KeyA: -1, ArrowUp: 10, KeyW: 10, ArrowDown: -10, KeyS: -10 }[k], t = this.G.time; if (d) this.segura(d, k); else if (/^(Digit|Numpad)\d$/.test(k)) { c.dig = (t - c.digT < 1.2 ? c.dig : '') + k.at(-1); c.digT = t; this.poeN(+c.dig); } else if (k === 'Enter' || k === 'KeyE' || k === 'Space') this.leva(); else if (k === 'Escape' || k === 'KeyF' || k === 'KeyQ' || k === 'Backspace') this.loja(c.volta); return; }
     if (k === 'Escape' || k === 'KeyF' || k === 'KeyQ' || k === 'Backspace') this.fechaCarta(); else if (/^(Digit|Numpad)[1-9]$/.test(k)) { const i = k.at(-1) - 1; if (i < c.L.length) { this.marca(i); this.escolhe(); } } else if (k === 'ArrowDown' || k === 'KeyS') this.marca(c.i + 1); else if (k === 'ArrowUp' || k === 'KeyW') this.marca(c.i - 1); else if (k === 'Enter' || k === 'KeyE' || k === 'Space') this.escolhe();
   }
 

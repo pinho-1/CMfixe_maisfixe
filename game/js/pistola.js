@@ -2,15 +2,20 @@ import { quantas, gasta } from './inventario.js';
 import { tiroNoCarro, parteVidro } from './vehicles.js';
 import { THREE, clamp, lerp, damp, rnd, pick, dist } from './util.js';
 
-// Glock 18: o modelo, os tiros e as zonas do corpo.
+// As armas: modelos, tiros e zonas do corpo.
 // Quantos tiros deitam alguém abaixo, por zona. As zonas somam-se: um no corpo e dois nas pernas também chega.
 export const TIROS = { cabeca: 1, corpo: 2, pernas: 3 };
-// Uma linha por arma, pelo número que têm em ITENS (0 mãos, 1 Glock 18). alcance: até onde acerta, em metros. pente: balas que cabem no carregador. municao: o objeto do inventário que gasta ao recarregar. recarga: segundos.
-// auto: a segurar, dispara em rajada ao fim de 'espera' segundos. A pistola dá um tiro por clique; fica pronto para outras armas
+// Uma linha por arma, pelo número que têm em ITENS (0 mãos, 1 Glock 18, 2 espingarda de calibre 12, 3 carabina .308). alcance: até onde acerta, em metros. pente: balas que cabem na arma. municao: o objeto do inventário que gasta ao recarregar. recarga: segundos.
+// dano: que parte da vida tira em cada zona (1 mata). carro: o que tira à chapa. auto: a segurar, dispara em rajada ao fim de 'espera' segundos.
+// chumbos e leque: quantos bagos saem e a abertura deles; perde: [a partir de quantos metros enfraquecem, onde chegam ao mínimo, mínimo]. umaUma: mete-se um cartucho de cada vez, e disparar interrompe.
+// peito: dano se o tiro for ao meio do tronco (nos ombros e nos braços conta o de 'dano'). luneta: abertura da imagem a mirar, em graus. D: a que distância fica a câmara a mirar. boca: do punho à ponta do cano
 export const ARMAS = {
   0: { alcance: 1.9 },
-  1: { alcance: 28, pente: 17, municao: 'balas', recarga: 1.5, auto: false, cadencia: .13, espera: .24, coice: .012 },
+  1: { alcance: 28, pente: 17, municao: 'balas', recarga: 1.5, auto: false, cadencia: .13, espera: .24, coice: .012, dano: { cabeca: 1, corpo: 1 / 2, pernas: 1 / 3 }, carro: 9, D: 1.9, boca: .62, som: 'tiro' },
+  2: { alcance: 22, pente: 5, municao: 'cartuchos', recarga: .62, umaUma: 1, cadencia: .85, coice: .05, chumbos: 9, leque: .05, perde: [3.5, 16, .2], dano: { cabeca: .34, corpo: .2, pernas: .15 }, carro: 4, D: 2.4, boca: 1.05, som: 'tiro12', cicla: 'bomba' },
+  3: { alcance: 130, pente: 4, municao: 'balas308', recarga: 4.2, cadencia: 1.55, coice: .04, dano: { cabeca: 1, corpo: 1 / 2, pernas: 1 / 2 }, peito: 1, luneta: 10, carro: 26, D: 1.9, boca: 1.15, som: 'tiro308', cicla: 'ferrolho' },
 };
+export const armada = G => !!ARMAS[G.weapon].pente;
 const comPente = Object.keys(ARMAS).filter(k => ARMAS[k].pente);
 // balas no carregador de cada arma: vazias até se comprarem, ou o que estava gravado
 export const balas = L => Object.fromEntries(comPente.map(k => [k, Number.isInteger(L?.[k]) ? clamp(L[k], 0, ARMAS[k].pente) : 0]));
@@ -35,70 +40,108 @@ export const PISTOLA = (() => {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g.scale(1.12, 1.12, 1.12);
 })();
 
+// armas compridas: peças de perfil (z, y) e canos redondos
+function comprida(faz) {
+  const P = [], N = [], C = [], mete = (g, cor) => { const q = g.index ? g.toNonIndexed() : g; P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); for (let i = 0; i < q.attributes.position.count; i++) C.push(...cor); };
+  const chapa = (pts, larg, cor, x = 0) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))), b = Math.min(.005, larg / 4); mete(new THREE.ExtrudeGeometry(s, { depth: larg - 2 * b, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, curveSegments: 1 }).translate(0, 0, x - (larg - 2 * b) / 2).rotateY(-Math.PI / 2), cor); };
+  const cano = (z0, z1, y, r0, cor, r1 = r0, x = 0, n = 9) => mete(new THREE.CylinderGeometry(r1, r0, z1 - z0, n).rotateX(Math.PI / 2).translate(x, y, (z0 + z1) / 2), cor); faz(chapa, cano, mete);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g;
+}
+const AZUL = [.013, .014, .017], NOGUEIRA = [.13, .05, .02], NOGCL = [.17, .07, .03], VERDE = [.035, .042, .022], BORR = [.02, .012, .01], BRILHO = [.3, .31, .33];
+export const ESPINGARDA = comprida((chapa, cano, mete) => {
+  chapa([[-.36, -.085], [-.355, .04], [-.1, .062], [-.03, .07], [.0, .02], [-.045, -.062], [-.085, -.05], [-.13, -.02]], .036, NOGUEIRA); chapa([[-.378, -.088], [-.373, .042], [-.355, .04], [-.36, -.085]], .038, BORR);
+  chapa([[-.05, .022], [-.04, .085], [.19, .09], [.21, .08], [.21, .022]], .036, AZUL); chapa([[.05, .055], [.13, .055], [.13, .078], [.05, .078]], .006, BRILHO, -.019); chapa([[-.005, .022], [.0, -.018], [.07, -.018], [.085, .022], [.078, .022], [.066, -.01], [.006, -.01], [.003, .022]], .01, AZUL); chapa([[.03, .02], [.04, .02], [.034, -.004]], .007, BRILHO);
+  cano(.2, .86, .073, .0125, AZUL); cano(.2, .7, .042, .0135, AZUL); cano(.7, .72, .042, .015, AZUL); chapa([[.2, .087], [.85, .087], [.85, .092], [.2, .092]], .007, AZUL); mete(new THREE.BoxGeometry(.006, .008, .006).translate(0, .096, .845), [.7, .5, .2]);
+  cano(.32, .52, .042, .024, NOGCL); for (let i = 0; i < 6; i++) cano(.335 + i * .03, .342 + i * .03, .042, .0255, NOGUEIRA);
+});
+export const CARABINA = comprida((chapa, cano, mete) => {
+  chapa([[-.36, -.095], [-.355, .035], [-.12, .05], [-.03, .05], [.02, .04], [.44, .043], [.45, .012], [.2, -.004], [.09, -.004], [.01, .0], [-.03, -.055], [-.075, -.055], [-.12, -.03]], .038, VERDE); chapa([[-.38, -.098], [-.375, .037], [-.355, .035], [-.36, -.095]], .04, BORR);
+  cano(-.06, .2, .058, .016, AZUL); cano(.2, .94, .06, .0125, AZUL, .009); cano(-.1, -.06, .058, .011, BRILHO); mete(new THREE.CylinderGeometry(.005, .005, .06, 6).rotateZ(1.1).translate(-.036, .046, -.03), BRILHO); mete(new THREE.SphereGeometry(.0105, 7, 6).translate(-.064, .032, -.03), AZUL);
+  chapa([[.085, -.03], [.085, .0], [.16, .0], [.16, -.026]], .022, AZUL); chapa([[.0, .0], [.004, -.034], [.07, -.034], [.082, .0], [.075, .0], [.065, -.027], [.01, -.027], [.007, .0]], .009, AZUL); chapa([[.032, .0], [.041, .0], [.036, -.02]], .007, BRILHO);
+  cano(-.04, .2, .115, .0135, AZUL); cano(-.09, -.04, .115, .02, AZUL, .0165); cano(.2, .235, .115, .0135, AZUL, .024); cano(.235, .3, .115, .024, AZUL); cano(.3, .302, .115, .021, [.05, .09, .16]); cano(-.092, -.09, .115, .017, [.05, .09, .16]); mete(new THREE.CylinderGeometry(.01, .01, .026, 8).translate(0, .135, .08), AZUL); for (const z of [.0, .15]) chapa([[z, .07], [z + .022, .07], [z + .022, .108], [z, .108]], .02, AZUL);
+});
+// cartucho de caça, na mão que carrega
+export const CARTUCHO = comprida((chapa, cano, mete) => { mete(new THREE.CylinderGeometry(.0105, .0105, .05, 8).translate(0, .012, 0), [.5, .03, .03]); mete(new THREE.CylinderGeometry(.0115, .0115, .014, 8).translate(0, -.018, 0), [.7, .45, .1]); });
+export const CANA = comprida((chapa, cano, mete) => { cano(-.3, .12, .0, .014, [.25, .15, .07]); cano(.12, 1.9, 0, .009, [.03, .1, .11], .002); for (const z of [.5, .9, 1.25, 1.55, 1.85]) cano(z, z + .02, 0, .0105 - z * .003, [.6, .5, .12]); cano(.02, .07, -.045, .028, AZUL); chapa([[.0, -.02], [.05, -.02], [.05, 0], [.0, 0]], .01, BRILHO); });
+
 // ---------- onde é que a bala acerta
 // p.zonas: cápsulas [zona, ax, ay, az, bx, by, bz, raio] que actors.js mede no boneco desenhado, por isso seguem a pose (agachado, a correr, sentado)
+let LD = 0;   // a que distância do meio da cápsula passou a última linha medida (0 ao centro, 1 na borda)
 const capsula = (o, d, z) => { // distância a que a linha o + d·t entra na cápsula, ou Infinity
   const [, ax, ay, az, bx, by, bz, r] = z, ux = bx - ax, uy = by - ay, uz = bz - az, wx = o.x - ax, wy = o.y - ay, wz = o.z - az, b = ux * d.x + uy * d.y + uz * d.z, c = ux * ux + uy * uy + uz * uz || 1e-6, e = wx * d.x + wy * d.y + wz * d.z, f = ux * wx + uy * wy + uz * wz, den = c - b * b, s = clamp(den < 1e-7 ? 0 : (f - b * e) / den, 0, 1), t = s * b - e;
-  const D = Math.hypot(wx + d.x * t - ux * s, wy + d.y * t - uy * s, wz + d.z * t - uz * s); if (D > r) return Infinity; const h = Math.sqrt(r * r - D * D); return t + h < 0 ? Infinity : Math.max(0, t - h);
+  const D = Math.hypot(wx + d.x * t - ux * s, wy + d.y * t - uy * s, wz + d.z * t - uz * s); LD = D / r; if (D > r) return Infinity; const h = Math.sqrt(r * r - D * D); return t + h < 0 ? Infinity : Math.max(0, t - h);
 };
 export function raio(G, o, d, max) {
   const w = G.w, vid = [], r = { t: max, tipo: null }, m = w.ray(o.x, o.z, o.x + d.x * max, o.z + d.z * max, o.y, o.y + d.y * max); if (m < 1) { r.t = m * max; r.tipo = 'parede'; }
   if (d.y < .15) for (let t = 0, p = 0; t <= r.t; p = t, t += .75) if (o.y + d.y * t < w.H(o.x + d.x * t, o.z + d.z * t, o.y)) { let a = p, b = t; for (let i = 0; i < 6; i++) { const c = (a + b) / 2; o.y + d.y * c < w.H(o.x + d.x * c, o.z + d.z * c, o.y) ? b = c : a = c; } r.t = b; r.tipo = 'chao'; break; }
   for (const v of [...G.cars, ...G.online.cars]) { if (Math.hypot(v.x - o.x, v.z - o.z) > r.t + 6) continue; const q = tiroNoCarro(v, o, d); if (q.t < r.t) { r.t = q.t; r.tipo = 'carro'; r.v = v; } for (const e of q.vid) vid.push({ ...e, v }); }
-  const gente = (p, npc, carro) => { if (!p.zonas || p.zonaQ < G.crowd.quadro || (p.x - o.x) * d.x + (p.z - o.z) * d.z < -2) return; for (const z of p.zonas) { const t = capsula(o, d, z); if (t < r.t) { r.t = t; r.tipo = 'pessoa'; r.p = p; r.zona = z[0]; r.npc = npc; r.carro = carro; } } };
+  const gente = (p, npc, carro) => { if (!p.zonas || p.zonaQ < G.crowd.quadro || (p.x - o.x) * d.x + (p.z - o.z) * d.z < -2) return; for (const z of p.zonas) { const t = capsula(o, d, z); if (t < r.t) { r.t = t; r.tipo = 'pessoa'; r.p = p; r.zona = z[0]; r.meio = z[7] > .1 ? LD : 1; r.npc = npc; r.carro = carro; } } };
   for (const p of G.peds) if (!p.morto) gente(p, p.fixed); for (const k in G.npc) gente(G.npc[k], true); for (const v of [...G.cars, ...G.online.cars]) if (v.driver && v.driver !== G.P && !v.driver.morto) gente(v.driver, false, v); for (const p of G.online.list) if (!p.car) gente(p); for (const p of G.online.agentes) if (!p.morto) gente(p); r.vid = vid.filter(e => e.t < r.t); return r;   // a bala atravessa os vidros e parte-os
 }
 const mais = (o, d, t) => ({ x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t }), rumo = (a, b) => { const l = dist3(a, b) || 1; return { x: (b.x - a.x) / l, y: (b.y - a.y) / l, z: (b.z - a.z) / l }; }, dist3 = (a, b) => Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
 
 // ---------- disparar
-export const pode = G => G.weapon === 1 && G.state === 'play' && !G.dentro && !G.mont && !G.busy && !G.P.nada && G.P.pose !== 'down' && !(G.P.comeT > 0);
+export const pode = G => armada(G) && G.state === 'play' && !G.dentro && !G.mont && !G.busy && !G.P.nada && G.P.pose !== 'down' && !(G.P.comeT > 0);
 export const mira = G => pode(G) && (G.keys.has('Aim') || G.time < (G.aimU || 0));
 export function gatilho(G, dt) {
-  const P = G.P; P.arma = G.weapon === 1; P.coice = Math.max(0, (P.coice || 0) - dt * 9); P.mira = Math.atan2(.2 - Math.sin(G.camPitch) * 10, Math.cos(G.camPitch) * 10); G.balaT = Math.max(0, (G.balaT || 0) - dt); abre(G, dt); if (!pode(G)) { G.rajada = 0; P.recarga = 0; return; }
+  const P = G.P; P.arma = armada(G) ? G.weapon : 0; P.cana = !P.arma && G.mochila[G.slot]?.[0] === 'cana'; ciclo(G, dt); P.coice = Math.max(0, (P.coice || 0) - dt * 9); P.mira = Math.atan2(.2 - Math.sin(G.camPitch) * 10, Math.cos(G.camPitch) * 10); G.balaT = Math.max(0, (G.balaT || 0) - dt); abre(G, dt); if (!pode(G)) { G.rajada = 0; P.recarga = 0; G.lun = 0; return; }
   const W = ARMAS[G.weapon]; if ((G.alT = (G.alT || 0) - dt) < 0) { G.alT = .1; const [o, d] = centro(G); G.aoAlcance = !!raio(G, o, d, W.alcance).tipo; }
+  G.lun = W.luneta && G.keys.has('Aim') && !P.rola && !P.recarga ? Math.min(1, (G.lun || 0) + dt * 6) : 0;
   if (P.rola) { G.rajada = 0; P.recarga = 0; return; }
-  if (P.recarga > 0) { const a = P.recarga; P.recarga += dt / W.recarga; for (const [t, s] of [[.14, 1], [.62, 1.3], [.84, .8]]) if (a < t && P.recarga >= t) { G.snd.sfx('pente', s); if (t === .62) { G.pente[G.weapon] += gasta(G, W.municao, W.pente - G.pente[G.weapon]); G.save(); } } if (P.recarga >= 1) P.recarga = 0; else return; }
+  if (P.recarga > 0 && W.umaUma && G.pente[G.weapon] > 0 && G.pressed.has('Fire')) P.recarga = 0;
+  if (P.recarga > 0) { const a = P.recarga; P.recarga += dt / W.recarga; for (const [t, s] of [[.14, 1], [.62, 1.3], [.84, .8]]) if (a < t && P.recarga >= t) { G.snd.sfx('pente', s); if (t === .62) { G.pente[G.weapon] += gasta(G, W.municao, W.umaUma ? 1 : W.pente - G.pente[G.weapon]); G.save(); } } if (P.recarga >= 1) { P.recarga = 0; if (W.umaUma) { if (G.pente[G.weapon] < W.pente && quantas(G, W.municao)) { P.recarga = .001; return; } G.snd.sfx('bomba'); } } else return; }
   if (G.hit('Fire') && G.balaT <= 0) { G.rajada = 1; G.gatT = G.time; dispara(G); } else if (!G.keys.has('Fire')) G.rajada = 0; else if (W.auto && G.rajada && G.time - G.gatT > W.espera && G.balaT <= 0) { G.rajada++; dispara(G); }
 }
+// bomba da espingarda e ferrolho da carabina, entre dois tiros: P.ciclo vai de 1 a 0
+function ciclo(G, dt) { const P = G.P, W = ARMAS[G.weapon]; if (!(P.ciclo > 0)) return; const a = P.ciclo; P.ciclo = W.cicla ? Math.max(0, a - dt / W.cadencia) : 0; if (a > .72 && P.ciclo <= .72 && W.cicla) G.snd.sfx(W.cicla); }
 // enche o carregador com as balas do inventário, se faltar pelo menos uma. Se não chegarem, mete as que houver. Trocar de arma, cair ou entrar num carro antes de o carregador entrar cancela
-export function recarrega(G) { const W = ARMAS[G.weapon]; if (!pode(G) || G.P.rola || G.P.recarga > 0 || G.pente[G.weapon] >= W.pente) return false; if (!quantas(G, W.municao)) { G.hud.toast('Não tens mais balas.', 'bad'); return false; } G.P.recarga = .001; G.rajada = 0; return true; }
+export function recarrega(G) { const W = ARMAS[G.weapon]; if (!pode(G) || G.P.rola || G.P.recarga > 0 || G.pente[G.weapon] >= W.pente) return false; if (!quantas(G, W.municao)) { G.hud.toast(W.umaUma ? 'Não tens mais cartuchos.' : 'Não tens mais balas.', 'bad'); return false; } G.P.recarga = .001; G.rajada = 0; return true; }
 // linha do centro da mira, a começar à altura do jogador para não acertar no que está atrás dele
 const altura = P => P.y + lerp(1.32, .85, P.baixa || 0);
 function centro(G) { const P = G.P, c = G.cam.position, d = new THREE.Vector3(); G.cam.getWorldDirection(d); return [mais(c, d, Math.max(0, (P.x - c.x) * d.x + (altura(P) - c.y) * d.y + (P.z - c.z) * d.z)), { x: d.x, y: d.y, z: d.z }]; }
 // quanto está aberta a mira: alarga depressa e fecha devagar
 function abre(G, dt) {
-  const P = G.P, v = P.anim, A = PRECISAO, m = G.keys.has('Aim') && pode(G), a = m ? A.mirarAndar * clamp((v - .1) / 1.6, 0, 1) : v < 3.7 ? lerp(A.parado, A.andar, clamp((v - .1) / 3, 0, 1)) : lerp(A.andar, A.correr, clamp((v - 3.8) / 2.4, 0, 1)); let q = a * (1 - .35 * (P.baixa || 0)) + (P.air ? A.ar : 0);
+  const P = G.P, v = P.anim, A = PRECISAO, W = ARMAS[G.weapon], m = G.keys.has('Aim') && pode(G); if (W.leque) { const q = W.leque * (m ? .94 : 1) + .006 * clamp(v / 6, 0, 1) + (P.air ? .01 : 0); G.recuo = 0; G.cone = damp(G.cone ?? q, q, 12, dt); return; }   // o leque do chumbo é quase sempre o mesmo, com ou sem mira
+  const a = W.luneta && !m ? A.correr * .7 : m ? A.mirarAndar * clamp((v - .1) / 1.6, 0, 1) : v < 3.7 ? lerp(A.parado, A.andar, clamp((v - .1) / 3, 0, 1)) : lerp(A.andar, A.correr, clamp((v - 3.8) / 2.4, 0, 1)); let q = a * (1 - .35 * (P.baixa || 0)) + (P.air ? A.ar : 0);
   if (P.rola) q = A.correr;
   G.recuo = m ? 0 : Math.max(0, (G.recuo || 0) - dt * .045); G.cone = damp(G.cone ?? q, q, q > (G.cone ?? 0) ? 16 : 9, dt); if (q === 0 && G.cone < .0012) G.cone = 0;
 }
 export const cone = G => Math.min(.13, (G.cone || 0) + (G.recuo || 0));
+// que parte da vida tira este tiro
+const golpe = (W, r) => { let g = W.peito && r.zona === 'corpo' && r.meio < .62 ? W.peito : W.dano[r.zona]; if (W.perde) g *= lerp(1, W.perde[2], clamp((r.d - W.perde[0]) / (W.perde[1] - W.perde[0]), 0, 1)); return g; };
 function dispara(G) {
-  const P = G.P, W = ARMAS[G.weapon]; if (G.pente[G.weapon] < 1) { G.rajada = 0; G.balaT = .25; G.snd.sfx('seco'); if (G.time - (G.secoT ?? -9) > 4) { G.secoT = G.time; G.hud.toast(!quantas(G, W.municao) ? 'Ficaste sem balas.' : document.body.classList.contains('touch') ? 'Sem balas. Toca em Recarga.' : 'Sem balas. Carrega no R para recarregar.'); } return; }
+  const P = G.P, W = ARMAS[G.weapon]; if (G.pente[G.weapon] < 1) { G.rajada = 0; G.balaT = .25; G.snd.sfx('seco'); if (G.time - (G.secoT ?? -9) > 4) { G.secoT = G.time; G.hud.toast(!quantas(G, W.municao) ? `Ficaste sem ${W.umaUma ? 'cartuchos' : 'balas'}.` : document.body.classList.contains('touch') ? 'Vazia. Toca em Recarga.' : 'Vazia. Carrega no R para recarregar.'); } return; }
   G.pente[G.weapon]--; G.balaT = W.cadencia; G.aimU = G.time + .9; if (P.pose !== 'aim') P.setPose('aim'); P.h = G.camYaw;
-  const peito = { x: P.x, y: altura(P), z: P.z }; let [o, d] = centro(G), r = raio(G, o, d, W.alcance);
+  const zoom = G.lun > .5, peito = zoom ? { ...G.cam.position } : { x: P.x, y: altura(P), z: P.z }; if (zoom) { peito.x = G.cam.position.x; peito.y = G.cam.position.y; peito.z = G.cam.position.z; } let [o, d] = centro(G), r = raio(G, o, d, W.alcance);
   if (r.tipo !== 'pessoa' && document.body.classList.contains('touch')) { // no telemóvel, um tiro que passa rente vai ao tronco
-    let b = null, ba = .07; for (const p of [...G.peds, ...G.cars.map(v => v.driver), ...G.online.list, ...G.online.agentes]) { const z = p && p !== P && !p.morto && !p.fixed && p.zonaQ >= G.crowd.quadro && p.zonas?.find(z => z[0] === 'corpo'); if (!z) continue; const q = rumo(o, { x: (z[1] + z[4]) / 2, y: (z[2] + z[5]) / 2, z: (z[3] + z[6]) / 2 }), a = Math.acos(clamp(q.x * d.x + q.y * d.y + q.z * d.z, -1, 1)); if (a < ba && dist(p, P) < 45) { const e = raio(G, o, q, W.alcance); if (e.p === p) { ba = a; b = [q, e]; } } } if (b) [d, r] = b; }
-  const ab = cone(G); if (ab > 0) { // a bala cai num ponto ao acaso dentro da mira
-    const a = rnd(Math.PI * 2), t = Math.tan(ab) * Math.sqrt(rnd()), h = Math.hypot(d.x, d.z) || 1, u = Math.cos(a) * t, v = Math.sin(a) * t, X = d.z / h, Z = -d.x / h, e = { x: d.x + X * u - d.x * d.y / h * v, y: d.y + h * v, z: d.z + Z * u - d.z * d.y / h * v }, l = Math.hypot(e.x, e.y, e.z); d = { x: e.x / l, y: e.y / l, z: e.z / l }; r = raio(G, o, d, W.alcance); }
-  let q = mais(o, d, r.t); const boca = { x: P.x + Math.sin(P.h) * .62 - Math.cos(P.h) * .06, y: peito.y + .1 + Math.sin(P.mira) * .6, z: P.z + Math.cos(P.h) * .62 + Math.sin(P.h) * .06 };
-  // se houver uma parede ou um carro entre a arma e o alvo, a bala fica aí
-  const f = rumo(peito, q), e = raio(G, peito, f, Math.max(.01, dist3(peito, q) - .12)); if (e.tipo && e.tipo !== 'chao' && !(e.tipo === 'pessoa' && e.p === r.p)) { r = e; q = mais(peito, f, e.t); }
-  P.coice = 1; G.online.tiro(); G.camPitch = clamp(G.camPitch - W.coice, -.55, 1.25); G.camYaw += rnd(-.004, .004); if (!G.keys.has('Aim')) G.recuo = Math.min(.04, (G.recuo || 0) + PRECISAO.tiro); G.snd.sfx('tiro');
-  G.glow.emit({ ...boca, life: .05, s: .75, r: 1, gg: .8, b: .42 }); G.glow.emit({ ...boca, life: .09, s: .35, r: 1, gg: .95, b: .8 }); G.smoke.emit({ ...boca, life: .5, s: .12, grow: .5, a: .3, vy: .4, r: .75, gg: .75, b: .75 });
+    let b = null, ba = .07 * Math.min(1, G.cam.fov / 55); for (const p of [...G.peds, ...G.cars.map(v => v.driver), ...G.online.list, ...G.online.agentes]) { const z = p && p !== P && !p.morto && !p.fixed && p.zonaQ >= G.crowd.quadro && p.zonas?.find(z => z[0] === 'corpo'); if (!z) continue; const q = rumo(o, { x: (z[1] + z[4]) / 2, y: (z[2] + z[5]) / 2, z: (z[3] + z[6]) / 2 }), a = Math.acos(clamp(q.x * d.x + q.y * d.y + q.z * d.z, -1, 1)); if (a < ba && dist(p, P) < Math.max(45, zoom ? 110 : 0)) { const e = raio(G, o, q, W.alcance); if (e.p === p) { ba = a; b = [q, e]; } } } if (b) [d, r] = b; }
+  // cada bala, ou cada bago de chumbo, cai num ponto ao acaso dentro da mira
+  const ab = cone(G), S = [], boca = { x: P.x + Math.sin(P.h) * W.boca - Math.cos(P.h) * .06, y: altura(P) + .1 + Math.sin(P.mira) * W.boca, z: P.z + Math.cos(P.h) * W.boca + Math.sin(P.h) * .06 };
+  for (let n = 0; n < (W.chumbos || 1); n++) {
+    let D = d, R = r; if (ab > 0) { const a = rnd(Math.PI * 2), t = Math.tan(ab) * Math.sqrt(rnd()), h = Math.hypot(d.x, d.z) || 1, u = Math.cos(a) * t, v = Math.sin(a) * t, X = d.z / h, Z = -d.x / h, e = { x: d.x + X * u - d.x * d.y / h * v, y: d.y + h * v, z: d.z + Z * u - d.z * d.y / h * v }, l = Math.hypot(e.x, e.y, e.z); D = { x: e.x / l, y: e.y / l, z: e.z / l }; R = raio(G, o, D, W.alcance); }
+    let q = mais(o, D, R.t); const f = rumo(peito, q), e = raio(G, peito, f, Math.max(.01, dist3(peito, q) - .12)); if (e.tipo && e.tipo !== 'chao' && !(e.tipo === 'pessoa' && e.p === R.p)) { R = e; q = mais(peito, f, e.t); }   // se houver uma parede ou um carro entre a arma e o alvo, a bala fica aí
+    R.d = dist3(peito, q); S.push([R, q, D]);
+  }
+  P.coice = 1; P.ciclo = W.cicla ? 1 : 0; G.online.tiro(); G.camPitch = clamp(G.camPitch - W.coice, -.55, 1.25); G.camYaw += rnd(-.004, .004); if (!G.keys.has('Aim')) G.recuo = Math.min(.04, (G.recuo || 0) + PRECISAO.tiro); G.snd.sfx(W.som);
+  const gr = W.boca > 1 ? 1.7 : 1; G.glow.emit({ ...boca, life: .05, s: .75 * gr, r: 1, gg: .8, b: .42 }); G.glow.emit({ ...boca, life: .09, s: .35, r: 1, gg: .95, b: .8 }); G.smoke.emit({ ...boca, life: .5 * gr, s: .12 * gr, grow: .5 * gr, a: .3, vy: .4, r: .75, gg: .75, b: .75 });
   G.smoke.emit({ x: boca.x - Math.sin(P.h) * .2, y: boca.y + .05, z: boca.z - Math.cos(P.h) * .2, vx: -Math.cos(P.h) * rnd(1.2, 2), vy: rnd(1.4, 2.2), vz: Math.sin(P.h) * rnd(1.2, 2), g: 9, life: .5, s: .045, r: .85, gg: .62, b: .22 }); // cápsula
-  const L = dist3(boca, q), n = Math.min(10, L | 0), u = rumo(boca, q); for (let i = 1; i <= n; i++) G.glow.emit({ ...mais(boca, u, L * i / (n + 1)), life: .05, s: .09, r: 1, gg: .85, b: .55 });
-  if (r.tipo === 'carro') G.desprende(r.v); for (const e of r.vid) G.desprende(e.v);
-  if (r.vid.length) { G.snd.sfx('vidro'); for (const e of r.vid) { parteVidro(e.v, e.k, e.u, e.w); G.online.vidro(e.v, e.k, e.u, e.w); if (e.v.ai?.kind === 'traffic') e.v.ai.scared = 8; } }
-  if (r.tipo === 'pessoa') acerta(G, r, q, d); else if (r.tipo) { const t = r.tipo === 'chao' ? [.62, .55, .45] : [.8, .78, .73]; if (r.tipo === 'carro') { r.v.hp -= 9; G.online.chapa(r.v); if (r.v.driver && r.v.ai?.kind === 'traffic') r.v.ai.scared = 6; } for (let i = 0; i < 4; i++) G.smoke.emit({ ...q, vx: rnd(-1, 1) - d.x, vy: rnd(.3, 1.6), vz: rnd(-1, 1) - d.z, g: 3, life: rnd(.25, .5), s: .1, grow: .5, a: .7, r: t[0], gg: t[1], b: t[2] }); if (r.tipo === 'carro') for (let i = 0; i < 5; i++) G.glow.emit({ ...q, vx: rnd(-3, 3), vy: rnd(0, 3), vz: rnd(-3, 3), g: 9, life: .2, s: .08, r: 1, gg: .8, b: .4 }); }
-  for (const p of G.peds) if (p !== r.p && dist(p, P) < 32 && ['walk', 'stand', 'seat', 'wait'].includes(p.st)) G.scare(p, P, 9);
+  const quem = new Map(), chapas = new Map(), furos = new Map(); for (const [r, q, d] of S) {
+    const L = dist3(boca, q), n = Math.min(W.chumbos ? 3 : 10, L | 0), u = rumo(boca, q); if (!zoom || L > 20) for (let i = 1; i <= n; i++) G.glow.emit({ ...mais(boca, u, L * i / (n + 1)), life: .05, s: W.chumbos ? .05 : .09, r: 1, gg: .85, b: .55 });
+    for (const e of r.vid) { G.desprende(e.v); const k = e.v.type + e.v.x + '|' + e.k, m = furos.get(k) || 0; if (m > 1) continue; furos.set(k, m + 1); if (!m) G.snd.sfx('vidro', W.chumbos ? .7 : 1); parteVidro(e.v, e.k, e.u, e.w); G.online.vidro(e.v, e.k, e.u, e.w); if (e.v.ai?.kind === 'traffic') e.v.ai.scared = 8; }
+    if (r.tipo === 'pessoa') { const g = golpe(W, r), h = quem.get(r.p); if (!h) quem.set(r.p, { r, q, d, g, m: g }); else { h.g += g; if (g > h.m) { h.m = g; h.r = r; h.q = q; } } continue; } if (!r.tipo) continue;
+    const t = r.tipo === 'chao' ? [.62, .55, .45] : [.8, .78, .73]; if (r.tipo === 'carro') { G.desprende(r.v); r.v.hp -= W.carro; chapas.set(r.v, (chapas.get(r.v) || 0) + W.carro); if (r.v.driver && r.v.ai?.kind === 'traffic') r.v.ai.scared = 6; }
+    for (let i = 0; i < (W.chumbos ? 1 : 4); i++) G.smoke.emit({ ...q, vx: rnd(-1, 1) - d.x, vy: rnd(.3, 1.6), vz: rnd(-1, 1) - d.z, g: 3, life: rnd(.25, .5), s: .1, grow: .5, a: .7, r: t[0], gg: t[1], b: t[2] }); if (r.tipo === 'carro') for (let i = 0; i < (W.chumbos ? 1 : 5); i++) G.glow.emit({ ...q, vx: rnd(-3, 3), vy: rnd(0, 3), vz: rnd(-3, 3), g: 9, life: .2, s: .08, r: 1, gg: .8, b: .4 });
+  }
+  for (const [v, n] of chapas) G.online.chapa(v, n); for (const h of quem.values()) acerta(G, h);
+  for (const p of G.peds) if (!quem.has(p) && dist(p, P) < (W.boca > 1 ? 50 : 32) && ['walk', 'stand', 'seat', 'wait'].includes(p.st)) G.scare(p, P, 9);
   if (G.time - (G.tiroC ?? -9) > 3) { G.tiroC = G.time; G.crime(1); }
 }
-function acerta(G, r, q, d) {
-  const p = r.p, P = G.P; if (r.npc) { G.bubble(pick(['Vira isso para lá!', 'Tem juízo, rapaz!']), p); return; }
+function acerta(G, { r, q, d, g }) {
+  const p = r.p, P = G.P; g = Math.min(1, g); if (r.npc) { G.bubble(pick(['Vira isso para lá!', 'Tem juízo, rapaz!']), p); return; }
   for (let i = 0; i < 5; i++) G.smoke.emit({ ...q, vx: rnd(-.8, .8) + d.x, vy: rnd(-.2, 1.1), vz: rnd(-.8, .8) + d.z, g: 5, life: rnd(.2, .4), s: .09, grow: .25, a: .8, r: .42, gg: .05, b: .04 });
-  { const m = G.online.fere(p, r.zona); if (m) { const cop = !!p.cop; G.snd.sfx('hit', .5); G.hud.acerto(r.zona, m.fim); if (m.fim) { if (cop) p.morto = 1; G.crime(cop ? 3 : 1.6); } else G.crime(cop ? 1.5 : .8); return; } }   // é de outro jogador: quem desconta a vida é ele
-  p.tiros = (p.tiros || 0) + 1 / TIROS[r.zona]; G.snd.sfx('hit', .5); const fim = p.tiros > .999; G.hud.acerto(r.zona, fim);
+  { const m = G.online.fere(p, r.zona, g, G.weapon); if (m) { const cop = !!p.cop; G.snd.sfx('hit', .5); G.hud.acerto(r.zona, m.fim); if (m.fim) { if (cop) p.morto = 1; G.crime(cop ? 3 : 1.6); } else G.crime(cop ? 1.5 : .8); return; } }   // é de outro jogador: quem desconta a vida é ele
+  p.tiros = (p.tiros || 0) + g; G.snd.sfx('hit', .5); const fim = p.tiros > .999; G.hud.acerto(r.zona, fim);
   if (r.carro) { const v = r.carro, cop = p.look.tipo === 'gnr'; if (v.ai?.kind === 'traffic') v.ai.scared = 12; if (fim) { G.mataNoCarro(v); G.stats.ko++; G.crime(cop ? 3 : 1.6); } else G.crime(cop ? 1.5 : .8); return; }
-  if (fim) { const luta = p.st === 'fight', cop = p.st === 'cop'; if (p.pose === 'down') p.hp = 0; else G.ko(p, P, r.zona === 'cabeca' ? 2.2 : 1.6); p.morto = 1; p.say = null; G.stats.ko++; if (!luta) G.crime(cop ? 3 : 1.6); }
+  if (fim) { const luta = p.st === 'fight', cop = p.st === 'cop'; if (p.pose === 'down') p.hp = 0; else G.ko(p, P, G.weapon === 2 ? 5 : r.zona === 'cabeca' ? 2.2 : 1.6); p.morto = 1; p.say = null; G.stats.ko++; if (!luta) G.crime(cop ? 3 : 1.6); }
   else if (p.pose !== 'down') { p.x += d.x * .12; p.z += d.z * .12; if (p.st === 'cop') G.crime(1.5); else if (p.st !== 'fight') { G.scare(p, P, 12); G.crime(.8); } }
 }

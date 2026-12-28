@@ -34,11 +34,14 @@ const CARTA = [
 const PRECO = { glock: 150, balas: .5 };   // em euros; as balas vendem-se à unidade e a conta arredonda para cima
 
 export class Sala {
-  constructor(G) {
+  constructor(G) { this.monta(G); }
+  monta(G) {
     this.G = G; this.nivel = 0; const w = this.w = G.w, casa = w.B[CASA_FIDALGO], F = this.F = casa.F[2]; this.FL = w.shopAt.find(s => s.cafe && s.f === F).N; this.R0 = Math.atan2(F.nx, F.nz);
     this.g = new THREE.Group(); this.g.position.set(F.p[0], this.FL, F.p[1]); this.g.rotation.y = this.R0; w.group.add(this.g);
-    this.constroi(); this.paredes(); this.chao(); this.gente(); this.g.updateMatrixWorld(true); CASA.m.value.copy(this.g.matrixWorld).invert(); CASA.on.value = 1;
+    this.constroi(); this.paredes(); this.chao(); this.gente(); this.g.updateMatrixWorld(true); this.inv = this.g.matrixWorld.clone().invert(); this.luzTipo = 1; this.ilumina();
   }
+  // a gente que está cá dentro apanha a luz desta casa (só uma de cada vez: a que estiver mais perto)
+  ilumina() { CASA.m.value.copy(this.inv); CASA.on.value = this.luzTipo; }
   // de medidas da casa para o mundo e ao contrário
   mundo(x, z) { return [this.F.x(x, z), this.F.z(x, z)]; }
   local(p) { const F = this.F, a = p.x - F.p[0], b = p.z - F.p[1]; return [a * F.dx + b * F.dz, a * F.nx + b * F.nz]; }
@@ -51,7 +54,7 @@ export class Sala {
   chao() {
     const { w, F, FL } = this, H = w.H, DEG = [[.95, 2.45, .95], [4.78, 6.72, .5]];
     w.H = (X, Z, y = 0) => {
-      const a = X - F.mx, b = Z - F.mz; if (a * a + b * b > 100) return H(X, Z); const x = (X - F.p[0]) * F.dx + (Z - F.p[1]) * F.dz, z = (X - F.p[0]) * F.nx + (Z - F.p[1]) * F.nz;
+      const a = X - F.mx, b = Z - F.mz; if (a * a + b * b > 100) return H(X, Z, y); const x = (X - F.p[0]) * F.dx + (Z - F.p[1]) * F.dz, z = (X - F.p[0]) * F.nx + (Z - F.p[1]) * F.nz;
       if (z > 0) { for (const [p, q, l] of DEG) if (x > p && x < q && z < l) return Math.max(H(X, Z), lerp(FL, H(X, Z), clamp((z - .12) / (l - .12), 0, 1))); return H(X, Z); }
       if (x < -.05 || x > 9.98 + z * .09 || z < -5.15 - (x + .5) * .24) return H(X, Z);
       if (x > 8.2 && z < PZ) return FL + Math.max(.055 * clamp((PZ - z) / .08, 0, 1), rampa(z)); return y > FL + 2 ? FL + ALTO : FL;

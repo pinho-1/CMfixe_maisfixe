@@ -1,12 +1,13 @@
 import { THREE, Geo, TAU, rgb, pick, dist } from './util.js';
 import { Person, LOOK, braco } from './actors.js';
 import { CORPO } from './corpo.js';
-import { ITENS, PRECO } from './inventario.js';
+import { ITENS, PRECO, quantas, mete } from './inventario.js';
+import { ARMAS } from './pistola.js';
 
 // O senhor parado no largo da Rua Zeca Afonso. É uma personagem inventada, como todas as do jogo: não tem nome, placa nem marca no mapa, e só ao pé dele se percebe o que traz na bolsa.
 const LOOKV = { tipo: 'largo', skin: 0xc78c64, hair: 0x9b968c, top: 0x24262a, leg: 0x24262a, shoe: 0x1b1c1e }, RISCA = rgb(0x8f2f2a), COURO = rgb(0x6a3f1f), COUROE = rgb(0x432610), LATAO = rgb(0xb8964a), SALS = rgb(0xa8452a), SALSE = rgb(0x7d2c1a), LENTE = rgb(0x0b0c0e), FIO = rgb(0xd8c9a0);
 // mão esquerda à frente do peito, a mostrar um saquinho: [para o lado, altura, para a frente] a partir dos pés
-const MAO = [.17, 1.2, .43], COTOVELO = [.8, -.6, -.3], ERVA = rgb(0x5d8a3a), ERVAE = rgb(0x3d6226), PLASTICO = rgb(0xc9d6d2), PERTO = 2.1, CARTA = ['erva', 'pastilhas', 'compensam', 'analgesicos', 'piti'];
+const MAO = [.17, 1.2, .43], COTOVELO = [.8, -.6, -.3], ERVA = rgb(0x5d8a3a), ERVAE = rgb(0x3d6226), PLASTICO = rgb(0xc9d6d2), PERTO = 2.1, CARTA = ['erva', 'pastilhas', 'compensam', 'analgesicos', 'piti', 'glock', 'balas'];
 const OLA = ['Psst. Ó amigo, chega cá.', 'Boas. Precisas de alguma coisa?', 'Então, tudo em ordem?', 'Anda cá, que eu não mordo. A salsicha é que é minha.'];
 const VENDA = ['Tu não me viste.', 'Boa escolha, sim senhor.', 'Guarda isso, guarda isso.', 'Troco? Aqui não há troco.', 'Volta sempre, mas disfarça.'];
 const RUA = ['Isto hoje está fraco.', 'Quem é que me comeu metade da salsicha?', 'Eu? Eu estou só a apanhar sol.', 'O café ali da esquina é bom.', 'Não olhes para a bolsa, olha para mim.'];
@@ -71,10 +72,17 @@ export class Vendedor {
   }
   // o que aparece a quem está ao pé dele
   interage(E) { const G = this.G; if (dist(G.P, this.p) > PERTO || G.P.nada || G.P.pose === 'down') return ''; if (E) this.abre(); return 'E: comprar (comédia garantida)'; }
-  abre() {
-    const G = this.G; G.P.h = Math.atan2(this.p.x - G.P.x, this.p.z - G.P.z); G.sala.abreCarta('Ora vê lá isto', 'O que ele tem na bolsa', CARTA.map(id => ({ id, n: ITENS[id].nome, d: ITENS[id].nota, p: PRECO[id] })), i => {
-      const antes = G.money; G.leva(i.p, i.id, `${i.n} no inventário.`); if (G.money < antes) G.bubble(pick(VENDA), this.p);
-    }); this.meu = G.carta;
+  abre(n = 0) {
+    const G = this.G, S = G.sala, diz = () => G.bubble(pick(VENDA), this.p); G.P.h = Math.atan2(this.p.x - G.P.x, this.p.z - G.P.z);
+    S.abreCarta('Ora vê lá isto', 'O que ele tem na bolsa', CARTA.map(id => ({ id, n: ITENS[id].nome, d: ITENS[id].nota, p: PRECO[id], pt: id === 'balas' ? '0,50 €' : id === 'glock' && quantas(G, id) ? 'Já tens' : null })), i => {
+      const antes = G.money; if (i.id === 'balas') { S.quantos('balas', () => { const c = CARTA.indexOf('balas'); this.abre(c); if (G.money < antes) diz(); }); return; }
+      if (i.id === 'glock') { this.glock(i.p); if (G.money < antes) { this.abre(CARTA.indexOf('glock')); diz(); } return; }
+      G.leva(i.p, i.id, `${i.n} no inventário.`); if (G.money < antes) diz();
+    }); this.meu = G.carta; if (n) S.marca(n);
+  }
+  glock(preco) {
+    const G = this.G; if (quantas(G, 'glock')) { G.hud.toast('Já tens uma Glock 18.'); return; } if (!mete(G, 'glock', 1, 1)) { G.hud.toast('Não tens lugar no inventário.', 'bad'); return; } if (!G.paga(preco)) return;
+    mete(G, 'glock', 1); G.pente[1] = ARMAS[1].pente; G.hud.toast('Glock 18 no inventário, com o carregador cheio.', 'good'); G.save();
   }
   // baforadas de quem acabou de fumar
   fuma(dt) {

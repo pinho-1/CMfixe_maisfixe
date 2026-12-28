@@ -27,6 +27,8 @@ const GENTE = {
     cara: { larg: 1, alt: 1.05, queixo: .95, nariz: [1.45, 1.1, .7, .6], rubor: 1.2, olho: .75, olheira: 1.2, sob: [1.3, .3, -.7], boca: -.35, orelha: 1.25, cova: 1.2, sombra: .35, bigode: .95 } },
   esguio: { perna: 1.03, tronco: .57, ombro: .185, cinta: .135, barriga: .03, costas: .9, afasta: .03, peito: -.01, pescoco: .05, membro: .82, gordo: .85, calvo: 1, fecho: 1, gola: 1, jeito: [.02, .85, 'bolso'],
     cara: { larg: .84, alt: 1.14, queixo: .72, nariz: [1.6, .8, .9, .8], olho: .95, olheira: 1.8, sob: [1.1, -.6, .3], boca: -.4, torta: -.8, cova: 3, maca: 1.9, ponta: 1.5, orelha: 1.2, cor: .4 } },
+  largo: { perna: .89, tronco: .55, ombro: .19, cinta: .142, barriga: .03, costas: .1, afasta: .04, peito: .005, pescoco: .02, membro: .88, calvo: 1, barba: .1, fecho: 1, gola: 1, jeito: [.03, .9, ''],
+    cara: { larg: .95, alt: 1.07, queixo: .88, nariz: [1.5, 1.2, .5, .3], rubor: 1.5, olho: .6, olheira: 1.1, sob: [1.7, -.6, .2], boca: -.1, torta: .3, testa: 1.5, cova: 1.8, maca: 1.5, ponta: 1.2, orelha: 1.3, bigode: 1.1 } },
   mulher: { perna: .83, tronco: .53, ombro: .18, cinta: .165, barriga: .07, costas: .1, afasta: .02, peito: .03, pescoco: .01, membro: .95, linha: .44, vol: .05, comprido: .6, fecho: 1, jeito: [.04, .95, ''],
     cara: { larg: 1.03, alt: 1, queixo: .84, boch: .4, nariz: [.9, 1.05, -.2, 0], olho: .6, olheira: .8, sob: [.9, .3, -.3], boca: -.1, torta: .4, maca: 1.5, labio: 1.2, cor: 1.1 } },
   avo: { perna: .64, tronco: .47, ombro: .16, cinta: .17, barriga: .16, costas: 1.35, afasta: 0, peito: .02, pescoco: -.01, membro: .92, saia: 1, linha: .44, vol: .05, coque: 1, botoes: 1, colete: 1, colCor: 0x34323a, jeito: [.06, .6, ''],

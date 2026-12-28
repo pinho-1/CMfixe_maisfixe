@@ -4,9 +4,9 @@ import { CORPO } from './corpo.js';
 import { ITENS, PRECO } from './inventario.js';
 
 // O senhor parado no largo da Rua Zeca Afonso. É uma personagem inventada, como todas as do jogo: não tem nome, placa nem marca no mapa, e só ao pé dele se percebe o que traz na bolsa.
-const LOOKV = { tipo: 'mecanico', skin: 0xc78c64, hair: 0x9b968c, top: 0x5a1f2c, leg: 0x5a1f2c, shoe: 0xd6d2c6 }, CREME = rgb(0xe6dcc0), COURO = rgb(0x6a3f1f), COUROE = rgb(0x432610), LATAO = rgb(0xb8964a), SALS = rgb(0xa8452a), SALSE = rgb(0x7d2c1a), LENTE = rgb(0x0b0c0e), FIO = rgb(0xd8c9a0);
+const LOOKV = { tipo: 'largo', skin: 0xc78c64, hair: 0x9b968c, top: 0x24262a, leg: 0x24262a, shoe: 0x1b1c1e }, RISCA = rgb(0x8f2f2a), COURO = rgb(0x6a3f1f), COUROE = rgb(0x432610), LATAO = rgb(0xb8964a), SALS = rgb(0xa8452a), SALSE = rgb(0x7d2c1a), LENTE = rgb(0x0b0c0e), FIO = rgb(0xd8c9a0);
 // mão esquerda à frente do peito, a mostrar um saquinho: [para o lado, altura, para a frente] a partir dos pés
-const MAO = [.17, 1.13, .47], COTOVELO = [.8, -.6, -.3], ERVA = rgb(0x5d8a3a), ERVAE = rgb(0x3d6226), PLASTICO = rgb(0xc9d6d2), PERTO = 2.1, CARTA = ['erva', 'pastilhas', 'compensam', 'analgesicos', 'piti'];
+const MAO = [.17, 1.2, .43], COTOVELO = [.8, -.6, -.3], ERVA = rgb(0x5d8a3a), ERVAE = rgb(0x3d6226), PLASTICO = rgb(0xc9d6d2), PERTO = 2.1, CARTA = ['erva', 'pastilhas', 'compensam', 'analgesicos', 'piti'];
 const OLA = ['Psst. Ó amigo, chega cá.', 'Boas. Precisas de alguma coisa?', 'Então, tudo em ordem?', 'Anda cá, que eu não mordo. A salsicha é que é minha.'];
 const VENDA = ['Tu não me viste.', 'Boa escolha, sim senhor.', 'Guarda isso, guarda isso.', 'Troco? Aqui não há troco.', 'Volta sempre, mas disfarça.'];
 const RUA = ['Isto hoje está fraco.', 'Quem é que me comeu metade da salsicha?', 'Eu? Eu estou só a apanhar sol.', 'O café ali da esquina é bom.', 'Não olhes para a bolsa, olha para mim.'];
@@ -26,9 +26,9 @@ function acessorios(Q) {
   const peca = (par, x, y, z, rx, rz, len, r) => { const o = M().multiplyMatrices(par, M().makeTranslation(x, y, z)).multiply(M().makeRotationX(rx)); if (rz) o.multiply(M().makeRotationZ(rz)); return [o, M().multiplyMatrices(o, M().makeScale(r, len, r))]; };
   const A = M().makeTranslation(0, Q.perna, 0), u = .28 * Q.br, v = .235 * Q.br;
   for (const s of [-1, 1]) { // riscas das mangas e das pernas, com os ângulos de quem está parado (ver draw em actors.js)
-    const [c, cg] = peca(A, s * Q.px, 0, 0, 0, s * (.06 * .4 + Q.ab), .43 * Q.q, Q.coxa); risca(CORPO.coxa, cg, s, -.1, -1, CREME); const [, kg] = peca(c, 0, -.43 * Q.q, 0, 0, 0, .405 * Q.q, .068 * Q.lm); risca(CORPO.canela, kg, s, 0, -.93, CREME);
+    const [c, cg] = peca(A, s * Q.px, 0, 0, 0, s * (.06 * .4 + Q.ab), .43 * Q.q, Q.coxa); risca(CORPO.coxa, cg, s, -.1, -1, RISCA); const [, kg] = peca(c, 0, -.43 * Q.q, 0, 0, 0, .405 * Q.q, .068 * Q.lm); risca(CORPO.canela, kg, s, 0, -.93, RISCA);
     const [a, z, e, f] = s > 0 ? braco(A, [Q.ox, Q.oy, Q.oz], u, v + .085 * Q.mao, MAO, COTOVELO) : [.03, s * .15, -.2, 0];
-    const [b, bg] = peca(A, s * Q.ox, Q.oy, Q.oz, a, z, u, .06 * Q.lm); risca(CORPO.manga, bg, s, .02, -1, CREME); const [, pg] = peca(b, 0, -u, 0, e, f, v, .048 * Q.lm); risca(CORPO.punho, pg, s, 0, -.8, CREME);
+    const [b, bg] = peca(A, s * Q.ox, Q.oy, Q.oz, a, z, u, .06 * Q.lm); risca(CORPO.manga, bg, s, .02, -1, RISCA); const [, pg] = peca(b, 0, -u, 0, e, f, v, .048 * Q.lm); risca(CORPO.punho, pg, s, 0, -.8, RISCA);
   }
   // cinto da bolsa à volta da barriga, um pouco descaído para o lado dela
   const T = Q.tronco, cx = a => .13 - .035 * Math.sin(a), volta = (a, dy, k) => { const p = raio(T, [0, cx(a) + dy, .01], [Math.sin(a), 0, Math.cos(a)]); return pt(A, [p[0] * k, p[1], .01 + (p[2] - .01) * k]); }, N = 26;
@@ -61,7 +61,7 @@ function acessorios(Q) {
 export class Vendedor {
   constructor(G) {
     this.G = G; const { x, z } = G.w.zeca, p = this.p = G.npc.largo = new Person(x, z, LOOK(LOOKV), { scale: 1 }); p.h = -.6; p.fixed = true; G.w.addEdge(x - .03, z, x + .03, z, G.w.H(x, z) + 1.7, .3); this.ruaT = 12;
-    const m = this.m = new THREE.Mesh(acessorios(G.crowd.T.mecanico), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = true; G.scene.add(m);
+    const m = this.m = new THREE.Mesh(acessorios(G.crowd.T.largo), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = true; G.scene.add(m);
   }
   passo(dt) {
     const G = this.G, P = G.P, p = this.p, d = dist(P, p); this.m.visible = d < 70 || !!G.dentro && dist(G.dentro, p) < 70; if (this.m.visible) { this.m.position.set(p.x, p.y, p.z); this.m.rotation.y = p.h; const s = Math.sin(p.h), c = Math.cos(p.h), [a, b, e] = MAO; p.agarra = { g: 1, w: 1, polo: COTOVELO, alvo: [p.x + a * c + e * s, p.y + b, p.z - a * s + e * c] }; }

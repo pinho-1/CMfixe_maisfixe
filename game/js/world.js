@@ -8,6 +8,7 @@ import { SHOPSIGN } from './signs.js';
 import { places, SPEC, MUROS } from './places.js';
 import { street, mobilia } from './street.js';
 import { vidros } from './cafes.js';
+import { relevo, limpa, pisoDuplo } from './liberdade.js';
 export { U, E };
 
 const DRIVE = new Set(['primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'service', 'unknown', 'track']);
@@ -18,6 +19,7 @@ export async function loadWorld(scene, onp, small = false) {
   const tex = await new THREE.TextureLoader().loadAsync('data/ground.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const tick = () => new Promise(r => setTimeout(r, 0)); await tick();
   const { x0, z0, size, n: N } = T, CELL = size / N, hh = Float32Array.from(T.h, v => v / 50);
+  limpa(T); const malha = relevo(hh, N, x0, z0, CELL);
   const w = { T, x0, z0, size, names: T.names, group: new THREE.Group(), lamps: [], cull: [], roads: [], nodes: T.nodes.map(([x, z]) => ({ x: x / 10, z: z / 10, e: [] })), night: [] };
   scene.add(w.group);
   w.A = details(small ? .5 : 1); await tick(); w.S = signs(small ? .6 : 1, T.names.map((n, i) => ['r' + i, n]), SHOPSIGN(T)); onp(.35, 'A assentar os cubos e a calçada'); await tick();
@@ -48,7 +50,7 @@ export async function loadWorld(scene, onp, small = false) {
   for (let cj = 0; cj < N; cj += CH) for (let ci = 0; ci < N; ci += CH) {
     const pos = [], nor = [], uv = [], idx = [];
     for (let j = 0; j <= CH; j++) for (let i = 0; i <= CH; i++) {
-      const gi = ci + i, gj = cj + j, x = x0 + gi * CELL, z = z0 + gj * CELL, h = (a, b) => hh[clamp(b, 0, N) * (N + 1) + clamp(a, 0, N)];
+      const gi = ci + i, gj = cj + j, x = x0 + gi * CELL, z = z0 + gj * CELL, h = (a, b) => malha[clamp(b, 0, N) * (N + 1) + clamp(a, 0, N)];
       pos.push(x, h(gi, gj), z); uv.push(gi / N, 1 - gj / N);
       const nx = h(gi - 1, gj) - h(gi + 1, gj), nz = h(gi, gj - 1) - h(gi, gj + 1), l = Math.hypot(nx, 2 * CELL, nz); nor.push(nx / l, 2 * CELL / l, nz / l);
       if (i < CH && j < CH) { const o = j * (CH + 1) + i; idx.push(o, o + CH + 1, o + 1, o + CH + 2, o + 1, o + CH + 1); }
@@ -301,11 +303,11 @@ export async function loadWorld(scene, onp, small = false) {
     function set(l, Q) { Q.makeRotationY(l[3]); Q.setPosition(l[0], l[1], l[2]); } }
   w.pools = []; { const g = new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), c = []; for (let i = 0; i < g.attributes.position.count; i++) { const v = i ? 0 : .5; c.push(v, v * .68, v * .32); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
     w.poolMat = new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -12 });
-    const n = new THREE.Vector3(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), Sc = new THREE.Vector3(); w.pools = inst(g, w.poolMat, w.lamps.concat((w.luzCafe || []).filter(l => !w.lamps.some(p => Math.hypot(p[0] - l[0], p[2] - l[2]) < 6)).map(l => [l[0], l[1], l[2], 0, 4, l[3]])), 350, (l, m) => { const o = l[4] === 2 ? 1.2 : l[4] ? 0 : 1.6, x = l[0] + Math.sin(l[3]) * o, z = l[2] + Math.cos(l[3]) * o; n.set(H(x - 3, z) - H(x + 3, z), 6, H(x, z - 3) - H(x, z + 3)).normalize(); const R = l[4] === 4 ? l[5] : l[4] ? 6 : 9; m.compose(V.set(x, H(x, z) + .24, z), Q.setFromUnitVectors(Y, n), Sc.set(R, 1, R)); }, false); w.pools.forEach(m => m.renderOrder = 6); }
+    const n = new THREE.Vector3(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), Sc = new THREE.Vector3(); w.pools = inst(g, w.poolMat, w.lamps.concat((w.luzCafe || []).filter(l => !w.lamps.some(p => Math.hypot(p[0] - l[0], p[2] - l[2]) < 6)).map(l => [l[0], l[1], l[2], 0, 4, l[3], l[4]])), 350, (l, m) => { const o = l[4] === 2 ? 1.2 : l[4] ? 0 : 1.6, x = l[0] + Math.sin(l[3]) * o, z = l[2] + Math.cos(l[3]) * o; n.set(H(x - 3, z) - H(x + 3, z), 6, H(x, z - 3) - H(x, z + 3)).normalize(); const R = l[4] === 4 ? l[5] : l[4] ? 6 : 9; m.compose(V.set(x, (l[6] ?? H(x, z)) + .24, z), Q.setFromUnitVectors(Y, n), Sc.set(R, 1, R)); }, false); w.pools.forEach(m => m.renderOrder = 6); }
   // --- água
   { const g = new Geo(); for (const [pl, ...a] of T.water) { const P = []; for (let i = 0; i < a.length; i += 2) P.push([a[i] / 10, a[i + 1] / 10]); const y = Math.max(...P.map(p => H(p[0], p[1]))) + (pl ? .17 : .12) + (P.some(p => w.onPav(p[0], p[1])) ? .2 : 0), c = pl ? rgb(0x3fb8d8) : rgb(0x5b7d78); for (const t of ear(P)) g.tri(...t.map(i => [P[i][0], y, P[i][1]]), c, {}, {}, {}, UP); }
     if (!g.empty) { const m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 120, specular: 0x99aabb, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); m.onBeforeCompile = s => { s.uniforms.uTime = U.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position.xz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vP; uniform float uTime;').replace('#include <color_fragment>', `#include <color_fragment>\nvec2 q=vP*1.6; float c1=sin(q.x+sin(q.y*1.3+uTime)*1.2)+sin(q.y*1.1+sin(q.x*.9-uTime*.8)*1.3); diffuseColor.rgb*=.86+.34*smoothstep(.2,1.6,abs(c1));`); }; const mesh = new THREE.Mesh(g.build(), m); mesh.receiveShadow = true; w.group.add(mesh); } }
-  buildGraph(w); return w;
+  pisoDuplo(w); buildGraph(w); return w;
 }
 
 // ---------- árvores: tronco, copa escura por dentro e folhas recortadas por fora
@@ -324,7 +326,8 @@ const LEAF = [ // [folha, altura, tronco, copas [x, y, z, rx, ry, n], cor do tro
   ['lfNe', .3, .16, [[0, 1.7, 0, 1.7, 1.5, 28], [0, 3.3, 0, 1.45, 1.35, 20]], 0x7a5f4a, 0x86a862, 1.45],   // 17: pinheiro manso ainda novo, copa até ao chão
   ['lfLanL', .1, .04, [[0, .6, 0, 1.02, .72, 20]], 0x6b5c46, 0xffffff, .8], ['lfLanA', .1, .04, [[0, .6, 0, 1.02, .72, 20]], 0x6b5c46, 0xffffff, .8],   // 18, 19: lantanas
   ['lfSm', .1, .04, [[0, .78, 0, .98, .92, 20]], 0x6b5c46, 0x5d7a45, .85],                                    // 20: arbusto escuro
-  ['lfTip', 2.7, .27, [[0, 6.7, 0, 3.2, 1.25, 38], [2.7, 6, 1.1, 2.2, .95, 18], [-2.5, 6.2, -1.4, 2.2, .95, 18], [.5, 5.9, -2.8, 2, .9, 14]], 0x83796a, 0xb4c491, 1.75]];   // 21: tipuana, copa larga
+  ['lfTip', 2.7, .27, [[0, 6.7, 0, 3.2, 1.25, 38], [2.7, 6, 1.1, 2.2, .95, 18], [-2.5, 6.2, -1.4, 2.2, .95, 18], [.5, 5.9, -2.8, 2, .9, 14]], 0x83796a, 0xb4c491, 1.75],   // 21: tipuana, copa larga
+  ['lfOl', .1, .04, [[0, .7, 0, 1.15, .8, 22]], 0x6b5c46, 0xb9bd62, .9]];   // 22: arbusto baixo e claro, das floreiras
 function treeGeo(w, k, lo) {
   const g = new Geo({ uv: 2 }), one = { uv: w.one }, A = w.A.r, rc = (r, i, j) => ({ uv: [i ? r[2] : r[0], j ? r[3] : r[1]] });
   if (k === 4) { g.lathe(0, -.3, 0, [[.36, 0], [.26, .8], [.21, 3], [.2, 7.2], [.34, 7.6], [.2, 8]], lo ? 5 : 8, rgb(0x857056), one); const r = A.lfPalm, nf = lo ? 11 : 17; for (let i = 0; i < nf; i++) { const a = i * 2.4, up = 1 - i / nf, c = Math.cos(a), s = Math.sin(a); let R0 = .1, y0 = 7.7, px = [], th = .25 + up * 1.05; for (let j = 0; j <= 3; j++) { px.push([R0, y0, j / 3]); R0 += Math.cos(th) * .95; y0 += Math.sin(th) * .95; th -= .75; } for (let j = 0; j < 3; j++) { const [ra, ya, ta] = px[j], [rb, yb, tb] = px[j + 1], W = .42, P = (R, y, o) => [c * R - s * o, y, s * R + c * o], v = t => lerp(r[1], r[3], t), l = [...rgb(up > .4 ? 0xb4cc86 : 0x93a566), .9]; g.quad(P(ra, ya, -W), P(ra, ya, W), P(rb, yb, W), P(rb, yb, -W), l, { uv: [r[0], v(ta)] }, { uv: [r[2], v(ta)] }, { uv: [r[2], v(tb)] }, { uv: [r[0], v(tb)] }, [c * .4, .9, s * .4]); } } return g.build(); }
@@ -351,7 +354,7 @@ function treeGeo(w, k, lo) {
 function trees(w, H, inst) {
   const L = w.T.trees.map(([x, z, k]) => [x / 10, k, z / 10]); if (w.extraTrees) L.push(...w.extraTrees); w.treeMeshes = []; const V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), c = new THREE.Color(), blocked = t => w.push(t[0], t[2], .5).n > 0;
   for (let k = 0; k < LEAF.length; k++) { const a = L.filter(t => t[1] === k && (t[3] || !blocked(t))); if (!a.length) continue; const lo = treeGeo(w, k, true), far = k < 2 || k === 8 ? 380 : 440;
-    for (const m of inst(treeGeo(w, k), w.mat.leaf, a, 170, (t, m, me, i) => { const h = hash(t[0], t[2]), s = t[3] || (k === 3 || k === 6 ? .92 + h * .2 : k === 5 ? .95 + h * .25 : .75 + h * .5), g = w.H(t[0], t[2]); if (k && k !== 11 && (k < 18 || k > 20)) w.addEdge(t[0] - .1, t[2], t[0] + .1, t[2], 1e3, .16); m.compose(V.set(t[0], g, t[2]), Q.setFromAxisAngle(Y, hash(t[2], t[0]) * 6), S.set(s, s * (.92 + hash(t[0]) * .18), s)); me.setColorAt(i, c.setRGB(.88 + h * .2, .92 + hash(t[2]) * .14, .86 + h * .14)); }, true, 48)) {
+    for (const m of inst(treeGeo(w, k), w.mat.leaf, a, 170, (t, m, me, i) => { const h = hash(t[0], t[2]), s = t[3] || (k === 3 || k === 6 ? .92 + h * .2 : k === 5 ? .95 + h * .25 : .75 + h * .5), g = w.H(t[0], t[2]); if (k && k !== 11 && (k < 18 || k === 21)) w.addEdge(t[0] - .1, t[2], t[0] + .1, t[2], 1e3, .16); m.compose(V.set(t[0], g, t[2]), Q.setFromAxisAngle(Y, hash(t[2], t[0]) * 6), S.set(s, s * (.92 + hash(t[0]) * .18), s)); me.setColorAt(i, c.setRGB(.88 + h * .2, .92 + hash(t[2]) * .14, .86 + h * .14)); }, true, 48)) {
       const q = new THREE.InstancedMesh(lo, w.mat.leaf, m.count); q.instanceMatrix = m.instanceMatrix; q.instanceColor = m.instanceColor; q.castShadow = q.receiveShadow = true; q.boundingSphere = m.boundingSphere.clone(); q.userData = { near: 48, far }; for (const f of [m, q]) if (f.geometry.userData.sombra) { f.onBeforeShadow = (r, o, c, s, g) => g.setDrawRange(0, g.userData.sombra); f.onAfterShadow = (r, o, c, s, g) => g.setDrawRange(0, Infinity); } w.cull.push(q); w.group.add(q); w.treeMeshes.push(m, q); } }
 }
 

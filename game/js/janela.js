@@ -16,7 +16,7 @@ export function aponta(p, v, n, yaw, on, dt) {
   let a = p.ap; if (!v || (!on && (!a || a.w < .03))) { p.ap = null; return; } const t = v.t, [bx, by, bz] = banco(t, n), mota = t.bike || t.open; a ||= p.ap = { w: 0, g: -1, l: null, pel: 0, tw: 0, r: 0 }; a.v = v; a.n = n; if (on) a.yaw = yaw;
   const r = wrap(a.yaw - v.h), s = Math.sin(r), c = Math.cos(r), g0 = a.g; let l, pel = 0, tw, R;
   if (mota) {
-    if (s > .3) a.g = 1; else if (s < -.3) a.g = -1; a.fora = 1; R = a.g * r; if (R < -1.2) R += TAU; tw = a.g * clamp(R * .64, -.25, 1.7);
+    if (s > .3) a.g = 1; else if (s < -.3) a.g = -1; a.fora = 1; R = a.g * r; if (R < -1.2) R += TAU; tw = a.g * clamp(R * .6, -.25, 1.4);
     l = [bx + a.g * .18 * Math.cos(tw) + s * .47, by + .5, bz + .06 - a.g * .18 * Math.sin(tw) + c * .47]; R *= a.g;
   } else {
     const S = bx >= 0 ? 1 : -1, cima = Math.max(t.cab[0][4] + .13, by + .52); a.fora = S * s > (a.fora ? -.42 : -.26); R = S * r;

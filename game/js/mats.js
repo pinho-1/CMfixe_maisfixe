@@ -108,6 +108,7 @@ export const roadMaterial = off => {
       vec3 c=vColor.rgb; float w=max(length(fwidth(vP)),.001), kk=floor(vK+.5), sp=floor(kk/32.), k=kk-sp*32.; float fd=1.-smoothstep(.03,.14,w), fm=1.-smoothstep(.1,.5,w);
       float ax=abs(vA.x), e=vA.z-ax, L=8.; vec2 uv=mat2(.92,.39,-.39,.92)*vP;
       if(k==1.||k==21.||k==23.||k==27.) L=0.; else if(k==3.||k==13.) L=1.; else if(k==18.||k==25.) L=2.; else if(k==7.||k==16.||k==24.) L=3.; else if(k==22.){ L=4.; uv=vA.xy; } else if(k==19.||k==26.){ L=5.; uv=vA.xy; }
+      if(k==25.&&vA.w>1.5) uv*=vA.w;   // pedra mais miúda
       vec3 tx=texture(uT,vec3(uv/4.8,L)).rgb*2., mk=texture(uT,vec3(mat2(.6,.8,-.8,.6)*vP/17.,7.)).rgb; float ma=.86+.28*mk.g, rod=smoothstep(.55,0.,abs(ax-vA.z*.5)-.2);
       if(k==0.||k==5.){ c*=tx*ma; c*=1.-.09*rod; c*=1.-.16*smoothstep(.5,0.,e);
         if(k>4.){ c*=1.-.55*fm*(1.-mk.r); c*=mix(vec3(1.),vec3(.80,.80,.81),step(.5,mk.b)*step(.3,e)*.7); c*=.95+.1*mix(mk.g,vn(vP*.05),.6); }

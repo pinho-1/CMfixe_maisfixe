@@ -3,7 +3,7 @@
 import { THREE, clamp, lerp, damp, wrap } from './util.js';
 import { sm } from './movimento.js';
 
-const MEIO = 1.25, GALGA = .17;   // muros até esta altura passam-se com uma mão em cima; a que distância do cimo passa a anca
+const MEIO = 1.25, GALGA = .14;   // muros até esta altura passam-se com uma mão em cima; a que distância do cimo passa a anca
 const ALCANCE = 2.75, PENDURA = 1.93;   // até que altura se chega a saltar do chão; distância dos pés às mãos quando se está pendurado
 // tenta deitar a mão a um muro na direção a. Devolve true se começou a subir
 export function agarraMuro(G, a) {
@@ -16,7 +16,7 @@ function galga(G, a, q) {
   for (const viés of [clamp(Math.tan(clamp(wrap(a - h), -1, 1)), -.7, .7), 0]) { // primeiro na direção em que se vai; se não couber, a direito
     const d0 = (q.x - P.x) * q.dx + (q.z - P.z) * q.dz, D = d0 + q.g + .62, X = q.dx + q.dz * viés, Z = q.dz - q.dx * viés, lx = P.x + X * D, lz = P.z + Z * D, chao = w.chao(lx, lz, y0 + .3), mx = P.x + X * d0, mz = P.z + Z * d0;
     if (chao > q.top - .3 || !livre(lx, lz, Math.max(chao, solo - .4) + .2) || !livre(mx, mz, q.top + .25) || !livre((lx + mx) / 2, (lz + mz) / 2, q.top + .25)) continue;
-    const g = viés < -.35 ? -1 : 1, cai = chao < solo - .5, n = Math.hypot(X, Z), hr = h + wrap(Math.atan2(X, Z) - h), v = clamp(v0 * .85, 1.8, 4.6), m = new THREE.Matrix4().makeRotationY(h + g * .35).setPosition(mx + q.dz * .27 * g - q.dx * q.g * .1, q.top, mz - q.dx * .27 * g - q.dz * q.g * .1);
+    const g = viés < -.35 ? -1 : 1, cai = chao < solo - .5, n = Math.hypot(X, Z), hr = h + wrap(Math.atan2(X, Z) - h), v = clamp(v0 * .85, 1.8, 4.6), m = new THREE.Matrix4().makeRotationY(h + g * .35).setPosition(mx + q.dz * .33 * g - q.dx * q.g * .1, q.top, mz - q.dx * .33 * g - q.dz * q.g * .1);
     P.trepa = { galga: 1, g, t: 0, dur: lerp(.8, .62, clamp(v0 / 6, 0, 1)), x0: P.x, y0, z0: P.z, h0: P.h, h: h + (hr - h) * .3, h1: hr, top: q.top, lx, lz, ly: cai ? Math.max(chao, solo - .4) : chao, cai, vx: X / n * v, vz: Z / n * v, mao: m };
     P.air = P.vy = P.prep = P.cai = P.agacha = P.baixo = P.baixa = P.torso = P.recarga = 0; P.vx = P.vz = P.anim = 0; P.setPose('galga'); return true;
   } return false;

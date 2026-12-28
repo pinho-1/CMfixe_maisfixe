@@ -1,6 +1,7 @@
 // Luz indireta: um mapa visto de cima diz onde bate o sol (chão e fachadas) e quanto céu se vê em cada sítio; as superfícies à volta recebem essa luz de volta.
 import { THREE } from './util.js';
 import { U } from './mats.js';
+import { PU, chave, defs, LUZ_F, FOG_F, PV_PARS } from './realce.js';
 const L = 220, N = 512, VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 export const GI = { gA: { value: null }, gB: { value: null }, gC: { value: new THREE.Vector4(0, 0, L, 0) }, gS: { value: new THREE.Color() }, gL: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) } };
 export const GI_F = `uniform sampler2D gA,gB; uniform vec4 gC; uniform vec3 gS; uniform vec4 gL[10];`;
@@ -11,7 +12,7 @@ export const GI_L = `{ vec3 gn=inverseTransformDirection(normal,viewMatrix), gp=
   if(uNoG>.02&&gC.w>.5){ vec3 lz=vec3(0.); for(int i=0;i<10;i++){ vec3 d=gL[i].xyz-gp; float r2=dot(d,d); if(r2<576.){ d/=sqrt(r2); float cone=smoothstep(-.25,.45,d.y), q=1.-r2/576.; lz+=(max(dot(gn,d),0.)*.85+.10)*cone*q*q*gL[i].w/(1.+r2*.045); } } reflectedLight.directDiffuse+=lz*vec3(1.,.66,.32)*4.6*uNoG*BRDF_Lambert(diffuseColor.rgb); } }`;
 
 // junta a luz indireta a um material; serve também para os que chegam depois do arranque
-export const junta = k => { if (!k || k._gi || !(k.isMeshLambertMaterial || k.isMeshPhongMaterial)) return; k._gi = 1; const f = k.onBeforeCompile, key = k.customProgramCacheKey.call(k); k.onBeforeCompile = (s, r) => { f.call(k, s, r); Object.assign(s.uniforms, GI, { uNoG: U.night }); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoG;' + GI_F).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + GI_L); }; k.customProgramCacheKey = () => key + 'gi'; k.needsUpdate = true; };
+export const junta = k => { if (!k || k._gi || !(k.isMeshLambertMaterial || k.isMeshPhongMaterial)) return; k._gi = 1; const f = k.onBeforeCompile, key = k.customProgramCacheKey.call(k); k.onBeforeCompile = (s, r) => { f.call(k, s, r); Object.assign(s.uniforms, GI, { uNoG: U.night, pS: U.sol }); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoG;' + PV_PARS + GI_F).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + GI_L + LUZ_F).replace('#include <fog_fragment>', FOG_F); s.fragmentShader = defs() + s.fragmentShader; }; k.customProgramCacheKey = () => key + 'gi' + chave(); k.needsUpdate = true; };
 export class Ricochete {
   constructor(G, mais = []) {
     this.G = G; const o = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }; this.h = new THREE.WebGLRenderTarget(N, N, { ...o, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.a = new THREE.WebGLRenderTarget(N, N, o); this.b = new THREE.WebGLRenderTarget(N, N, o); this.o = new THREE.WebGLRenderTarget(N, N, o);

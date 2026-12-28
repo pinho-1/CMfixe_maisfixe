@@ -160,9 +160,18 @@ function dispara(G) {
   for (const p of G.peds) if (!quem.has(p) && dist(p, P) < (W.boca > 1 ? 50 : 32) * vulto(P) && ['walk', 'stand', 'seat', 'wait'].includes(p.st)) G.scare(p, P, 9);
   if (G.time - (G.tiroC ?? -9) > 3) { G.tiroC = G.time; G.crime(1); }
 }
+// espirro de sangue no sítio do impacto: gotas que seguem a direção do golpe, umas poucas para trás e uma névoa fina. Desaparece no ar, não fica nada no chão
+// q: onde; d: direção do golpe; k: força, à volta de 1
+export function sangue(G, q, d, k = 1) {
+  const f = dist(q, G.focus()); if (f > 90) return; const n = Math.round((f > 35 ? 9 : 24) * k), m = f > 25 ? 1.5 : 1;
+  for (let i = 0; i < n; i++) { const tras = i % 5 < 2 ? 1 : -.62, v = rnd(1, 4.4) * tras * (.75 + .35 * k), e = rnd(.5, 1.9), t = rnd(.36, .54); G.smoke.emit({ x: q.x, y: q.y, z: q.z, vx: d.x * v + rnd(-e, e), vy: (d.y || 0) * v + rnd(0, 2.3), vz: d.z * v + rnd(-e, e), g: 9, drag: 1.2, life: rnd(.32, .62), s: rnd(.035, .085) * m, a: 1, r: t, gg: .012, b: .016 }); }
+  for (let i = 0; i < 3; i++) G.smoke.emit({ x: q.x, y: q.y, z: q.z, vx: -d.x * rnd(.6, 1.8) + rnd(-.5, .5), vy: rnd(.1, .9), vz: -d.z * rnd(.6, 1.8) + rnd(-.5, .5), g: 1.2, drag: 3, life: rnd(.24, .4), s: .13 * m, grow: 1.1 * k, a: .55, r: .4, gg: .02, b: .025 });
+}
+// o mesmo em alguém atingido de quem só se sabe de onde veio o golpe
+export function sangra(G, p, de, k = 1) { const x = p.x - de.x, z = p.z - de.z, l = Math.hypot(x, z) || 1, a = p.y + lerp(lerp(1.22, .8, p.baixa || 0), .28, p.deita || 0), d = { x: x / l, y: 0, z: z / l }; p.sangT = G.time; sangue(G, { x: p.x - d.x * .1 + rnd(-.1, .1), y: a + rnd(-.12, .18), z: p.z - d.z * .1 + rnd(-.1, .1) }, d, k); }
 function acerta(G, { r, q, d, g }) {
   const p = r.p, P = G.P, crime = h => G.crime(vulto(P) < 1 && dist(p, P) > 30 ? Math.min(h, 1.3) : h); g = Math.min(1, g); if (r.npc) { G.bubble(pick(['Vira isso para lá!', 'Tem juízo, rapaz!']), p); return; }
-  for (let i = 0; i < 5; i++) G.smoke.emit({ ...q, vx: rnd(-.8, .8) + d.x, vy: rnd(-.2, 1.1), vz: rnd(-.8, .8) + d.z, g: 5, life: rnd(.2, .4), s: .09, grow: .25, a: .8, r: .42, gg: .05, b: .04 });
+  sangue(G, q, d, .55 + .6 * g); p.sangT = G.time;
   { const m = G.online.fere(p, r.zona, g, G.weapon); if (m) { const cop = !!p.cop; G.snd.sfx('hit', .5); G.hud.acerto(r.zona, m.fim); if (m.fim) { if (cop) p.morto = 1; crime(cop ? 3 : 1.6); } else crime(cop ? 1.5 : .8); return; } }   // é de outro jogador: quem desconta a vida é ele
   p.tiros = (p.tiros || 0) + g; G.snd.sfx('hit', .5); const fim = p.tiros > .999; G.hud.acerto(r.zona, fim);
   if (r.carro) { const v = r.carro, cop = p.look.tipo === 'gnr'; if (v.ai?.kind === 'traffic') v.ai.scared = 12; if (fim) { G.mataNoCarro(v); G.stats.ko++; crime(cop ? 3 : 1.6); } else crime(cop ? 1.5 : .8); return; }

@@ -15,7 +15,7 @@ export class Atlas {
       this.r[i.name] = [(x + i.pad) / this.W, 1 - (y + i.pad + i.h) / this.H, (x + i.pad + i.w) / this.W, 1 - (y + i.pad) / this.H]; this.r[i.name].k = i.w / i.h; x += W; row = Math.max(row, H);
     }
     this.used = (y + row) / this.H; this.items = [];
-    const t = this.tex = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+    const t = this.tex = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.S < 1 ? 4 : 8; return t;
   }
 }
 const R = (c, x, y, w, h, f) => { c.fillStyle = f; c.fillRect(x, y, w, h); }, G = (a, o = 1) => `rgba(${a},${a},${a},${o})`;
@@ -24,8 +24,8 @@ const line = (c, col, w, ...p) => { c.strokeStyle = col; c.lineWidth = w; c.begi
 const circ = (c, x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
 // almofada em relevo
 const pan = (c, x, y, w, h, b = 214) => { R(c, x, y, w, h, G(b - 60)); R(c, x + 2, y + 2, w - 2, h - 2, G(Math.min(255, b + 34))); R(c, x + 2, y + 2, w - 4, h - 4, G(b)); R(c, x + 8, y + 8, w - 16, h - 16, G(b + 14)); R(c, x + 8, y + 8, w - 16, 2, G(b + 34)); R(c, x + 8, y + h - 10, w - 16, 2, G(b - 34)); };
-let tmp; const glass = (c, x, y, w, h, o = {}) => {
-  tmp ||= document.createElement('canvas'); tmp.width = w; tmp.height = h; const t = tmp.getContext('2d'), s = o.s || 1;
+let tmp, ES = 1; const glass = (c, x, y, w, h, o = {}) => {
+  tmp ||= document.createElement('canvas'); tmp.width = w * ES; tmp.height = h * ES; const t = tmp.getContext('2d'), s = o.s || 1; t.scale(ES, ES);
   R(t, 0, 0, w, h, grad(t, 0, 0, 0, h, ...(o.c || ['#6d8391', '#46565f', '#27323a', '#1b2429'])));
   if (o.in) o.in(t, w, h); if (o.curt) { for (const [a, b] of o.curt === 2 ? [[0, w]] : [[0, w * .34], [w * .66, w]]) { R(t, a, 0, b - a, h, 'rgba(226,222,210,.78)'); for (let i = a; i < b; i += 5) R(t, i, 0, 2, h, 'rgba(120,116,104,.25)'); } }
   t.fillStyle = 'rgba(214,232,244,.20)'; t.beginPath(); const q = w * (.1 + hash(s, 1) * .4); t.moveTo(q, 0); t.lineTo(q + w * .3, 0); t.lineTo(q - w * .15, h); t.lineTo(q - w * .45, h); t.fill();
@@ -41,7 +41,7 @@ const curl = (c, x, y, r, d, w = 3) => { c.strokeStyle = G(230); c.lineWidth = w
 const rnd = s => { let i = 0; return () => hash(s, i++); };
 
 export function details(S) {
-  const A = new Atlas(2048, 1536, S);
+  const A = new Atlas(2048, 1536, S); ES = Math.max(1, S);
   // ---------- portas (100 a 150 cm de largo; 1,2 px por cm)
   A.add('door1', 120, 264, (c, w, h, p) => { R(c, -p, -p, w + 2 * p, h + 2 * p, G(222)); R(c, 0, 0, w, 5, G(96)); R(c, 0, 0, 4, h, G(120)); R(c, w - 3, 0, 3, h, G(150)); for (const x of [12, 64]) { pan(c, x, 18, 44, 92); pan(c, x, 122, 44, 56); pan(c, x, 190, 44, 60); } circ(c, 108, 146, 4.5, '#c9b16a'); R(c, 40, 176, 40, 8, '#b7a672'); });
   A.add('door2', 168, 288, (c, w, h, p) => { R(c, -p, -p, w + 2 * p, h + 2 * p, G(218)); R(c, 0, 0, w, 6, G(90)); R(c, 0, 0, 4, h, G(110)); for (const x of [8, 88]) { R(c, x, 8, 72, h - 8, G(228)); R(c, x + 16, 24, 40, 110, G(150)); glass(c, x + 19, 27, 34, 104, { s: x }); for (let i = 0; i < 3; i++) R(c, x + 25 + i * 9, 27, 3, 104, G(238)); for (const y of [48, 76, 104]) R(c, x + 19, y, 34, 3, G(238)); pan(c, x + 12, 146, 48, 50); pan(c, x + 12, 206, 48, 66); } R(c, 82, 6, 4, h, G(110)); circ(c, 95, 160, 4.5, '#cdb56c'); });

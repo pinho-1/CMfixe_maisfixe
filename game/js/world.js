@@ -7,6 +7,7 @@ import { tom, muros } from './fachada.js';
 import { SHOPSIGN } from './signs.js';
 import { places, SPEC, MUROS } from './places.js';
 import { street, mobilia } from './street.js';
+import { definicao } from './grafico.js';
 import { vidros } from './cafes.js';
 import { relevo, limpa, pisoDuplo } from './liberdade.js';
 import { preparaB5, acabaB5 } from './zonab5.js';
@@ -25,7 +26,7 @@ export async function loadWorld(scene, onp, small = false) {
   limpa(T); preparaB5(T); preparaFabricas(T); preparaGarrancho(T); const malha = relevo(hh, N, x0, z0, CELL);
   const w = { T, x0, z0, size, names: T.names, group: new THREE.Group(), lamps: [], cull: [], roads: [], nodes: T.nodes.map(([x, z]) => ({ x: x / 10, z: z / 10, e: [] })), night: [] };
   scene.add(w.group);
-  w.A = details(small ? .5 : 1); await tick(); w.S = signs(small ? .6 : 1, T.names.map((n, i) => ['r' + i, n]), SHOPSIGN(T)); onp(.35, 'A assentar os cubos e a calçada'); await tick();
+  w.A = details(definicao(small)); await tick(); w.S = signs(small ? .6 : 1, T.names.map((n, i) => ['r' + i, n]), SHOPSIGN(T)); onp(.35, 'A assentar os cubos e a calçada'); await tick();
   U.pedra.value = await pavimentos(small, tick);
 
   // --- relevo

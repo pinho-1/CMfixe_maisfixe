@@ -186,5 +186,5 @@ export function pisoDuplo(w) {
     if (l === 2) return u < FUNDO ? BAIXO : Math.min(ALTO, BAIXO + Math.ceil((u - FUNDO) / ((POCO[1] - .4 - FUNDO) / 18)) * 3.05 / 18);
     return y && y < ALTO - 1.9 ? chaoG(x, z, u, v) : H(x, z, y);
   };
-  w.tecto = (x, z, y) => lugar(x, z) === 1 && y < ALTO - 1.9 ? TECTO : 1e9;                                  // para a câmara não furar a laje
+  const IN = w.interiores || []; w.tecto = (x, z, y) => { if (lugar(x, z) === 1 && y < ALTO - 1.9) return TECTO; for (const q of IN) if (y < q.y && q.em(x, z)) return q.y; return 1e9; };                                  // para a câmara não furar a laje
 }

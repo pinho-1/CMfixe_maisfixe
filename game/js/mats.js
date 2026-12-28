@@ -1,7 +1,7 @@
 import { THREE } from './util.js';
 import { PR } from './nivel.js';
 
-export const U = { night: { value: 0 }, time: { value: 0 }, pedra: { value: null }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sol: { value: new THREE.Vector3(0, 1, 0) }, fx: { value: new THREE.Vector4() }, mol: { value: 0 }, poca: { value: 0 }, nuv: { value: 0 } };   // fx: relevo, vidros, verde, gente (grafico.js)
+export const U = { night: { value: 0 }, time: { value: 0 }, pedra: { value: null }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sol: { value: new THREE.Vector3(0, 1, 0) }, fx: { value: new THREE.Vector4() } };   // fx: relevo, vidros, verde, gente (grafico.js)
 export const NOISE = `
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -41,12 +41,12 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
 export const wallMaterial = () => {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   m.onBeforeCompile = s => {
-    s.uniforms.uT = U.pedra; s.uniforms.uFx = U.fx; s.uniforms.uMol = U.mol;
+    s.uniforms.uT = U.pedra; s.uniforms.uFx = U.fx;
     s.vertexShader = swap(swap(s.vertexShader, 'common', `#include <common>
       attribute vec4 aF; attribute vec4 aB; varying vec2 vF; flat varying vec2 vH; flat varying vec4 vB; varying vec3 vW;`), 'begin_vertex', `#include <begin_vertex>
       vF=aF.xy; vH=aF.zw; vB=aB; vW=position;`);
     s.fragmentShader = swap(swap(s.fragmentShader, 'common', `#include <common>
-      uniform float uMol; varying vec2 vF; flat varying vec2 vH; flat varying vec4 vB; varying vec3 vW; ${NOISE} ${RELEVO}
+      varying vec2 vF; flat varying vec2 vH; flat varying vec4 vB; varying vec3 vW; ${NOISE} ${RELEVO}
       uniform highp sampler2DArray uT;`), 'color_fragment', `
       float kk=floor(vH.y+.5), bk=floor(kk/32.), k=kk-bk*32., sd=vB.w, H=vH.x; vec2 p=vF; vec3 col=vColor.rgb; vec2 w=max(fwidth(p)*.7,vec2(.003)); float nr=1.-smoothstep(.05,.3,max(w.x,w.y));
       vec2 q6=(dot(p,p)<1e-6?vec2((vW.x+vW.z)*.8,vW.y):p)/4.8, gx=dFdx(q6), gy=dFdy(q6);
@@ -82,7 +82,6 @@ export const wallMaterial = () => {
         else if(k<8.5) alt=.055*lum; else if(k<9.5) alt=.09*vn(p*7.+sd*9.)+.05*vn(p*17.); else if(k<10.5) alt=.004*vn(p*9.); else if(k<11.5){ vec2 f=abs(fract(p*6.6)-.5); alt=-.0022*smoothstep(.45,.49,max(f.x,f.y)); }
         else if(k<12.5){ vec2 g=vec2(p.x*2.5,p.y*5.); g.x+=.5*mod(floor(g.y),2.); vec2 f=abs(fract(g)-.5); alt=-.008*max(smoothstep(.45,.49,f.x),smoothstep(.41,.48,f.y))+.003*vn(p*30.); }
         else if(k<13.5) alt=-.012*smoothstep(.47,.495,abs(fract(p.x/.62)-.5))+.003*vn(vec2(p.x*22.,p.y*.9)); }
-      if(uMol>0.){ float es=k>4.5&&k<5.5?1.:smoothstep(.35,.8,vn(vec2((vW.x+vW.z)*3.1,vW.y*.35))*.7+vn(vW.xz*1.3+vW.y)*.3)*.75+smoothstep(.9,.0,p.y)*.35; col*=mix(vec3(1.),vec3(.66,.65,.66),clamp(es,0.,1.)*uMol*.8); }   // escorridos de água
       diffuseColor.rgb*=col;`);
     s.fragmentShader = swap(s.fragmentShader, 'normal_fragment_maps', '#include <normal_fragment_maps>\nif(uFx.x>0.) normal=relevo(normal,-vViewPosition,alt,fr*uFx.x);');
   };
@@ -136,9 +135,6 @@ export const roadMaterial = off => {
       float alt=0., fr=1.-smoothstep(.02,.09,w); if(uFx.x>0.){ float lum=dot(tx,vec3(.333)); alt=L==0.||L==1.||L==2.||L==3.?.020*lum:L==4.||L==5.?.010*lum:k==0.||k==5.||k==10.?.006*lum+.008*vn(vP*1.1)-(k==5.?.006*(1.-mk.r):0.):k==2.?.03*vn(vP*3.)+.012*vn(vP*13.):k==12.?.004*h21(floor(vP*42.)):k==17.?.0:.003*vn(vP*21.); if(k==17.) alt=.05*vn(vP*3.)+.02*vn(vP*19.); }
       diffuseColor.rgb*=c;`);
     s.fragmentShader = swap(s.fragmentShader, 'normal_fragment_maps', '#include <normal_fragment_maps>\nif(uFx.x>0.) normal=relevo(normal,-vViewPosition,alt,fr*uFx.x);');
-    // chão molhado: com sombras de contacto, a imagem final trata dos reflexos (o alfa diz quanto); sem elas, escurece e apanha o tom do céu
-    s.uniforms.uMol = U.mol; s.uniforms.uPoca = U.poca; s.uniforms.uHor3 = U.hor;
-    s.fragmentShader = swap(swap(swap(s.fragmentShader, 'common', '#include <common>\nuniform float uMol,uPoca; uniform vec3 uHor3;'), 'opaque_fragment', 'if(uPoca>0.){ float pf=pow(1.-clamp(dot(normalize(vViewPosition),normalize(vNormal)),0.,1.),3.), pp=smoothstep(.45,.62,vn(vP*.42)*.62+vn(vP*1.5)*.38); outgoingLight=mix(outgoingLight,outgoingLight*mix(.62,.50,pp)+uHor3*pf*mix(.05,.26,pp)*(k==17.?.2:1.),uPoca); }\n#include <opaque_fragment>'), 'dithering_fragment', '#include <dithering_fragment>\ngl_FragColor.a=1.-(k==17.?.10:.5)*uMol;');
   };
   return m;
 };

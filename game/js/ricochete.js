@@ -9,6 +9,9 @@ export const GI_L = `{ vec3 gn=inverseTransformDirection(normal,viewMatrix), gp=
   vec3 ch=vec3(1.,.86,.68)*g.x*ca*(.62-.38*gn.y), pa=vec3(1.,.93,.82)*g.y*exp(-al/12.)*(.75-.25*gn.y);
   vec2 gb=abs(gu-.5); float ed=smoothstep(.49,.40,max(gb.x,gb.y)), so=gp.y<g.w-1.6?.3:1.; reflectedLight.indirectDiffuse*=mix(1.,mix(.66,1.,ab),ed); reflectedLight.indirectDiffuse+=ed*so*gS*(ch*1.0+pa*1.35)*BRDF_Lambert(diffuseColor.rgb)*(1.-uNoG); }
   if(uNoG>.02&&gC.w>.5){ vec3 lz=vec3(0.); for(int i=0;i<10;i++){ vec3 d=gL[i].xyz-gp; float r2=dot(d,d); if(r2<576.){ d/=sqrt(r2); float cone=smoothstep(-.25,.45,d.y), q=1.-r2/576.; lz+=(max(dot(gn,d),0.)*.85+.10)*cone*q*q*gL[i].w/(1.+r2*.045); } } reflectedLight.directDiffuse+=lz*vec3(1.,.66,.32)*4.6*uNoG*BRDF_Lambert(diffuseColor.rgb); } }`;
+
+// junta a luz indireta a um material; serve também para os que chegam depois do arranque
+export const junta = k => { if (!k || k._gi || !(k.isMeshLambertMaterial || k.isMeshPhongMaterial)) return; k._gi = 1; const f = k.onBeforeCompile, key = k.customProgramCacheKey.call(k); k.onBeforeCompile = (s, r) => { f.call(k, s, r); Object.assign(s.uniforms, GI, { uNoG: U.night }); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoG;' + GI_F).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + GI_L); }; k.customProgramCacheKey = () => key + 'gi'; k.needsUpdate = true; };
 export class Ricochete {
   constructor(G, mais = []) {
     this.G = G; const o = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }; this.h = new THREE.WebGLRenderTarget(N, N, { ...o, depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.a = new THREE.WebGLRenderTarget(N, N, o); this.b = new THREE.WebGLRenderTarget(N, N, o); this.o = new THREE.WebGLRenderTarget(N, N, o);
@@ -20,7 +23,7 @@ export class Ricochete {
       void main(){ float h=H(v), g=sol(v,h+.15)*max(S.y,0.), w=0.; for(int i=0;i<4;i++){ vec2 e=i==0?vec2(1,0):i==1?vec2(-1,0):i==2?vec2(0,1):vec2(0,-1); for(int j=1;j<4;j++){ float t=float(j)*.8; if(H(v+e*M*t)>h+2.4){ float c=max(dot(vec2(-e.x,e.y),S.xz),0.); if(c>0.) w=max(w,c*(sol(v,h+1.6)*.5+sol(v,h+3.8)*.5)); break; } } } gl_FragColor=vec4(g,w,0.,h); }`, u);
     this.mB = q('void main(){ vec4 c=texture2D(tL,v); vec3 s=vec3(0.); float W=0.; for(int i=-8;i<=8;i++){ vec2 p=v+d*float(i); vec4 t=texture2D(tL,p); float k=exp(-float(i*i)/26.)*smoothstep(3.,.8,abs(t.w-c.w)); s+=vec3(t.x,t.y,1.)*k; W+=k; } gl_FragColor=vec4(s.xy/max(W,.001),texture2D(tO,v).x,c.w); }', u);
     this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.s = new THREE.Scene(); this.s.add(this.q); this.c2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); GI.gA.value = this.o.texture; GI.gB.value = this.a.texture;
-    const junta = k => { if (!k || k._gi || !(k.isMeshLambertMaterial || k.isMeshPhongMaterial)) return; k._gi = 1; const f = k.onBeforeCompile, key = k.customProgramCacheKey.call(k); k.onBeforeCompile = (s, r) => { f.call(k, s, r); Object.assign(s.uniforms, GI, { uNoG: U.night }); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNoG;' + GI_F).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + GI_L); }; k.customProgramCacheKey = () => key + 'gi'; k.needsUpdate = true; }; G.scene.traverse(m => junta(m.material)); mais.forEach(junta);
+    G.scene.traverse(m => junta(m.material)); mais.forEach(junta);
   }
   apaga() { GI.gC.value.w = 0; }   // sem luz indireta: os materiais voltam à luz normal
   faz(m, t) { this.q.material = m; this.G.ren.setRenderTarget(t); this.G.ren.render(this.s, this.c2); }

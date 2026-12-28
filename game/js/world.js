@@ -7,6 +7,10 @@ import { tom, muros } from './fachada.js';
 import { SHOPSIGN } from './signs.js';
 import { places, SPEC, MUROS } from './places.js';
 import { street, mobilia } from './street.js';
+import { definicao } from './grafico.js';
+import { PR as NIVEL } from './nivel.js';
+import { vaos } from './vaos.js';
+import { treeGeo2 } from './copas.js';
 import { vidros } from './cafes.js';
 import { relevo, limpa, pisoDuplo } from './liberdade.js';
 import { preparaB5, acabaB5 } from './zonab5.js';
@@ -37,7 +41,7 @@ export async function loadWorld(scene, onp, small = false) {
   limpa(T); preparaB5(T); preparaFabricas(T); preparaGarrancho(T); preparaJulius(T); preparaAvenida(T); preparaIberica(T); preparaCafetariaJ(T); preparaCamelo(T); preparaLar(T); preparaCoracao(T); preparaAlameda(T); preparaCultural(T); preparaParque(T); preparaMiranda(T); relevoMiranda(hh, N, x0, z0, CELL); relevoSebastiao(hh, N, x0, z0, CELL); const parque = relevoParque(hh, N, x0, z0, CELL), malha = relevo(hh, N, x0, z0, CELL);
   const w = { T, x0, z0, size, names: T.names, group: new THREE.Group(), lamps: [], cull: [], roads: [], nodes: T.nodes.map(([x, z]) => ({ x: x / 10, z: z / 10, e: [] })), night: [] };
   scene.add(w.group);
-  w.A = details(small ? .5 : 1); await tick(); w.S = signs(small ? .6 : 1, T.names.map((n, i) => ['r' + i, n]), SHOPSIGN(T)); onp(.35, 'A assentar os cubos e a calçada'); await tick();
+  w.A = details(definicao(small)); await tick(); w.S = signs(small ? .6 : 1, T.names.map((n, i) => ['r' + i, n]), SHOPSIGN(T)); onp(.35, 'A assentar os cubos e a calçada'); await tick();
   U.pedra.value = await pavimentos(small, tick);
 
   // --- relevo
@@ -134,11 +138,11 @@ export async function loadWorld(scene, onp, small = false) {
 
 
   // --- materiais e folhas de desenho por quadrícula
-  const M = w.mat = { wall: wallMaterial(), cut: cutMaterial(w.A.tex, { off: -1 }), dentro: cutMaterial(w.A.tex, { off: 0 }), leaf: cutMaterial(w.A.tex, { wind: true, at: .38 }), sign: cutMaterial(w.S.tex, { off: -2, glow: true, at: .3 }), line: new THREE.LineBasicMaterial({ color: 0x3b3936 }), plain: new THREE.MeshLambertMaterial({ vertexColors: true }) };
+  const M = w.mat = { wall: wallMaterial(), cut: cutMaterial(w.A.tex, { off: -1, fundo: 1 }), dentro: cutMaterial(w.A.tex, { off: 0 }), leaf: cutMaterial(w.A.tex, { wind: true, at: .38 }), sign: cutMaterial(w.S.tex, { off: -2, glow: true, at: .3 }), line: new THREE.LineBasicMaterial({ color: 0x3b3936 }), plain: new THREE.MeshLambertMaterial({ vertexColors: true }) };
   w.fac = M.wall; w.lam = M.plain; w.one = (() => { const r = w.A.r.one; return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]; })();
   const BT = w.BT = new Tiles(170, () => new Geo(FX)), DT = w.DT = new Tiles(170, () => new Geo({ uv: 2 })), FT = w.FT = new Tiles(100, () => new Geo({ uv: 2 })), IT = w.IT = new Tiles(100, () => new Geo({ uv: 2 })), GT = w.GT = new Tiles(200, () => new Geo({ uv: 2 })), LT = w.LT = new Tiles(170, () => []);
   w.pb = { uv: w.one };                                              // atributos de uma peça lisa nas folhas DT e FT
-  const flush = (t, mat, o = {}) => { for (const g of t.values()) { if (g.empty) continue; const m = new THREE.Mesh(g.build(), mat); m.castShadow = !!o.cast; m.receiveShadow = !o.norec; if (o.order) m.renderOrder = o.order; if (o.far) { m.userData.far = o.far; w.cull.push(m); } w.group.add(m); } t.clear(); };
+  const flush = (t, mat, o = {}) => { for (const g of t.values()) { if (g.empty) continue; const m = new THREE.Mesh(NIVEL.fachadas && mat === M.cut ? vaos(w, g.build()) : g.build(), mat); m.castShadow = !!o.cast; m.receiveShadow = !o.norec; if (o.order) m.renderOrder = o.order; if (o.far) { m.userData.far = o.far; w.cull.push(m); } w.group.add(m); } t.clear(); };
 
   // --- ruas
   const COL = [0x827f7b, 0x8c8880, 0xb59a6c, 0xc8bba4, 0xb4aea2, 0x958c81, 0xcfcdc6, 0xb0a390].map(rgb);
@@ -347,6 +351,7 @@ const LEAF = [ // [folha, altura, tronco, copas [x, y, z, rx, ry, n], cor do tro
 function treeGeo(w, k, lo) {
   const g = new Geo({ uv: 2 }), one = { uv: w.one }, A = w.A.r, rc = (r, i, j) => ({ uv: [i ? r[2] : r[0], j ? r[3] : r[1]] });
   if (k === 4) { g.lathe(0, -.3, 0, [[.36, 0], [.26, .8], [.21, 3], [.2, 7.2], [.34, 7.6], [.2, 8]], lo ? 5 : 8, rgb(0x857056), one); const r = A.lfPalm, nf = lo ? 11 : 17; for (let i = 0; i < nf; i++) { const a = i * 2.4, up = 1 - i / nf, c = Math.cos(a), s = Math.sin(a); let R0 = .1, y0 = 7.7, px = [], th = .25 + up * 1.05; for (let j = 0; j <= 3; j++) { px.push([R0, y0, j / 3]); R0 += Math.cos(th) * .95; y0 += Math.sin(th) * .95; th -= .75; } for (let j = 0; j < 3; j++) { const [ra, ya, ta] = px[j], [rb, yb, tb] = px[j + 1], W = .42, P = (R, y, o) => [c * R - s * o, y, s * R + c * o], v = t => lerp(r[1], r[3], t), l = [...rgb(up > .4 ? 0xb4cc86 : 0x93a566), .9]; g.quad(P(ra, ya, -W), P(ra, ya, W), P(rb, yb, W), P(rb, yb, -W), l, { uv: [r[0], v(ta)] }, { uv: [r[2], v(ta)] }, { uv: [r[2], v(tb)] }, { uv: [r[0], v(tb)] }, [c * .4, .9, s * .4]); } } return g.build(); }
+  if (NIVEL.arvores && LEAF[k][1] >= .5 && k !== 13) return treeGeo2(w, LEAF[k], k, lo, g);
   const [leaf, th, tr, crowns, tc, lc, sz] = LEAF[k], r = A[leaf], C = rgb(tc), L = rgb(lc), cy = crowns[0][1]; g.lathe(0, -.3, 0, lo ? [[tr * 1.2, 0], [tr * .6, cy]] : [[tr * 1.5, 0], [tr * 1.05, .45], [tr * .9, th + .3], [tr * .5, cy]], lo ? 4 : 7, C, one);
   if (k === 5 && !lo) for (let i = 0; i < 6; i++) g.box(Math.cos(i * 2.4) * .15, .5 + i * .38, Math.sin(i * 2.4) * .15, .13, .3, .13, rgb(i % 2 ? 0xa39b86 : 0xe6dfce), one, i);
   if (!lo && crowns.length > 1 && k !== 2 && k !== 7) for (const [x, y, z] of crowns) { const b = [0, th, 0], e = [x * .9 + .15, y - .2, z * .9], q = tr * .42; for (const [a, d] of [[1, 0], [0, 1]]) g.quad([b[0] - q * a, b[1], b[2] - q * d], [b[0] + q * a, b[1], b[2] + q * d], [e[0] + q * a * .5, e[1], e[2] + q * d * .5], [e[0] - q * a * .5, e[1], e[2] - q * d * .5], C, one); }
@@ -371,7 +376,7 @@ function trees(w, H, inst) {
   const L = w.T.trees.map(([x, z, k]) => [x / 10, k, z / 10]); if (w.extraTrees) L.push(...w.extraTrees); w.treeMeshes = []; const V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), c = new THREE.Color(), blocked = t => w.push(t[0], t[2], .5).n > 0;
   for (let k = 0; k < LEAF.length; k++) { const a = L.filter(t => t[1] === k && (t[3] || !blocked(t))); if (!a.length) continue; const lo = treeGeo(w, k, true), far = k < 2 || k === 8 ? 380 : 440;
     for (const m of inst(treeGeo(w, k), w.mat.leaf, a, 170, (t, m, me, i) => { const h = hash(t[0], t[2]), s = t[3] || (k === 3 || k === 6 ? .92 + h * .2 : k === 5 ? .95 + h * .25 : .75 + h * .5), g = w.H(t[0], t[2]); if (k && k !== 11 && (k < 18 || k === 21)) w.addEdge(t[0] - .1, t[2], t[0] + .1, t[2], 1e3, .16); m.compose(V.set(t[0], g, t[2]), Q.setFromAxisAngle(Y, hash(t[2], t[0]) * 6), S.set(s, s * (.92 + hash(t[0]) * .18), s)); me.setColorAt(i, c.setRGB(.88 + h * .2, .92 + hash(t[2]) * .14, .86 + h * .14)); }, true, 48)) {
-      const q = new THREE.InstancedMesh(lo, w.mat.leaf, m.count); q.instanceMatrix = m.instanceMatrix; q.instanceColor = m.instanceColor; q.castShadow = q.receiveShadow = true; q.boundingSphere = m.boundingSphere.clone(); q.userData = { near: 48, far }; for (const f of [m, q]) if (f.geometry.userData.sombra) { f.onBeforeShadow = (r, o, c, s, g) => g.setDrawRange(0, g.userData.sombra); f.onAfterShadow = (r, o, c, s, g) => g.setDrawRange(0, Infinity); } w.cull.push(q); w.group.add(q); w.treeMeshes.push(m, q); } }
+      const q = new THREE.InstancedMesh(lo, w.mat.leaf, m.count); q.instanceMatrix = m.instanceMatrix; q.instanceColor = m.instanceColor; q.castShadow = q.receiveShadow = true; q.boundingSphere = m.boundingSphere.clone(); q.userData = { near: 36, far }; for (const f of [m, q]) if (f.geometry.userData.sombra) { f.onBeforeShadow = (r, o, c, s, g) => g.setDrawRange(0, g.userData.sombra); f.onAfterShadow = (r, o, c, s, g) => g.setDrawRange(0, Infinity); } w.cull.push(q); w.group.add(q); w.treeMeshes.push(m, q); } }
 }
 
 // --- navegação

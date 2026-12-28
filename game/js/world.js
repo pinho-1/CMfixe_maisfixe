@@ -12,6 +12,10 @@ import { relevo, limpa, pisoDuplo } from './liberdade.js';
 import { preparaB5, acabaB5 } from './zonab5.js';
 import { preparaFabricas, acabaFabricas } from './fabricas.js';
 import { preparaGarrancho, acabaGarrancho } from './garrancho.js';
+import { preparaCultural, acabaCultural } from './cultura.js';
+import { relevoParque, noPatamar, preparaParque, acabaParque } from './parque.js';
+import { relevoMiranda, preparaMiranda, acabaMiranda } from './mirandacar.js';
+import { relevoSebastiao, acabaSebastiao } from './saosebastiao.js';
 import { preparaJulius } from './julius.js';
 import { preparaAvenida, acabaAvenida } from './avenida.js';
 import { preparaIberica } from './iberica.js';
@@ -30,7 +34,7 @@ export async function loadWorld(scene, onp, small = false) {
   const tex = await new THREE.TextureLoader().loadAsync('data/ground.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const tick = () => new Promise(r => setTimeout(r, 0)); await tick();
   const { x0, z0, size, n: N } = T, CELL = size / N, hh = Float32Array.from(T.h, v => v / 50);
-  limpa(T); preparaB5(T); preparaFabricas(T); preparaGarrancho(T); preparaJulius(T); preparaAvenida(T); preparaIberica(T); preparaCafetariaJ(T); preparaCamelo(T); preparaLar(T); preparaCoracao(T); preparaAlameda(T); const malha = relevo(hh, N, x0, z0, CELL);
+  limpa(T); preparaB5(T); preparaFabricas(T); preparaGarrancho(T); preparaJulius(T); preparaAvenida(T); preparaIberica(T); preparaCafetariaJ(T); preparaCamelo(T); preparaLar(T); preparaCoracao(T); preparaAlameda(T); preparaCultural(T); preparaParque(T); preparaMiranda(T); relevoMiranda(hh, N, x0, z0, CELL); relevoSebastiao(hh, N, x0, z0, CELL); const parque = relevoParque(hh, N, x0, z0, CELL), malha = relevo(hh, N, x0, z0, CELL);
   const w = { T, x0, z0, size, names: T.names, group: new THREE.Group(), lamps: [], cull: [], roads: [], nodes: T.nodes.map(([x, z]) => ({ x: x / 10, z: z / 10, e: [] })), night: [] };
   scene.add(w.group);
   w.A = details(small ? .5 : 1); await tick(); w.S = signs(small ? .6 : 1, T.names.map((n, i) => ['r' + i, n]), SHOPSIGN(T)); onp(.35, 'A assentar os cubos e a calçada'); await tick();
@@ -45,7 +49,7 @@ export async function loadWorld(scene, onp, small = false) {
   const pat = hh.slice(), recuo = 1.5, naEsc = (x, z) => (x - 384.1) * .812 - (z + 611.3) * .583 > 1.2 && (416.7 - x) * .6074 - (z + 556.3) * .7944 > recuo && (z + 712) * .9479 - (x - 464.4) * .3187 > recuo && (z + 681.1) * .8487 - (x - 556.3) * .5288 > recuo;
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = x0 + i * CELL, z = z0 + j * CELL; if (x < 400 || x > 590 || z < -700 || z > -545) continue; const f = clamp(((x - 384.1) * .812 - (z + 611.3) * .583 - 10) / 14, 0, 1), o = j * (N + 1) + i; pat[o] = Math.max(hh[o], lerp(hh[o], Math.min(59.86, 57.75 + .055 * Math.hypot(x - 416.7, z + 556.3)), f)); }
   const H = w.T0 = (x, z) => {
-    const hh = x > 162 && x < 210 && z > 128 && z < 205 && noBal(x, z) ? alto : x > 387.5 && x < 569 && z > -712.5 && z < -543 && naEsc(x, z) ? pat : baixo; let u = clamp((x - x0) / CELL, 0, N - .001), v = clamp((z - z0) / CELL, 0, N - .001), i = u | 0, j = v | 0, o = j * (N + 1) + i; u -= i; v -= j;
+    const hh = x > 162 && x < 210 && z > 128 && z < 205 && noBal(x, z) ? alto : x > 387.5 && x < 569 && z > -712.5 && z < -543 && naEsc(x, z) ? pat : noPatamar(x, z) ? parque : baixo; let u = clamp((x - x0) / CELL, 0, N - .001), v = clamp((z - z0) / CELL, 0, N - .001), i = u | 0, j = v | 0, o = j * (N + 1) + i; u -= i; v -= j;
     const a = hh[o], b = hh[o + 1], c = hh[o + N + 1], d = hh[o + N + 2];
     return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
   };
@@ -253,7 +257,7 @@ export async function loadWorld(scene, onp, small = false) {
       g.quad(q(F, y0), q(G, y0), q(G, yb), q(F, ya), col, e(ua, y0 - ha), e(ub, y0 - hb), e(ub, yb - hb), e(ua, ya - ha), n); g.quad(q(I, y0), q(J, y0), q(J, ya), q(I, yb), col, e(ub, y0 - hb), e(ua, y0 - ha), e(ua, ya - ha), e(ub, yb - hb), m);
       const c = o.cap || col, ce = o.cap ? { aF: [0, 0, 0, 14], aB: [0, 0, 0, sd] } : null, x = o.cap ? .05 : 0, O = (p, y, s) => [p[0] - dz * x * s, y, p[1] + dx * x * s]; g.quad(O(F, ya, 1), O(G, yb, 1), O(I, yb, -1), O(J, ya, -1), c, ce || e(ua, 0), ce || e(ub, 0), ce || e(ub, th), ce || e(ua, th), UP); if (o.cap) { g.quad(O(F, ya - .07, 1), O(G, yb - .07, 1), O(G, yb, 1), O(F, ya, 1), c, ce, ce, ce, ce, n); g.quad(O(I, yb - .07, -1), O(J, ya - .07, -1), O(J, ya, -1), O(I, yb, -1), c, ce, ce, ce, ce, m); }
       if (!i) g.quad(q(J, y0), q(F, y0), q(F, ya), q(J, ya), col, e(0, y0 - ha), e(th, y0 - ha), e(th, h), e(0, h), [-dx, 0, -dz]); if (i === st - 1) g.quad(q(G, y0), q(I, y0), q(I, yb), q(G, yb), col, e(0, y0 - hb), e(th, y0 - hb), e(th, h), e(0, h), [dx, 0, dz]);
-      { const e = w.addEdge(ax, az, bx, bz, Math.max(ya, yb) + (o.rail || 0), th / 2); if (e) { e.ta = ya + (o.rail || 0); e.tb = yb + (o.rail || 0); } }
+      if (!o.livre) { const e = w.addEdge(ax, az, bx, bz, Math.max(ya, yb) + (o.rail || 0), th / 2); if (e) { e.ta = ya + (o.rail || 0); e.tb = yb + (o.rail || 0); } }
     }
     if (o.mer) for (let s = .7; s < L; s += 1.9) { const x = x1 + dx * s, z = z1 + dz * s, y = (o.lvl ?? H(x, z)) + h - .1; g.box(x - nx * .72, y, z - nz * .72, 1, 1.15, .5, col, E(k), -Math.atan2(dz, dx)); }
   };
@@ -291,7 +295,7 @@ export async function loadWorld(scene, onp, small = false) {
   // --- casas, edifícios próprios de Campo Maior e mobiliário das ruas
   await houses(w, tick, SPEC); onp(.68, 'A erguer o castelo e a Matriz'); await tick();
   mobilia(w); places(w); onp(.78, 'A pendurar placas e letreiros'); await tick();
-  street(w); acabaB5(); acabaFabricas(); acabaGarrancho(); acabaAvenida(); vidros(w); await tick();
+  street(w); acabaB5(); acabaFabricas(); acabaGarrancho(); acabaAvenida(); acabaCultural(); acabaParque(); acabaMiranda(); acabaSebastiao(); vidros(w); await tick();
   flush(BT, M.wall, { cast: true }); flush(DT, M.cut, { far: 430 }); flush(FT, M.cut, { far: 150 }); flush(IT, M.dentro, { far: 130 }); flush(GT, M.sign, { far: 380, norec: true });
   for (const a of LT.values()) { if (!a.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(a), 3)); g.computeBoundingSphere(); const m = new THREE.LineSegments(g, M.line); m.userData.far = 190; w.cull.push(m); w.group.add(m); } LT.clear();
   onp(.88, 'A plantar plátanos e laranjeiras'); await tick();
@@ -338,7 +342,8 @@ const LEAF = [ // [folha, altura, tronco, copas [x, y, z, rx, ry, n], cor do tro
   ['lfLanL', .1, .04, [[0, .6, 0, 1.02, .72, 20]], 0x6b5c46, 0xffffff, .8], ['lfLanA', .1, .04, [[0, .6, 0, 1.02, .72, 20]], 0x6b5c46, 0xffffff, .8],   // 18, 19: lantanas
   ['lfSm', .1, .04, [[0, .78, 0, .98, .92, 20]], 0x6b5c46, 0x5d7a45, .85],                                    // 20: arbusto escuro
   ['lfTip', 2.7, .27, [[0, 6.7, 0, 3.2, 1.25, 38], [2.7, 6, 1.1, 2.2, .95, 18], [-2.5, 6.2, -1.4, 2.2, .95, 18], [.5, 5.9, -2.8, 2, .9, 14]], 0x83796a, 0xb4c491, 1.75],   // 21: tipuana, copa larga
-  ['lfOl', .1, .04, [[0, .7, 0, 1.15, .8, 22]], 0x6b5c46, 0xb9bd62, .9]];   // 22: arbusto baixo e claro, das floreiras
+  ['lfOl', .1, .04, [[0, .7, 0, 1.15, .8, 22]], 0x6b5c46, 0xb9bd62, .9],   // 22: arbusto baixo e claro, das floreiras
+  ['lfSm', 1.3, .15, [[0, 3.4, 0, 2.1, 1.35, 30], [1.5, 2.9, .8, 1.35, .95, 10], [-1.4, 3, -.9, 1.35, .95, 10]], 0x57493c, 0xb8945a, 1.35]];   // 23: copa larga já com as cores do outono
 function treeGeo(w, k, lo) {
   const g = new Geo({ uv: 2 }), one = { uv: w.one }, A = w.A.r, rc = (r, i, j) => ({ uv: [i ? r[2] : r[0], j ? r[3] : r[1]] });
   if (k === 4) { g.lathe(0, -.3, 0, [[.36, 0], [.26, .8], [.21, 3], [.2, 7.2], [.34, 7.6], [.2, 8]], lo ? 5 : 8, rgb(0x857056), one); const r = A.lfPalm, nf = lo ? 11 : 17; for (let i = 0; i < nf; i++) { const a = i * 2.4, up = 1 - i / nf, c = Math.cos(a), s = Math.sin(a); let R0 = .1, y0 = 7.7, px = [], th = .25 + up * 1.05; for (let j = 0; j <= 3; j++) { px.push([R0, y0, j / 3]); R0 += Math.cos(th) * .95; y0 += Math.sin(th) * .95; th -= .75; } for (let j = 0; j < 3; j++) { const [ra, ya, ta] = px[j], [rb, yb, tb] = px[j + 1], W = .42, P = (R, y, o) => [c * R - s * o, y, s * R + c * o], v = t => lerp(r[1], r[3], t), l = [...rgb(up > .4 ? 0xb4cc86 : 0x93a566), .9]; g.quad(P(ra, ya, -W), P(ra, ya, W), P(rb, yb, W), P(rb, yb, -W), l, { uv: [r[0], v(ta)] }, { uv: [r[2], v(ta)] }, { uv: [r[2], v(tb)] }, { uv: [r[0], v(tb)] }, [c * .4, .9, s * .4]); } } return g.build(); }

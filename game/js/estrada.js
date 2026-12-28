@@ -1,8 +1,9 @@
 // Acidentes e atropelamentos: quanto magoa um choque, quem vai lá dentro e quem é apanhado na rua.
-import { rnd, clamp, dist } from './util.js';
+import { rnd, clamp, dist, damp } from './util.js';
 import { parteUm } from './vehicles.js';
 import { sangra } from './pistola.js';
 import { desiste } from './montar.js';
+import { estilhaca } from './janela.js';
 
 const r2d = v => Math.round(v * 100) / 100;
 // m: velocidade que o carro perdeu de repente, em m/s; prot: proteção do carro (vehicles.js), de 0 a 1.
@@ -17,12 +18,21 @@ export function batida(G, v, m, de) {
   const p = v.t.prot, n = danoChoque(m, p) - danoChoque(v.btM, p), d = v.driver; v.btM = m;
   if (!v.rem) for (const o of G.online.list) if (o.banco?.v === v) G.online.manda(o.idR, 'b', Math.round(m * 10) / 10);   // quem vai à boleia de outro computador sente o mesmo choque
   if (v === G.dentro) {
-    G.shake = Math.min(1, Math.max(G.shake || 0, m * .06)); if (m > 7 && !v.rem && parteUm(v)) G.snd.sfx('vidro', .8);
-    if (de?.driver?.jog) G.P.ultimo = { id: de.driver.idR, t: G.time }; G.hurt(n, de || v); if (v.t.bike && m > 6.5) cai(G, v);
+    G.shake = Math.min(1, Math.max(G.shake || 0, m * .06)); if (!v.rem && v.t.vid) { if (m > 11) { estilhaca(G, v, 0); if (m > 16) for (const k of [2, 4]) if (Math.random() < .6) estilhaca(G, v, k); } else if (m > 7 && parteUm(v)) G.snd.sfx('vidro', .8); }
+    if (de?.driver?.jog) G.P.ultimo = { id: de.driver.idR, t: G.time }; G.hurt(n, de || v); if (v.t.bike && m > 6.5) cai(G, v); desmaia(G, danoChoque(m, p));
   } else if (d && d !== G.P && !d.jog && !d.fant && !d.morto) {
     d.vidaC = (d.vidaC ?? 100) - n; const eu = de && de === G.dentro; if (v.t.bike && m > 6.5) { G.eject(v); G.ko(d, { x: d.x - v.ax, z: d.z - v.az }, 5); if (d.vidaC <= 0) d.morto = 1; } else if (d.vidaC <= 0) G.mataNoCarro(v); else return;
     if (eu) { if (d.vidaC <= 0) G.stats.ko++; G.crime(d.vidaC <= 0 ? 1.6 : .8); }
   }
+}
+// uma pancada que tire mais de um quinto da vida põe a pessoa uns segundos sem sentidos: ecrã às escuras, som abafado e ninguém ao volante. Quanto mais forte, mais tempo
+export function desmaia(G, n) { if (n < 20 || G.P.hp <= 0) return; const T = clamp(1 + n * .035, 1.7, 4.2); if (G.tonto) { G.tonto.T = Math.max(G.tonto.T, G.tonto.t + T); return; } G.tonto = { t: 0, T }; G.snd.zumbe(T + 1.2); G.tel?.fecha(true); if (G.carta) G.sala.fechaCarta(); }
+export function passaTonto(G, dt) {
+  const q = G.tonto, P = G.P, e = document.getElementById('zonzo'); P.tomba = damp(P.tomba || 0, q ? 1 : 0, q ? 9 : 3.5, dt); if (P.tomba < .01) P.tomba = 0;
+  if (q) { q.t += dt; if (P.hp <= 0 || G.state !== 'play') { G.tonto = null; G.acorda = 0; } else if (q.t >= q.T) { G.tonto = null; G.acorda = 1.6; G.keys.clear(); } } else if (G.acorda > 0) G.acorda = Math.max(0, G.acorda - dt);
+  // escurece de repente; perto do fim, os olhos abrem e fecham duas vezes antes de se voltar a ver
+  let o = 0, b = 0; if (G.tonto) { const f = q.T - q.t; o = Math.min(1, q.t * 9); if (f < 1.1) o = f > .75 ? .55 + (f - .75) * 1.2 : f > .5 ? .95 : f * 1.7; o = Math.min(.97, o); b = 9; } else if (G.acorda > 0) { o = .22 * G.acorda / 1.6; b = 6 * G.acorda / 1.6; }
+  o = Math.round(o * 50) / 50; b = Math.round(b * 2) / 2; if (G.zoO !== o || G.zoB !== b) { G.zoO = o; G.zoB = b; e.hidden = !o && !b; e.style.setProperty('--o', o); e.style.setProperty('--b', b + 'px'); }
 }
 // da mota vai-se pelo ar
 function cai(G, v) {

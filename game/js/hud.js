@@ -1,13 +1,6 @@
 import { ITENS, noLugar, escolhe, LUGARES, quantas } from './inventario.js';
 import { cone, ARMAS } from './pistola.js';
 import { clamp, TAU, lerp } from './util.js';
-// um salpico: mancha de contorno irregular, com raios finos e pingos soltos à volta. Desenha-se uma vez e guarda-se como imagem
-const mancha = sem => {
-  let s = sem * 9301; const R = () => (s = (s * 16807 + 11) % 2147483647) / 2147483647, c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), roda = (x, y, r, f) => { g.beginPath(); for (let i = 0; i <= 22; i++) { const a = i / 22 * TAU, q = r * (1 - f / 2 + f * Math.abs(Math.sin(a * 3 + sem) * .6 + Math.sin(a * 5 + sem * 2.3) * .4)); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); };
-  const d = g.createRadialGradient(128, 128, 4, 128, 128, 120); d.addColorStop(0, '#5e060bf0'); d.addColorStop(.5, '#7d0a10e6'); d.addColorStop(1, '#930d15d0'); g.fillStyle = d; roda(128, 128, 34 + R() * 12, .5);
-  for (let i = 0; i < 15; i++) { const a = R() * TAU, l = 46 + R() * 66, w = 1.5 + R() * 4.5, X = 128 + Math.cos(a) * l, Y = 128 + Math.sin(a) * l; g.beginPath(); g.moveTo(128 + Math.cos(a + .16) * 26, 128 + Math.sin(a + .16) * 26); g.quadraticCurveTo(128 + Math.cos(a) * l * .6, 128 + Math.sin(a) * l * .6, X, Y); g.quadraticCurveTo(128 + Math.cos(a) * l * .55, 128 + Math.sin(a) * l * .55, 128 + Math.cos(a - .16) * 26, 128 + Math.sin(a - .16) * 26); g.fill(); roda(X, Y, w, .3); }
-  for (let i = 0; i < 26; i++) { const a = R() * TAU, l = 44 + R() * 76; roda(128 + Math.cos(a) * l, 128 + Math.sin(a) * l, .8 + R() ** 2 * 6, .3); } return c.toDataURL();
-};
 export const $ = i => document.getElementById(i);
 const fmt = v => v.toLocaleString('pt-PT') + ' €';
 
@@ -66,16 +59,10 @@ export class Hud {
   money(v) { this.set('money', fmt(v)); }
   // quanto entrou (verde) ou saiu (vermelho), ao lado do dinheiro; o que entra no mesmo instante soma-se
   troco(n) { const e = $('troco'), t = performance.now(); if (t - (this.trT ?? -999) < 250 && n > 0 === this.trN > 0) n += this.trN; this.trT = t; this.trN = n; e.textContent = (n > 0 ? '+' : '−') + fmt(Math.abs(n)); e.className = n > 0 ? 'mais' : 'menos'; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
-  // Salpicos no vidro do ecrã a cada golpe, do lado de onde ele veio e sempre longe do meio, para não tapar a mira; e um safanão da câmara
-  salpica(n) {
-    const G = this.G, e = $('pingos'), k = clamp(n / 45, .12, 1); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) G.shake = Math.max(G.shake || 0, .3 + .6 * k); this.manchas ||= Array.from({ length: 6 }, (_, i) => mancha(i + 1));
-    const de = G.dorDe && G.time - G.dorDe.t < .3 ? G.dorDe : null, rel = de ? Math.atan2(de.x - G.P.x, de.z - G.P.z) - G.camYaw : 0, q = 2 + Math.round(6 * k); for (let i = 0; i < q; i++) { while (e.children.length > 16) e.firstChild.remove();
-      const a = de && i < q * .65 ? rel + (Math.random() - .5) * 1.5 : Math.random() * TAU, r = .8 + Math.random() * .3, x = 50 - Math.sin(a) * 50 * r, y = 50 - Math.cos(a) * 50 * r, t = (i ? 17 : 31) + Math.random() * 16 + 18 * k, m = document.createElement('i'); m.style.cssText = `left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;width:${t.toFixed(1)}vmin;height:${t.toFixed(1)}vmin;background-image:url(${this.manchas[Math.random() * 6 | 0]});--r:${Math.random() * 360 | 0}deg;--d:${(1.5 + Math.random() * .8 + k).toFixed(2)}s`; m.addEventListener('animationend', () => m.remove()); e.append(m); }
-  }
-  // Vermelho nas bordas do ecrã quando se perde vida, seja por que motivo for: olha-se só para a vida que tinha e a que tem. Quanto maior o golpe, mais se nota; com pouca vida fica um resto a pulsar
+  // O ecrã tinge-se de vermelho por um instante quando se perde vida, seja por que motivo for: olha-se só para a vida que tinha e a que tem
   dor(P) {
-    const G = this.G, t = performance.now(), dt = Math.min(.1, (t - (this.dorT || t)) / 1000), a = this.dorHp ?? P.hp, perdeu = a - P.hp; this.dorT = t; this.dorHp = P.hp; if (perdeu > .8) this.dorV = Math.min(1, Math.max(this.dorV || 0, .5) + perdeu / 60), this.salpica(perdeu); else this.dorV = (this.dorV || 0) * Math.exp(-(this.dorV > .5 ? 2.2 : 1.5) * dt); if (this.dorV < .01) this.dorV = 0;
-    const fraco = P.hp > 0 && P.hp < 30 ? (.2 + .06 * Math.sin(t / 420)) * (1 - P.hp / 30 * .5) : 0, v = Math.round(Math.max(this.dorV, fraco) * 50) / 50; if (v !== this.last.dor) { this.last.dor = v; $('dmg').style.opacity = v; }
+    const t = performance.now(), dt = Math.min(.1, (t - (this.dorT || t)) / 1000), perdeu = (this.dorHp ?? P.hp) - P.hp; this.dorT = t; this.dorHp = P.hp; if (perdeu > .8) this.dorV = Math.max(this.dorV || 0, Math.min(.34, .17 + perdeu / 260)); else this.dorV = Math.max(0, (this.dorV || 0) - dt * .7);
+    const v = Math.round(this.dorV * 100) / 100; if (v !== this.last.dor) { this.last.dor = v; $('dmg').style.opacity = v; }
   }
   frame() {
     const { G } = this, P = G.P; this.dor(P); $('hpb').style.transform = `scaleX(${clamp(P.hp / 100, 0, 1)})`; $('fob').style.transform = `scaleX(${clamp(G.fome / 100, 0, 1)})`; $('seb').style.transform = `scaleX(${clamp(G.sede / 100, 0, 1)})`; this.cls('fo', 'low', G.fome < 20); this.cls('se', 'low', G.sede < 20); this.money(G.money); const h = Math.floor(G.clock), m = Math.floor((G.clock % 1) * 60 / 5) * 5; this.set('clock', String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'));

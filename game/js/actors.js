@@ -1,4 +1,4 @@
-import { THREE, clamp, lerp, rnd, pick, TAU } from './util.js';
+import { THREE, clamp, lerp, rnd, pick, TAU, rng } from './util.js';
 import { CORPO, QUANTAS } from './corpo.js';
 import { fazGente, SOLTAS } from './gente.js';
 import { U } from './mats.js';
@@ -25,7 +25,7 @@ const LONGE = 18, BRANCO = new THREE.Color(1, 1, 1);
 
 // dentro do Café Fidalgo (sala.js) as pessoas apanham a luz das salas, e não a do sol. m leva do mundo às medidas da casa
 export const CASA = { m: { value: new THREE.Matrix4() }, on: { value: 0 } };
-const DENTRO_V = 'vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvCasa=(uCasa*(modelMatrix*wq)).xyz;', DENTRO_F = `if(uCasaOn>.5&&vCasa.z<-.12&&vCasa.z>-7.2&&vCasa.x>0.&&vCasa.x<9.4&&vCasa.y>-.2&&vCasa.y<6.1){ vec3 nw=inverseTransformDirection(normal,viewMatrix); float cima=step(3.15,vCasa.y)*(1.-step(8.2,vCasa.x)*step(-5.92,vCasa.z)), esc=step(8.2,vCasa.x)*step(vCasa.z,-1.75)*(1.-cima), fundo=1.-smoothstep(2.6,3.7,vCasa.x);
+const DENTRO_V = 'vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvCasa=(uCasa*(modelMatrix*wq)).xyz;', DENTRO_F = `if(uCasaOn>1.5){ if(vCasa.z<-.12&&vCasa.z>-6.1&&vCasa.x>-.7&&vCasa.x<8.2&&vCasa.y>-.2&&vCasa.y<3.){ vec3 nw=inverseTransformDirection(normal,viewMatrix); outgoingLight=mix(outgoingLight,diffuseColor.rgb*vec3(.66,.67,.66)*(.5+.6*max(nw.y,0.)+.2*abs(nw.x)),1.-smoothstep(-1.15,-.12,vCasa.z)); } } else if(uCasaOn>.5&&vCasa.z<-.12&&vCasa.z>-7.2&&vCasa.x>0.&&vCasa.x<9.4&&vCasa.y>-.2&&vCasa.y<6.1){ vec3 nw=inverseTransformDirection(normal,viewMatrix); float cima=step(3.15,vCasa.y)*(1.-step(8.2,vCasa.x)*step(-5.92,vCasa.z)), esc=step(8.2,vCasa.x)*step(vCasa.z,-1.75)*(1.-cima), fundo=1.-smoothstep(2.6,3.7,vCasa.x);
       vec3 li=mix(mix(mix(vec3(.50,.52,.56),vec3(.46,.17,.15),fundo),vec3(.62,.52,.40),esc),vec3(.74,.62,.46),cima); outgoingLight=mix(outgoingLight,diffuseColor.rgb*li*(.46+.62*max(nw.y,0.)+.2*abs(nw.x)),mix(1.-smoothstep(-1.15,-.12,vCasa.z),1.,cima)); }\n#include <opaque_fragment>`;
 export class Crowd {
   constructor(scene) {
@@ -140,14 +140,15 @@ const R1 = M(), DOIS = new THREE.Color(), CINZA = new THREE.Color(0x4a4038);
 const c3 = h => new THREE.Color(h), SK = [0xe8b894, 0xd9a27c, 0xc78c64, 0xf0c6a4, 0xa8714c, 0x7a4c32].map(c3), HR = [0x2a1d16, 0x46301f, 0x1a1512, 0x6b4a2c, 0x8c8a86, 0xc9c5bd, 0xa8783c].map(c3), TOP = [0xd8d3c6, 0x33475c, 0x6e2f2c, 0x46584a, 0xa88544, 0x4c4f54, 0x9a5f45, 0x758a99, 0x25282c, 0x8d6a70, 0x5a5064, 0x7d7a5c].map(c3), LEG = [0x2b3646, 0x37383b, 0x62564a, 0x202226, 0x4b566a, 0x7d715f].map(c3);
 // quem anda na vila: [tipo, peso, idoso, mulher]
 const POVO = [['homem', 5, 0, 0], ['nelo', 2, 0, 0], ['rapaz', 4, 0, 0], ['mecanico', 3, 0, 0], ['esguio', 2, 0, 0], ['velhote', 4, 1, 0], ['mulher', 6, 0, 1], ['lidia', 4, 0, 1], ['vizinha', 4, 1, 1], ['avo', 3, 1, 1]], SOMA = POVO.reduce((s, p) => s + p[1], 0);
-export function randomLook(o = {}) {
-  let r = Math.random() * SOMA, i = 0; while ((r -= POVO[i][1]) > 0) i++; const [tipo, , old, fem] = POVO[i], chapeu = tipo === 'velhote' ? .85 : tipo === 'homem' || tipo === 'esguio' ? .3 : 0;
-  return Object.assign({ tipo, skin: SK[Math.random() * (Math.random() < .8 ? 4 : 6) | 0], hair: old ? HR[4 + (Math.random() * 2 | 0)] : HR[Math.random() * 4 | 0], top: pick(TOP), leg: pick(LEG), shoe: c3(pick([0x1d1a18, 0x4a3424, tipo === 'rapaz' ? 0xc9c4b6 : 0x2b241f])), slv: tipo === 'rapaz' || old || Math.random() < .5, shorts: !fem && !old && Math.random() < .15, hat: Math.random() < chapeu ? c3(pick([0x35322e, 0x4d4236, 0x2b3646])) : null, boina: old || Math.random() < .5, vest: null, fat: rnd(.94, 1.08) }, o);
+// o mesmo número dá sempre a mesma pessoa: é o que se manda aos outros jogadores
+export function randomLook(o = {}, sem = 1 + Math.random() * 999999 | 0) {
+  const R = rng(sem / 1e6), pk = a => a[R() * a.length | 0]; let r = R() * SOMA, i = 0; while ((r -= POVO[i][1]) > 0) i++; const [tipo, , old, fem] = POVO[i], chapeu = tipo === 'velhote' ? .85 : tipo === 'homem' || tipo === 'esguio' ? .3 : 0;
+  return Object.assign({ tipo, skin: SK[R() * (R() < .8 ? 4 : 6) | 0], hair: old ? HR[4 + (R() * 2 | 0)] : HR[R() * 4 | 0], top: pk(TOP), leg: pk(LEG), shoe: c3(pk([0x1d1a18, 0x4a3424, tipo === 'rapaz' ? 0xc9c4b6 : 0x2b241f])), slv: tipo === 'rapaz' || old || R() < .5, shorts: !fem && !old && R() < .15, hat: R() < chapeu ? c3(pk([0x35322e, 0x4d4236, 0x2b3646])) : null, boina: old || R() < .5, vest: null, fat: .94 + R() * .14 }, o);
 }
 export const LOOK = (o) => { const r = { tipo: 'homem', shoe: c3(0x1d1a18), slv: true, fat: 1 }; for (const k in o) r[k] = typeof o[k] === 'number' && k !== 'fat' ? c3(o[k]) : o[k]; return r; };
 let ID = 0;
 export class Person {
-  constructor(x, z, look, o = {}) { Object.assign(this, { x, z, y: 0, h: rnd(TAU), look: look || randomLook(), t: rnd(10), id: ++ID, phase: rnd(6), anim: 0, pose: null, poseT: 0, punch: 0, hp: 60, vx: 0, vz: 0, vy: 0, say: null, scale: rnd(.95, 1.05) }, o); }
+  constructor(x, z, look, o = {}) { const sem = look ? 0 : o.sem || 1 + Math.random() * 999999 | 0; Object.assign(this, { sem, x, z, y: 0, h: rnd(TAU), look: look || randomLook({}, sem), t: rnd(10), id: ++ID, phase: rnd(6), anim: 0, pose: null, poseT: 0, punch: 0, hp: 60, vx: 0, vz: 0, vy: 0, say: null, scale: look ? rnd(.95, 1.05) : .95 + (sem % 101) / 1000 }, o); }
   tick(dt) { this.t += dt; this.poseT += dt; this.phase += dt * cadencia(this.anim, this.baixa > .5) * (this.re || 1); if (this.punch > 0) this.punch -= dt; if (this.kick > 0) this.kick -= dt; }
   setPose(p) { if (this.pose !== p) { this.pose = p; this.poseT = 0; } }
 }

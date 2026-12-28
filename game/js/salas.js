@@ -1,7 +1,7 @@
 import { $ } from './hud.js';
 import { liga, naPagina, texto, codigo } from './rede.js';
 import { MAX_SALA } from './online.js';
-import { VERSAO, haNova, atualiza } from './versao.js';
+import { VERSAO, versao, haNova, atualiza } from './versao.js';
 // Menu de entrada: as salas abertas, criar uma sala, entrar com um código ou jogar sozinho.
 const FIXAS = [['avenida', 'Avenida'], ['praca', 'Praça'], ['castelo', 'Castelo']], LETRAS = 'abcdefghjkmnpqrstuvwxyz23456789';
 const guardado = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { } return null; };
@@ -14,7 +14,7 @@ export class Salas {
     for (const [i, f] of [['fcria', () => this.joga({ c: novoCodigo(), nome: texto($('nsala').value, 24) || `Sala de ${this.nome()}`, pub: $('publica').checked, dono: true })], ['fcod', () => { const c = codigo($('cod').value); if (c.length < 3) { this.aviso('Escreve o código que o teu amigo te deu.'); $('cod').focus(); } else this.joga(this.sala(c)); }]]) $(i).addEventListener('submit', e => { e.preventDefault(); f(); });
     const n = $('new'); n.hidden = !G.saved; on('new', () => { if (!this.sabe) { this.sabe = 1; n.textContent = 'Apagar dinheiro, arma e missões? Carrega outra vez'; } else { G.saved = false; n.disabled = true; n.textContent = 'Vais começar do zero'; } });
     on('convida', () => this.convida()); const m = /[#&]sala=([^&]+)/.exec(location.hash); if (m) { let c = ''; try { c = codigo(decodeURIComponent(m[1])); } catch { } if (c.length > 2) { this.chamado = c; $('cod').value = c.toUpperCase(); } }
-    $('ipnota').hidden = naPagina(); $('vers').textContent = 'Versão ' + VERSAO; $('vers').disabled = true; haNova().then(n => { if (!n) return; const b = $('vers'); b.textContent = `Versão ${VERSAO}. Há uma nova: atualizar`; b.disabled = false; b.classList.add('nova'); b.addEventListener('click', () => { b.textContent = 'A atualizar…'; b.disabled = true; atualiza(); }); }); this.desenha(); this.procura();
+    $('ipnota').hidden = naPagina(); $('vers').textContent = 'Versão ' + versao(VERSAO); $('vers').disabled = true; haNova().then(n => { if (!n) return; const b = $('vers'); b.textContent = `Versão ${versao(VERSAO)}. Atualizar para a ${versao(n)}`; b.disabled = false; b.classList.add('nova'); b.addEventListener('click', () => { b.textContent = 'A atualizar…'; b.disabled = true; atualiza(); }); }); this.desenha(); this.procura();
   }
   nome() { return texto($('nome').value, 16) || (this.anon ||= 'Jogador ' + (100 + Math.random() * 900 | 0)); }
   aviso(t) { $('sest').textContent = t; }
@@ -34,7 +34,7 @@ export class Salas {
     if (this.saiu) return; this.saiu = 1; const G = this.G; guardado('cmfixe-nome', texto($('nome').value, 16)); G.online.nome = this.nome(); document.activeElement?.blur?.(); G.begin(G.saved); this.para?.(); if (s) G.online.entra(s);
   }
   // no menu de pausa
-  pausa() { const s = this.G.online.sala, e = $('psala'); $('convida').hidden = !s; e.hidden = !s; if (!s) return; e.textContent = `${s.nome || 'Sala'}. Código ${s.c.toUpperCase()}. ${[this.G.online.nome + ' (tu)', ...this.G.online.list.map(o => o.tag + (o.versao === VERSAO ? '' : ' (outra versão)'))].join(', ')}. Versão ${VERSAO}`; $('convida').textContent = convite(s.c) ? 'Convidar amigos' : 'Copiar o código da sala'; }
+  pausa() { const s = this.G.online.sala, e = $('psala'); $('convida').hidden = !s; e.hidden = !s; if (!s) return; e.textContent = `${s.nome || 'Sala'}. Código ${s.c.toUpperCase()}. ${[this.G.online.nome + ' (tu)', ...this.G.online.list.map(o => o.tag + (o.versao === VERSAO ? '' : ' (outra versão)'))].join(', ')}. Versão ${versao(VERSAO)}`; $('convida').textContent = convite(s.c) ? 'Convidar amigos' : 'Copiar o código da sala'; }
   async convida() {
     const s = this.G.online.sala; if (!s) return; const u = convite(s.c), b = $('convida'); try { if (u && navigator.share && document.body.classList.contains('touch')) { await navigator.share({ title: 'CMfixe', text: `Entra na minha sala em Campo Maior. Código: ${s.c.toUpperCase()}`, url: u }); return; } await navigator.clipboard.writeText(u || s.c.toUpperCase()); b.textContent = u ? 'Ligação copiada' : 'Código copiado'; } catch (e) { if (e?.name !== 'AbortError') b.textContent = `Código: ${s.c.toUpperCase()}`; }
   }

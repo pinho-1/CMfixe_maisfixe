@@ -11,6 +11,7 @@ const A3 = 6.4, A2 = -97.8, muroA2 = u => -88.3 - (u + 9.7) * .0085, FIM = 212; 
 const BRANCO = rgb(0xf4f4f1), CHAPAB = rgb(0xeef0ee), AZUL = rgb(0x4a689f), AZULV = rgb(0x3568ae), LONA = rgb(0x2453b4), LONAE = rgb(0x18397e), ALC = rgb(0x7f756a), ALCP = rgb(0x8a7c6c), CIM = rgb(0x9b9184), CUBO = rgb(0x8b8278), VERM = rgb(0xd0312f), ACO = rgb(0xa9aeb0), VIDRO = 0x2d3a44, BORDO = rgb(0xa4545e), CINZA = rgb(0x5e6971), PEDRA = rgb(0xd0aa74), TRONCO = rgb(0x6d5f4c), CREME = rgb(0xe3ddcd), MAD = [0xb98a54, 0xa97a48, 0xc79a62, 0x9b7045].map(v => rgb(v));
 
 const FORA = { skip: 1, open: 1, nof: [0, 1, 2, 3, 4, 5, 6, 7, 8] }, NAVE = (alt, c = BRANCO, wk = CHAPA, o = {}) => ({ bare: 1, one: 1, nochim: 1, h: alt, wall: c, wk, roof: 'low', topc: null, noop: 1, ...o });
+const AMAR = rgb(0xe2b128), BORR = rgb(0x1b1d20), BORRC = rgb(0x2d3136), ACOE = rgb(0x4a545d), VERDE = rgb(0x2e8555), LUZ = (c, l) => [c[0], c[1], c[2], 1 - l];
 export const FABRICAS = {
   3546: FORA, 3384: FORA, 2166: FORA, 2167: FORA, 2172: FORA, 3542: NAVE(10.4), 3537: NAVE(9.6), 3533: NAVE(9.8), 3540: NAVE(6), 3541: NAVE(6), 3536: NAVE(3.4, BRANCO, LISO, { roof: 'flat' }), 3543: NAVE(3.6, BRANCO, LISO, { roof: 'flat' }), 3544: NAVE(3.6, BRANCO, LISO, { roof: 'flat' }), 3545: NAVE(5, BRANCO, LISO, { roof: 'flat' }), 3538: NAVE(3.4, BRANCO, LISO, { roof: 'flat' }), 3539: NAVE(3.4, BRANCO, LISO, { roof: 'flat' }),
   2171: NAVE(7.6, rgb(0x9b9ea0), LISO), 3548: NAVE(7.4, CREME, 1), 3549: NAVE(7, BRANCO, CHAPA), 3534: NAVE(5.4, rgb(0xe6e6e2), LISO)
@@ -24,6 +25,13 @@ export function preparaFabricas(T) {
   const perto = (x, z) => { const [u, v] = Q.uv(x / 10, z / 10); return u > -40 && u < 330 && v > -145 && v < 1; };
   T.trees = T.trees.filter(([x, z]) => { const [u, v] = Q.uv(x / 10, z / 10); return !(u > -40 && u < 190 && v > -106 && v < -88); });
   T.walls = T.walls.filter(q => { let n = 0, s = 0; for (let i = 1; i < q.length; i += 2) { n++; s += perto(q[i], q[i + 1]); } return !(s === n || q[1] === 6626 && q[2] === -12686); });
+}
+export function relevoFabricas(malha, N, x0, z0, cel) {
+  eixosA();
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+    const [u, v] = Q.uv(x0 + i * cel, z0 + j * cel);
+    if (u > 37 && u < 77 && v > -46 && v < -9.5) malha[j * (N + 1) + i] = Math.min(malha[j * (N + 1) + i], 61.9);
+  }
 }
 export function acabaFabricas() { for (const l of w.lamps) { const [u, v] = Q.uv(l[0], l[2]); if (u < -20 || u > 230) continue; const poe = V => { [l[0], l[2]] = Q.p(u, V); l[1] = w.T0(l[0], l[2]) + (l[1] - w.T0(...Q.p(u, v)) > .3 ? .18 : 0); }; if (v > 0 && v < 13) { if (v < A3) l[3] += Math.PI; poe(A3 + 5.6); } else if (v > -105 && v < A2) { if (u < 0) { [l[0], l[2]] = Q.p(30.7, v); } const [a] = Q.uv(l[0], l[2]); [l[0], l[2]] = Q.p(a, -105.9); l[1] = w.T0(l[0], l[2]) + .18; } else if (v > A2 && v < -91) poe(muroA2(u) - 2); } }
 
@@ -59,14 +67,25 @@ function painel(u0, u1, v0, v1, longe) {
   for (let i = 0; i < n; i++) { const s = L * i / n + .06, e = L * (i + 1) / n - .06; for (const [k, l, q, r] of [[s, e, .9, .97], [s, e, 2.4, 2.48], [s, s + .07, .9, 2.48], [e - .07, e, .9, 2.48]]) f.box(DT, k, l, y + q, y + r, -.03, .03, AZUL); const m = Math.max(1, Math.round((e - s) / 1.1)); for (let j = 0; j < m; j++) f.cut(DT, 'malha', s + (e - s) * j / m, s + (e - s) * (j + 1) / m, y + .95, y + 2.42, 0, AZUL); }
 }
 function muroHutch() {
-  // Rua A 3: portão junto à esquina, corrido só até meio, e pilares de seis em seis metros
-  const P = [-5.4, 4.5, 9]; for (let u = 15.1; u < 298; u += 6.1) P.push(u); for (const [i, u] of P.entries()) { pilar(u, 0); if (i && i < P.length - 1) painel(u + .35, P[i + 1] - .35, 0, 0, u > 95); } w.wallRun(...p(-8.6, 0), ...p(-5.7, 0), 1.9, .24, BRANCO, 1);
+  // Rua A 3: portão junto à esquina, corrido só até meio, pilares de seis em seis metros e passagem pedonal em frente à entrada da Hutchinson
+  const P = [-5.4, 4.5, 9]; for (let u = 15.1; u < 298; u += 6.1) P.push(u); for (const [i, u] of P.entries()) {
+    pilar(u, 0); if (!i || i >= P.length - 1) continue;
+    if (Math.abs(u - 51.7) < .2) {
+      painel(u + .35, 53.3, 0, 0, false); painel(55.9, P[i + 1] - .35, 0, 0, false);
+      const y = h(54.6, 0);
+      for (const q of [53.3, 55.9]) { caixa(DT, q, y, 0, .14, 2.52, .14, AZUL); edge(q - .06, 0, q + .06, 0, y + 2.5, .08); }
+      // folha do portão pedonal aberta para dentro e passadeira até à receção
+      { const f = Q.fac(53.32, -.08, 53.32, -1.28); f.box(DT, 0, 1.2, y + .08, y + 2.32, -.03, .03, AZUL); f.cut(DT, 'malha', .08, 1.12, y + .2, y + 2.2, 0, AZUL); edge(53.32, -.08, 53.32, -1.28, y + 2.3, .06); }
+      const tp = Q.fac(53.25, .08, 55.95, .08); tp.box(DT, 0, 2.7, y + 2.36, y + 2.86, -.06, .06, BRANCO); tp.box(DT, .04, 2.66, y + 2.38, y + 2.46, .06, .075, AZULV, 'f'); letras(DT, tp, 'ENTRADA', .55, 2.15, y + 2.52, .22, .07, rgb(0x23385c), .14);
+      for (let v = -7.4; v < -.4; v += .95) area([[53.55, v], [55.65, v], [55.65, v + .42], [53.55, v + .42]], 4, rgb(0xe4d47c), .075);
+    } else painel(u + .35, P[i + 1] - .35, 0, 0, u > 95);
+  } w.wallRun(...p(-8.6, 0), ...p(-5.7, 0), 1.9, .24, BRANCO, 1);
   bola(4.5, 0, rgb(0x86695a)); bola(21.2, 0, rgb(0x86695a)); bola(33.4, 0, rgb(0xe9e8e4)); { const y = h(4.4, -.4); caixa(DT, 4.3, y + 2.64, -.34, .22, .16, .22, rgb(0xe08a1f)); }
   { const a = -.4, b = 4.1, y = h(2, 0) + .05, f = Q.fac(a, .02, b, .02), L = f.L; f.box(DT, 0, L, y, y + .55, -.04, .04, AZUL); f.box(DT, 0, L, y + 1.62, y + 1.82, -.05, .05, AZUL); for (let i = 0; i <= 26; i++) { const s = .05 + (L - .1) * i / 26, d = .04, q = (t, yy) => P3(f, t, 0, yy); beam(DT, q(s, y + .5), q(s + d, y + 1.05), .018, AZUL); beam(DT, q(s + d, y + 1.05), q(s, y + 1.64), .018, AZUL); } edge(a, 0, b, 0, y + 1.8, .08); beam(DT, [...p(-5, .25)].flatMap((q, i) => i ? [y - .03, q] : [q]), [...p(4, .25)].flatMap((q, i) => i ? [y - .03, q] : [q]), .02, rgb(0x5a3a2a)); }
   // totem branco com o 4 vermelho
   { const y = h(6.8, .75), f = Q.fac(6.05, .82, 7.55, .82); f.box(DT, 0, 1.5, y + .16, y + 3.6, -.14, 0, rgb(0xf7f7f5)); f.box(DT, .02, 1.48, y + .2, y + .46, 0, .012, VERM, 'f'); for (const u of [.12, 1.28]) f.box(DT, u, u + .1, y - .05, y + .16, -.3, .16, rgb(0xd9d9d6)); marca(f, .16, y + 3.2, .22, .015); letras(DT, f, 'HUTCHINSON', .46, 1.38, y + 3.24, .13, .015, rgb(0x2a3a5a), .13); letras(DT, f, '4', .56, .92, y + 2.28, .56, .016, VERM, .24); for (const [a, b, q, c] of [[.12, 1.38, 3.06, 0xc9c9c9], [.12, 1.38, 2.1, 0xc9c9c9], [.16, 1.34, 1.94, 0xd0312f], [.34, 1.16, 1.82, 0xd0312f], [.36, 1.32, 1.6, 0x4a5568], [.8, 1.32, 1.5, 0x8a93a0], [.12, 1.38, 1.4, 0xc9c9c9], [.16, .7, 1.26, 0x4a5568], [.16, .5, 1.16, 0x8a93a0], [.12, 1.38, 1.06, 0xc9c9c9], [.16, .6, .94, 0x4a5568], [.16, .56, .84, 0x8a93a0]]) f.plain(DT, a, b, y + q, y + q + (c === 0xc9c9c9 ? .008 : .055), .014, rgb(c)); for (const [u, q, s] of [[.16, 1.6, -1], [1.32, 1.24, 1], [1.32, .92, 1]]) f.g(DT).tri(P3(f, u, .016, y + q - .05), P3(f, u, .016, y + q + .11), P3(f, u + .11 * s, .016, y + q + .03), VERM, w.pb, w.pb, w.pb, [f.nx, 0, f.nz]); edge(6.05, .75, 7.55, .75, y + 3.5, .12); }
-  // boca de incêndio, sebe atrás da rede e plantas
-  { const [x, z] = p(45.6, .75), y = H(x, z); DT.at(x, z).lathe(x, y, z, [[.14, 0], [.14, .5], [.2, .52], [.2, .66], [.08, .78], [0, .8]], 8, rgb(0xb8352c), w.pb); } for (let u = 41; u < 92; u += 2.3) w.extraTrees.push([p(u, -1.5)[0], hash(u, 1) < .5 ? 20 : 22, p(u, -1.5)[1], .8 + hash(u, 2) * .5]);
+  // boca de incêndio, sebe atrás da rede e plantas (livre na passagem pedonal da entrada)
+  { const [x, z] = p(45.6, .75), y = H(x, z); DT.at(x, z).lathe(x, y, z, [[.14, 0], [.14, .5], [.2, .52], [.2, .66], [.08, .78], [0, .8]], 8, rgb(0xb8352c), w.pb); } for (let u = 41; u < 92; u += 2.3) if (!(u > 51.8 && u < 57.4)) w.extraTrees.push([p(u, -1.5)[0], hash(u, 1) < .5 ? 20 : 22, p(u, -1.5)[1], .8 + hash(u, 2) * .5]);
   // Rua A 2: o mesmo muro, com o portão azul de chapa
   const V = u => muroA2(u), G = [[38.5, 52], [96, 103]]; for (let u = -9; u < 296; u += 5) { if (G.some(([a, b]) => u >= a - .2 && u < b - .2)) continue; pilar(u, V(u)); const b = u + 5; if (!G.some(([a]) => u < a && b > a + .1)) painel(b - .35, u + .35, V(b), V(u), u > 105 || u < -30); if (u < 34) { const f = Q.fac(u + 1.6, V(u) + .06, u + .5, V(u) + .06), y = h(u + 1, V(u)); f.plain(DT, 0, f.L, y + .95, y + 2.42, 0, rgb(0xe2e6e8)); f.plain(DT, 0, f.L, y + .95, y + 2.42, -.02, rgb(0xe2e6e8)); } }
   for (const [a, b] of G) { const y = Math.min(h(a, V(a)), h(b, V(b))), f = Q.fac(b, V(b), a, V(a)); pilar(a - .5, V(a)); pilar(b + .2, V(b)); f.wall(0, f.L, y - .1, y - .1, y + 2.4, y + 2.4, 0, AZUL, CHAPA, { gy: y }); f.wall(0, f.L, y - .1, y - .1, y + 2.4, y + 2.4, -.05, AZUL, CHAPA, { gy: y }); edge(a, V(a), b, V(b), y + 2.4, .08); }
@@ -113,13 +132,202 @@ function hutchinson() {
   // chaminé e depósitos brancos junto à Rua A 2
   const dep = (u, v, r, a, faixa) => { const [x, z] = p(u, v), y = H(x, z); BT.at(x, z).lathe(x, y + .6, z, [[r * .8, 0], [r, .25], [r, a - .9], [r * .82, a - .35], [r * .3, a - .02], [0, a]], 18, BRANCO, { aF: [0, 0, 0, 14], aB: [0, 0, 0, .5] }); for (let i = 0; i < 3; i++) { const t = i / 3 * TAU; pole(x + Math.cos(t) * r * .7, y - .2, z + Math.sin(t) * r * .7, 1, .12, ACO); } if (faixa) { DT.at(x, z).lathe(x, y + a - 2.7, z, [[r + .02, 0], [r + .02, 1.5]], 18, AZULV, w.pb); const f = Q.fac(u + .8, v - r - .04, u - .8, v - r - .04); f.g(DT).tri(P3(f, .2, .02, y + a - 2.4), P3(f, 1.4, .02, y + a - 2.4), P3(f, .8, .02, y + a - 1.5), BRANCO, w.pb, w.pb, w.pb, [f.nx, 0, f.nz]); } w.addEdge(x - r * .5, z, x + r * .5, z, y + a, r * .85); beam(DT, [...p(u - r - .1, v)].flatMap((q, i) => i ? [y, q] : [q]), [...p(u - r - .1, v)].flatMap((q, i) => i ? [y + a - 1, q] : [q]), .03, ACO); };
   dep(44, -82.6, 1.55, 14.6); dep(54, -82.8, 1.5, 12, 1); dep(58, -82.8, 1.5, 12, 1); dep(112, -83.4, 1.4, 10); dep(118, -83.4, 1.4, 11, 1); { const [x, z] = p(60, -72); pole(x, T, z, 2.6, .35, rgb(0x7d5c48), DT, 10); }
-  // receção (inventada: a fotografia só mostra o edifício por fora)
-  { const S = casco(47.2, 61.8, -17.6, -8.05, { ...o, y: yR, h: 3.6, pe: 3.2, telhado: 0, cor: BRANCO, dentro: rgb(0xf1f2f0), piso: rgb(0xb9bdbd), pk: 6, vaos: { S: [[1, 4.6, .5, 2.7], [6, 8.2, 0, 2.6], [9.6, 13.4, .5, 2.7]] } }), f = S.S, y = yR, ff = (a, b, c, d) => Q.fac(a, b, c, d); for (const [a, b] of [[1, 4.6], [9.6, 13.4]]) { for (let i = 0; i <= 3; i++) { const u = lerp(a, b, i / 3); f.box(DT, u - .03, u + .03, y + .5, y + 2.7, -.13, -.07, AZULV, 'flr'); f.box(DT, u - .03, u + .03, y + .5, y + 2.7, -.14, -.13, AZULV, 'f'); } for (const q of [.5, 2.66]) f.box(DT, a, b, y + q, y + q + .05, -.14, -.07, AZULV); edge(47.2 + a, -8.1, 47.2 + b, -8.1, y + 2.6, .06); } f.box(BT, 5.4, 8.8, y + 2.75, y + 2.9, 0, 1.5, AZULV);
-    // balcão, letras na parede, sofás, plantas e vitrina com juntas de borracha
+  // receção e nave industrial de produção de peças de borracha (acesso direto pela receção)
+  {
+    const U0 = 42, U1 = 66, V0 = -37.6, V1 = -17.85;
+    // guardar alturas originais à volta antes de nivelar o piso interior unificado
+    const UQ = [[41.5, -38], [66.5, -38], [66.5, -7.8], [41.5, -7.8]].map(q => p(...q));
+    const Xs = UQ.map(q => q[0]), Zs = UQ.map(q => q[1]), i0 = Math.floor(Math.min(...Xs) - w.x0), j0 = Math.floor(Math.min(...Zs) - w.z0), nxA = Math.floor(Math.max(...Xs) - w.x0) - i0 + 2, nzA = Math.floor(Math.max(...Zs) - w.z0) - j0 + 2, snap = [];
+    for (let i = 0; i < nxA; i++) for (let j = 0; j < nzA; j++) { const x = w.x0 + i0 + i + .5, z = w.z0 + j0 + j + .5; snap.push(w.H(x, z) - w.T0(x, z)); }
+
+    const S = casco(47.2, 61.8, -17.6, -8.05, { ...o, y: yR, h: 3.6, pe: 3.2, telhado: 0, cor: BRANCO, dentro: rgb(0xf1f2f0), piso: rgb(0xb9bdbd), pk: 6, vaos: { S: [[1, 4.6, .5, 2.7], [6, 8.2, 0, 2.6], [9.6, 13.4, .5, 2.7]], N: [[1.2, 3.6, 0, 2.5]] } }), f = S.S, y = yR, ff = (a, b, c, d) => Q.fac(a, b, c, d);
+    for (const [a, b] of [[1, 4.6], [9.6, 13.4]]) { for (let i = 0; i <= 3; i++) { const u = lerp(a, b, i / 3); f.box(DT, u - .03, u + .03, y + .5, y + 2.7, -.13, -.07, AZULV, 'flr'); f.box(DT, u - .03, u + .03, y + .5, y + 2.7, -.14, -.13, AZULV, 'f'); } for (const q of [.5, 2.66]) f.box(DT, a, b, y + q, y + q + .05, -.14, -.07, AZULV); edge(47.2 + a, -8.1, 47.2 + b, -8.1, y + 2.6, .06); } f.box(BT, 5.4, 8.8, y + 2.75, y + 2.9, 0, 1.5, AZULV);
+    // balcão, letras na parede, sofás, plantas, vitrina com juntas de borracha e portal para a produção
     caixa(DT, 54.6, y, -15.2, 4.4, 1.08, .7, BRANCO); caixa(DT, 54.6, y + 1.08, -15.15, 4.6, .05, .85, rgb(0x3a4048)); caixa(DT, 54.6, y + .3, -14.84, 4.2, .35, .02, AZULV); edge(52.4, -15.2, 56.8, -15.2, y + 1.1, .4); const g = ff(48, -17.36, 61, -17.36); marca(g, 3.4, y + 2.1, .7, .02); letras(DT, g, 'HUTCHINSON', 4.4, 8.9, y + 2.15, .56, .03, rgb(0x2a3a5a), .13); for (const u of [53.6, 55.6]) { caixa(DT, u, y + 1.13, -15.25, .5, .34, .04, rgb(0x1d2024)); }
-    for (const v of [-12.6, -10.8]) { caixa(DT, 48.1, y, v, .75, .42, 1.5, AZUL); caixa(DT, 47.72, y, v, .2, .85, 1.5, AZUL); w.addEdge(...p(48.1, v - .7), ...p(48.1, v + .7), y + .5, .4); } caixa(DT, 49.4, y, -11.7, .6, .38, 1.1, rgb(0xd9dbdb)); for (const [u, v] of [[47.8, -16.9], [61.1, -16.9], [61.1, -8.9]]) { const [x, z] = p(u, v); DT.at(x, z).lathe(x, y, z, [[.17, 0], [.23, .45]], 10, rgb(0xe9e8e4), w.pb); w.extraTrees.push([x, 22, z, .55]); }
-    caixa(DT, 60.9, y, -13, .6, .9, 4, rgb(0xe3e5e5)); edge(60.9, -15, 60.9, -11, y + 1, .35); for (let i = 0; i < 7; i++) { const [x, z] = p(60.9, -14.6 + i * .54), r = .1 + .025 * (i % 3); DT.at(x, z).lathe(x, y + .9, z, [[r, 0], [r, .07], [r * .6, .07], [r * .6, 0]], 14, rgb(0x1b1c1e), w.pb); } g.cut(DT, 'doorA', 11, 12, y, y + 2.15, .02, [1, 1, 1]); w.hutch = { x: p(54.6, -11)[0], z: p(54.6, -11)[1] }; }
+    for (const v of [-12.6, -10.8]) { caixa(DT, 48.1, y, v, .75, .42, 1.5, AZUL); caixa(DT, 47.72, y, v, .2, .85, 1.5, AZUL); w.addEdge(...p(48.1, v - .7), ...p(48.1, v + .7), y + .5, .4); } caixa(DT, 49.4, y, -11.7, .6, .38, 1.1, rgb(0xd9dbdb)); for (const [u, v] of [[47.8, -16.9], [47.8, -8.9], [61.1, -8.9]]) { const [x, z] = p(u, v); DT.at(x, z).lathe(x, y, z, [[.17, 0], [.23, .45]], 10, rgb(0xe9e8e4), w.pb); w.extraTrees.push([x, 22, z, .55]); }
+    caixa(DT, 60.9, y, -13, .6, .9, 4, rgb(0xe3e5e5)); edge(60.9, -15, 60.9, -11, y + 1, .35); for (let i = 0; i < 7; i++) { const [x, z] = p(60.9, -14.6 + i * .54), r = .1 + .025 * (i % 3); DT.at(x, z).lathe(x, y + .9, z, [[r, 0], [r, .07], [r * .6, .07], [r * .6, 0]], 14, BORR, w.pb); }
+    // portal industrial entre receção e nave de produção (u = 58.2..60.6, v = -17.85..-17.6)
+    g.box(DT, 10.12, 12.68, y + 2.5, y + 2.95, 0, .06, AZULV, 'ftblr'); letras(DT, g, 'PRODUÇÃO', 10.35, 12.45, y + 2.6, .24, .07, LUZ(AMAR, .35), .14);
+    for (const u of [10.12, 12.56]) g.box(DT, u, u + .12, y, y + 2.52, -.02, .05, AMAR, 'ftblr');
+    caixa(DT, 59.4, y - .015, -17.72, 2.55, .022, .75, rgb(0x7c8286)); caixa(DT, 59.4, y + 2.48, -17.72, 2.55, .12, .72, ACOE);
+    w.interiores.push({ em: (x, z) => { const [u, v] = Q.uv(x, z); return u > 58 && u < 60.8 && v > -18.1 && v < -17.3; }, y: y + 2.48 });
+
+    // nave interior de produção
+    fabricaInterior(U0, U1, V0, V1, y, o);
+
+    // plataforma unificada de chão para receção + passagem + fábrica (evita sobreposição de bboxes rodadas)
+    const emTudo = (x, z) => { const [u, v] = Q.uv(x, z); return (u > 47.15 && u < 61.85 && v > -17.68 && v < -8.0) || (u > 58.0 && u < 60.8 && v >= -18.0 && v <= -17.5) || (u > U0 - .05 && u < U1 + .05 && v > V0 - .05 && v < V1 + .05); };
+    w.platform(UQ, (x, z) => emTudo(x, z) ? y : w.T0(x, z) + (snap[(Math.floor(x - w.x0) - i0) * nzA + Math.floor(z - w.z0) - j0] ?? .07));
+
+    w.hutch = { x: p(55.5, -28)[0], z: p(55.5, -28)[1] };
+    w.hutchTrabalho = {
+      entrada: p(54.3, -6.5),
+      portaRua: p(54.6, 1.5),
+      chefe: p(55.4, -20.8),
+      chefeH: rumo(.7, .9),
+      pneus: p(50.6, -26.8),
+      tiras: p(58.4, -29.0),
+      y,
+      emFabrica: (x, z) => { const [u, v] = Q.uv(x, z); return u > U0 - .2 && u < U1 + .2 && v > V0 - .2 && v < V1 + .3; },
+      emRecinto: (x, z) => { const [u, v] = Q.uv(x, z); return (u > U0 - .2 && u < U1 + .2 && v > V0 - .2 && v < V1 + .3) || (u > 47 && u < 62 && v > -17.8 && v < -7.9); }
+    };
+  }
   for (const [u, v, a, b] of [[66.5, -3.6, 1, 0], [84, -4, 1, 0], [122, -4, 1, 0]]) carro(u, v, a, b, .7);
+}
+
+// ---------- interior da fábrica Hutchinson: prensas de pneus, extrusão de tiras de borracha, paletes e empilhador
+function fabricaInterior(U0, U1, V0, V1, y, o) {
+  const PE = 5.6, S = casco(U0, U1, V0, V1, { ...o, y, h: 6, pe: PE, telhado: 0, cor: CHAPAB, dentro: rgb(0xe7eaec), piso: rgb(0x8c9296), pk: 10, Hd: 1.35, bandd: rgb(0x5a7086), ct: rgb(0xc9cfd3), vaos: { S: [[58.2 - U0, 60.6 - U0, 0, 2.5]] } });
+  const fa = (a, b, c, d) => Q.fac(a, b, c, d), L = w.A.r.luzp, EL = { uv: [(L[0] + L[2]) / 2, (L[1] + L[3]) / 2] };
+  const pneu = (u, y0, v, r = .36, esp = .22) => { const [x, z] = p(u, v); DT.at(x, z).lathe(x, y0, z, [[r * .46, 0], [r * .9, .02], [r, esp * .35], [r, esp * .65], [r * .9, esp - .02], [r * .46, esp], [r * .46, 0]], 16, BORR, w.pb); };
+  const palete = (u, v, Lx = 1.35, Dz = 1.15) => { caixa(DT, u, y, v, Lx, .04, Dz, MAD[1]); for (const s of [-.42, 0, .42]) caixa(DT, u + Lx * s, y + .04, v, .1, .08, Dz, MAD[3]); caixa(DT, u, y + .12, v, Lx, .035, Dz, MAD[0]); return y + .155; };
+  const barril = (u, v, c) => { const [x, z] = p(u, v); DT.at(x, z).lathe(x, y, z, [[.3, 0], [.31, .05], [.3, .3], [.32, .32], [.3, .34], [.3, .62], [.32, .64], [.3, .66], [.3, .92], [0, .92]], 14, c, w.pb); w.addEdge(x - .12, z, x + .12, z, y + 1, .32); };
+  const faixa = (u, v, Lx, Dz, c, dy = .005) => caixa(DT, u, y + dy, v, Lx, .006, Dz, LUZ(c, .18), EL);
+
+  // estrutura metálica do teto, pilares de aço, tubagens industriais e luminárias suspensas
+  for (const v of [-20.5, -24.5, -28.5, -32.5, -36.2]) {
+    const a = p(U0 + .28, v), b = p(U1 - .28, v);
+    beam(DT, [a[0], y + PE - .35, a[1]], [b[0], y + PE - .35, b[1]], .11, ACOE);
+    beam(DT, [a[0], y + PE - .08, a[1]], [b[0], y + PE - .08, b[1]], .07, ACOE);
+    for (const u of [U0 + .3, U1 - .3]) caixa(DT, u, y, v, .24, PE - .2, .24, ACOE);
+  }
+  for (const [u, yT, c] of [[U0 + .42, 3.35, AZULV], [U0 + .42, 3.05, AMAR], [U1 - .42, 3.35, VERM]]) {
+    const a = p(u, V0 + .35), b = p(u, V1 - .35); beam(DT, [a[0], y + yT, a[1]], [b[0], y + yT, b[1]], .055, c);
+  }
+  for (const v of [-21.5, -26.5, -32]) for (const u of [46.5, 52.5, 58.5, 63]) {
+    const [x, z] = p(u, v);
+    caixa(DT, u, y + PE - .48, v, 1.4, .08, .36, ACOE);
+    caixa(DT, u, y + PE - .52, v, 1.24, .03, .22, [1, .98, .92, 0], EL);
+    (w.luzCafe ||= []).push([x, y, z, 5.4, y - .1]);
+  }
+
+  // corredores pintados no chão (verde segurança + listas amarelas sem cruzamentos nem z-fighting)
+  const VERDEC = rgb(0x4b745d);
+  faixa(59.4, -20.35, 2.6, 4.3, VERDEC, .005);
+  faixa(55.2, -23.6, 11.0, 2.2, VERDEC, .005);
+  faixa(50.6, -25.25, 2.0, 1.1, VERDEC, .005);
+  faixa(58.4, -26.35, 2.0, 3.3, VERDEC, .005);
+  // listas amarelas limpas nas bordas dos corredores
+  faixa(58.06, -20.35, .12, 4.3, AMAR, .009); faixa(60.74, -21.45, .12, 6.5, AMAR, .009);
+  faixa(53.9, -22.46, 8.4, .12, AMAR, .009); faixa(49.66, -23.6, .12, 2.4, AMAR, .009);
+  faixa(54.5, -24.74, 5.8, .12, AMAR, .009); faixa(60.05, -24.74, 1.45, .12, AMAR, .009);
+  // quadrados de zona de trabalho junto às duas máquinas
+  for (const [u, v, c] of [[50.6, -26.8, AZULV], [58.4, -29.0, VERDE]]) {
+    faixa(u, v, 1.9, 1.9, c, .007);
+    for (const s of [-.98, .98]) { faixa(u + s, v, .08, 2.04, AMAR, .01); faixa(u, v + s, 2.04, .08, AMAR, .01); }
+  }
+
+  // paredes interiores: letreiro grande ao fundo, janelas altas luminosas, quadro de segurança e portão de carga
+  const FN = fa(U0 + .28, V0 + .26, U1 - .28, V0 + .26); // parede norte, vira para +v
+  FN.box(DT, 6.2, 17.8, y + 3.45, y + 4.95, 0, .06, BRANCO, 'ftblr'); FN.box(DT, 6.2, 17.8, y + 3.45, y + 3.58, .06, .08, AZULV, 'f');
+  marca(FN, 6.75, y + 3.9, .85, .07); letras(DT, FN, 'HUTCHINSON', 8.0, 17.2, y + 4.02, .7, .08, rgb(0x1f3963), .12);
+  letras(DT, FN, 'PRODUÇÃO DE BORRACHA', 8.1, 16.9, y + 3.66, .24, .07, VERM, .12);
+  for (const a of [1.1, 19.0]) FN.box(DT, a, a + 3.6, y + 3.9, y + 5.0, .01, .05, LUZ(rgb(0xd8e8f2), .55), 'f');
+  const FO = fa(U0 + .26, V1 - .28, U0 + .26, V0 + .28); // parede oeste, vira para +u
+  for (let i = 0; i < 4; i++) { const a = 1.4 + i * 4.4; FO.box(DT, a, a + 3.1, y + 3.8, y + 4.9, .01, .05, LUZ(rgb(0xd8e8f2), .55), 'f'); }
+  const FL = fa(U1 - .26, V0 + .28, U1 - .26, V1 - .28); // parede este, vira para -u (portão de expedição)
+  portao(FL, 10.5, 15.1, y, 3.8, rgb(0xb4bcc0), { meio: 1, d: .04 });
+  for (const v of [-26.6, -21.6]) { const [x, z] = p(U1 - .75, v); DT.at(x, z).lathe(x, y, z, [[.08, 0], [.08, .95], [0, .98]], 8, AMAR, w.pb); }
+  const FS = fa(U1 - .28, V1 - .26, U0 + .28, V1 - .26); // parede sul, vira para -v (saída + quadro EPI)
+  FS.box(DT, 5.12, 7.52, y + 2.52, y + 2.92, 0, .05, VERDE, 'ftblr'); letras(DT, FS, 'SAÍDA', 5.62, 7.02, y + 2.6, .22, .06, LUZ(BRANCO, .4), .14);
+  FS.box(DT, 9.2, 12.2, y + 1.35, y + 2.5, 0, .05, AZULV, 'ftblr'); FS.box(DT, 9.32, 12.08, y + 1.47, y + 2.38, .05, .06, BRANCO, 'f');
+  letras(DT, FS, 'TURNO', 9.7, 11.7, y + 2.02, .24, .07, rgb(0x1f3963), .14); letras(DT, FS, 'SEGURANÇA', 9.5, 11.9, y + 1.65, .2, .07, VERM, .12);
+  { const [x, z] = p(57.4, V1 - .45); DT.at(x, z).lathe(x, y + .65, z, [[.09, 0], [.09, .52], [.04, .6], [0, .62]], 10, VERM, w.pb); } // extintor
+
+  // ---------- secretária do chefe de turno / controlo de qualidade (perto da entrada)
+  {
+    caixa(DT, 53.5, y, -19.8, 2.4, .88, .95, ACOE); caixa(DT, 53.5, y + .88, -19.8, 2.5, .05, 1.05, rgb(0xcfd3d6));
+    caixa(DT, 53.1, y + .93, -19.7, .48, .34, .05, BORR); caixa(DT, 53.1, y + .97, -19.73, .42, .26, .01, LUZ(rgb(0x4ea8de), .5), EL);
+    caixa(DT, 54.1, y + .93, -19.75, .36, .02, .26, BRANCO); // folha de turnos
+    pneu(54.45, y + .93, -19.95, .14, .07);
+    edge(52.2, -19.8, 54.8, -19.8, y + 1.1, .55);
+  }
+
+  // ---------- ESTAÇÃO 1: PRENSA HIDRÁULICA DE MOLDAGEM DE PNEUS (u = 46.8, v = -27.2)
+  {
+    const mu = 46.8, mv = -27.2;
+    caixa(DT, mu, y, mv, 3.2, .72, 3.0, ACOE); caixa(DT, mu, y + .72, mv, 3.0, .12, 2.8, AMAR);
+    // 4 colunas hidráulicas + cabeçote azul + molde aquecido com pneu em produção
+    for (const du of [-1.2, 1.2]) for (const dv of [-1.1, 1.1]) { const [x, z] = p(mu + du, mv + dv); pole(x, y + .82, z, 2.1, .11, ACO, DT, 10); }
+    caixa(DT, mu, y + 2.85, mv, 3.3, .85, 3.1, AZULV); caixa(DT, mu, y + 2.7, mv, 2.4, .18, 2.4, ACOE);
+    { const [x, z] = p(mu, mv); DT.at(x, z).lathe(x, y + 3.7, z, [[.42, 0], [.42, .95], [.32, 1.0], [0, 1.0]], 14, rgb(0x36424d), w.pb); DT.at(x, z).lathe(x, y + .84, z, [[.92, 0], [.92, .32], [.75, .36], [0, .36]], 18, rgb(0x52585e), w.pb); }
+    pneu(mu, y + 1.2, mv, .62, .34); // pneu no interior do molde!
+    caixa(DT, mu, y + 2.05, mv, 1.65, .22, 1.65, rgb(0xd96b27)); // prato térmico superior
+    // consola de comando da prensa (u = 49.2, v = -26.8)
+    caixa(DT, 49.1, y, -26.8, .75, 1.15, 1.15, ACOE); caixa(DT, 49.15, y + 1.15, -26.8, .7, .22, 1.05, AZULV);
+    caixa(DT, 49.51, y + 1.18, -26.8, .03, .16, .68, LUZ(rgb(0x4ade80), .65), EL);
+    caixa(DT, 49.51, y + 1.42, -26.8, .06, .16, .16, LUZ(AMAR, .7), EL); // luz rotativa de operação
+    const fp = fa(48.46, -25.8, 48.46, -28.6); fp.box(DT, .15, 2.65, y + 2.95, y + 3.55, 0, .06, BRANCO, 'ftblr'); letras(DT, fp, 'PNEUS', .65, 2.15, y + 3.08, .34, .07, AZULV, .14);
+    edge(45.1, -27.2, 49.5, -27.2, y + 3.5, 1.55);
+    // paletes com pilhas de pneus de borracha ao lado da prensa
+    for (const [pu, pv, n1, n2] of [[44.2, -23.4, 5, 4], [44.2, -31.2, 4, 5]]) {
+      const yp = palete(pu, pv, 1.6, 1.5);
+      for (let i = 0; i < n1; i++) pneu(pu - .36, yp + i * .225, pv - .3, .36, .22);
+      for (let i = 0; i < n2; i++) pneu(pu + .36, yp + i * .225, pv + .26, .36, .22);
+      edge(pu - .75, pv, pu + .75, pv, y + 1.4, .75);
+    }
+  }
+
+  // ---------- ESTAÇÃO 2: LINHA DE EXTRUSÃO E CORTE DE TIRAS DE BORRACHA (u = 53.2..63.4, v = -32.4)
+  {
+    const lv = -32.4;
+    // tremonha de borracha granulada + cilindro extrusor aquecido
+    caixa(DT, 53.0, y, lv, 1.5, 1.45, 1.35, AZULV);
+    { const [x, z] = p(53.0, lv); DT.at(x, z).lathe(x, y + 1.45, z, [[.28, 0], [.56, .68], [.58, .74], [0, .72]], 12, ACO, w.pb); }
+    caixa(DT, 54.45, y + .65, lv, 1.45, .62, .72, ACOE); caixa(DT, 54.45, y, lv, .9, .65, .8, ACOE);
+    caixa(DT, 54.45, y + 1.28, lv, .8, .12, .52, rgb(0xd96b27)); // resistência térmica
+    // tapete rolante comprido (u = 55.2 .. 61.8)
+    caixa(DT, 58.5, y + .78, lv, 6.6, .16, 1.15, ACOE); caixa(DT, 58.5, y + .94, lv, 6.4, .04, .92, BORRC);
+    for (const u of [55.5, 57.5, 59.5, 61.5]) { caixa(DT, u, y, lv - .44, .12, .8, .12, ACOE); caixa(DT, u, y, lv + .44, .12, .8, .12, ACOE); }
+    // tiras de borracha contínuas e cortadas em cima do tapete!
+    caixa(DT, 56.6, y + .98, lv, 2.7, .06, .28, BORR);
+    for (const u of [59.3, 60.2, 61.1]) caixa(DT, u, y + .98, lv, .65, .06, .28, BORR);
+    // arco da guilhotina pneumática de corte (u = 58.4)
+    for (const dv of [-.62, .62]) caixa(DT, 58.4, y, lv + dv, .24, 2.35, .18, AMAR);
+    caixa(DT, 58.4, y + 2.15, lv, .42, .45, 1.48, AMAR); caixa(DT, 58.4, y + 1.38, lv, .06, .55, .96, VERM);
+    caixa(DT, 58.4, y + 1.98, lv, .05, .05, .96, LUZ(VERM, .75), EL); // guia laser vermelha
+    const ft = fa(57.2, lv + .78, 59.6, lv + .78); ft.box(DT, 0, 2.4, y + 2.2, y + 2.68, 0, .05, AZULV, 'ftblr'); letras(DT, ft, 'TIRAS', .45, 1.95, y + 2.3, .28, .06, LUZ(BRANCO, .4), .14);
+    // consola de comando virada para o operador (u = 58.4, v = -30.9)
+    caixa(DT, 58.4, y, -30.9, 1.05, 1.08, .65, ACOE); caixa(DT, 58.4, y + 1.08, -30.9, .95, .22, .58, VERDE);
+    caixa(DT, 58.4, y + 1.12, -30.58, .62, .14, .03, LUZ(rgb(0x38bdf8), .65), EL);
+    edge(52.2, lv, 62.0, lv, y + 2.4, .85); edge(57.8, -30.9, 59.0, -30.9, y + 1.3, .38);
+    // palete final com bobinas de tiras de borracha e caixas de expedição (u = 63.1, v = -32.4)
+    {
+      const yp = palete(63.1, lv, 1.5, 1.5);
+      for (let i = 0; i < 4; i++) pneu(62.8, yp + i * .12, lv - .25, .28, .11);
+      caixa(DT, 63.45, yp, lv + .25, .58, .48, .58, MAD[2]); caixa(DT, 63.45, yp + .48, lv + .25, .56, .42, .56, MAD[0]);
+      edge(62.35, lv, 63.85, lv, y + 1.3, .75);
+    }
+  }
+
+  // ---------- armazém de matéria-prima (barris de borracha/vulcanização, fardos e estantes industriais)
+  for (const [u, v, c] of [[44.5, -36.2, AZULV], [45.3, -36.2, AZULV], [46.1, -36.2, AMAR], [44.9, -35.4, AMAR], [45.7, -35.4, VERM]]) barril(u, v, c);
+  { const yp = palete(48.8, -35.8, 2.2, 1.3); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) caixa(DT, 48.25 + i * .56, yp + j * .34, -35.8, .5, .3, .95, j ? BORRC : BORR); edge(47.7, -35.8, 49.9, -35.8, y + 1.1, .68); }
+  // estantes metálicas pesadas junto à parede oeste (u = 43.2) e canto nordeste (u = 64.5)
+  const rack = (u, v, Dz, rotR) => {
+    for (const h2 of [.12, 1.15, 2.2, 3.25]) caixa(DT, u, y + h2, v, .88, .06, Dz, AMAR);
+    for (const du of [-.4, .4]) for (const dv of [-Dz / 2 + .06, 0, Dz / 2 - .06]) caixa(DT, u + du, y, v + dv, .08, 3.4, .08, AZULV);
+    for (const h2 of [.18, 1.21, 2.26]) for (let k = -1; k <= 1; k++) {
+      if ((k + Math.round(h2)) % 3 === 0) pneu(u, y + h2, v + k * (Dz * .3), .3, .18);
+      else caixa(DT, u, y + h2, v + k * (Dz * .3), .68, .52, .72, MAD[Math.abs(k + Math.round(h2 * 3)) % 4]);
+    }
+    edge(u, v - Dz / 2, u, v + Dz / 2, y + 3.4, .5);
+  };
+  rack(43.2, -19.8, 3.2); rack(64.5, -35.4, 3.2);
+
+  // ---------- empilhador elétrico amarelo estacionado junto ao portão de carga (u = 63.2, v = -24.2)
+  {
+    const fu = 63.2, fv = -24.2;
+    caixa(DT, fu, y + .24, fv, 1.45, .75, 1.05, AMAR); // chassis + contrapeso
+    caixa(DT, fu + .5, y + .24, fv, .5, .82, 1.06, ACOE);
+    caixa(DT, fu - .05, y + 1.0, fv, .42, .14, .46, BORR); // banco
+    for (const du of [-.45, .45]) for (const dv of [-.44, .44]) caixa(DT, fu + du, y + .95, fv + dv, .07, 1.15, .07, BORR); // gaiola
+    caixa(DT, fu, y + 2.08, fv, 1.02, .06, .96, BORR); // tejadilho
+    for (const dv of [-.34, .34]) { caixa(DT, fu - .82, y + .12, fv + dv, .14, 2.45, .12, BORR); caixa(DT, fu - 1.4, y + .12, fv + dv, 1.15, .06, .12, ACO); } // mastro e garfos
+    for (const du of [-.45, .48]) for (const dv of [-.52, .52]) { const [x, z] = p(fu + du, fv + dv); DT.at(x, z).lathe(x, y, z, [[.1, 0], [.22, .02], [.22, .22], [0, .22]], 10, BORR, w.pb); }
+    const yp = palete(fu - 1.48, fv, 1.05, 1.05); for (let i = 0; i < 3; i++) pneu(fu - 1.48, yp + i * .22, fv, .35, .21);
+    edge(fu - 2.0, fv, fu + .78, fv, y + 2.3, .62);
+  }
 }
 const base2 = f => Math.min(f.gy(.2), f.gy(f.L - .2)) - .4;
 

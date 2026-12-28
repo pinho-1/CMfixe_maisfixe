@@ -1,0 +1,224 @@
+/* Painel industrial dos mini-jogos da Fábrica Hutchinson */
+#fab-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 13, 17, 0.78);
+  backdrop-filter: blur(4px);
+  pointer-events: auto;
+  text-shadow: none;
+}
+
+#fab-box {
+  width: min(620px, 100%);
+  max-height: 94vh;
+  overflow: auto;
+  background: #14181df5;
+  border: 1px solid #ffffff26;
+  border-top: 4px solid #3568ae;
+  border-radius: 6px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px 18px;
+  color: #ece7da;
+}
+
+.fab-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #ffffff1c;
+  padding-bottom: 10px;
+}
+
+.fab-head h2 {
+  font: 700 30px/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #ece7da;
+  margin: 0;
+}
+
+.fab-sub {
+  font-size: 16px;
+  color: #9cb2c9;
+  margin-top: 3px;
+}
+
+.fab-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 3px;
+  background: #1e2a38;
+  border: 1px solid #3568ae99;
+  color: #9ec5ff;
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+.fab-close {
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #ffffff22;
+  background: #20262c;
+  color: #ece7da;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.fab-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.fab-stat {
+  background: #0d1014;
+  border: 1px solid #ffffff14;
+  border-radius: 4px;
+  padding: 7px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.fab-stat span {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #9aa3ac;
+}
+
+.fab-stat b {
+  font: 700 22px/1.05 "Barlow Condensed", "Arial Narrow", sans-serif;
+  color: #ece7da;
+}
+
+.fab-stage {
+  position: relative;
+  background: #0d1116;
+  border: 1px solid #ffffff1c;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+#fab-cv {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 560 / 310;
+  cursor: pointer;
+}
+
+.fab-msg {
+  min-height: 26px;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #d9a441;
+}
+
+.fab-msg.good { color: #6ee787; }
+.fab-msg.bad { color: #f87171; }
+
+.fab-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+#fab-act {
+  flex: 1;
+  min-height: 52px;
+  font: 700 23px/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: #d9a441;
+  color: #121416;
+  border: 0;
+  border-radius: 4px;
+  touch-action: manipulation;
+}
+
+#fab-act:hover { background: #eab95a; }
+#fab-act:active { transform: translateY(1px); }
+
+#fab-cancel {
+  min-height: 52px;
+  padding: 0 18px;
+  background: #22272d;
+  color: #ece7da;
+}
+
+.fab-hint {
+  font-size: 14px;
+  color: #ffffff80;
+  text-align: center;
+}
+
+.fab-res {
+  background: #0e1217;
+  border: 1px solid #ffffff22;
+  border-left: 4px solid #d9a441;
+  border-radius: 4px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 6px;
+}
+
+.fab-res.win { border-left-color: #4ade80; }
+.fab-res.fail { border-left-color: #f87171; }
+
+.fab-res h3 {
+  margin: 0;
+  font: 700 28px/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+}
+
+.fab-res p {
+  margin: 0;
+  font-size: 18px;
+  color: #d8d4ca;
+}
+
+.fab-res .fab-pay {
+  font: 700 32px/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  color: #7ddc7d;
+}
+
+.leg-trab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #2364c8;
+  border: 1.5px solid #e2b128;
+  vertical-align: -4px;
+  margin-right: 3px;
+}
+
+.leg-trab svg {
+  width: 12px;
+  height: 12px;
+  fill: #fff;
+}
+
+@media (max-width: 560px) {
+  #fab-box { padding: 12px 12px 14px; gap: 9px; }
+  .fab-head h2 { font-size: 24px; }
+  .fab-stat b { font-size: 19px; }
+  #fab-act, #fab-cancel { min-height: 46px; font-size: 19px; }
+}

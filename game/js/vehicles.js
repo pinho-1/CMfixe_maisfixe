@@ -165,11 +165,11 @@ export function parteVidro(v, k, u, w) { const q = (v.vp ||= {})[k] ||= []; q.pu
 export function parteUm(v) { if (!v.t.vid) return false; const q = pick(v.t.vid), a = rnd(.2, .8), b = rnd(.2, .8), e = q.P[0].map((x, i) => lerp(lerp(x, q.P[1][i], a), lerp(q.P[3][i], q.P[2][i], a), b) - q.O[i]), D = n => e[0] * n[0] + e[1] * n[1] + e[2] * n[2]; parteVidro(v, q.k, D(q.e1), D(q.e2)); return true; }
 
 export class Vehicle {
-  constructor(type, x, z, h, w, color) { const t = this.t = TYPES[type]; Object.assign(this, { type, x, z, h, w, y: w.H(x, z), vx: 0, vz: 0, vy: 0, v: 0, lat: 0, st: 0, spin: 0, pitch: 0, roll: 0, hp: t.hp, thr: 0, steer: 0, hand: 0, driver: null, ai: null, col: new THREE.Color(color ?? pick(t.cols)), mat: new THREE.Matrix4(), hitT: 0, burn: 0, crash: 0, air: 0, skid: 0, idle: 0 }); this.pousa(); }
+  constructor(type, x, z, h, w, color) { const t = this.t = TYPES[type]; Object.assign(this, { type, x, z, h, w, y: w.H(x, z, -99), vx: 0, vz: 0, vy: 0, v: 0, lat: 0, st: 0, spin: 0, pitch: 0, roll: 0, hp: t.hp, thr: 0, steer: 0, hand: 0, driver: null, ai: null, col: new THREE.Color(color ?? pick(t.cols)), mat: new THREE.Matrix4(), hitT: 0, burn: 0, crash: 0, air: 0, skid: 0, idle: 0 }); this.pousa(); }
   // Chão debaixo dos eixos. O relevo é contínuo; os lancis e os patamares são degraus, por isso vão à parte (lf, lb, lr), para cada eixo os subir com calma.
   solo() {
     const w = this.w, { x, z } = this, a = this.t.half, S = Math.sin(this.h), C = Math.cos(this.h), tf = w.T0(x + S * a, z + C * a), tb = w.T0(x - S * a, z - C * a), tr = w.T0(x - C * .7, z + S * .7), tl = w.T0(x + C * .7, z - S * .7);
-    return { tf, tb, r: Math.atan2(tl - tr, 1.4), lf: w.H(x + S * a, z + C * a) - tf, lb: w.H(x - S * a, z - C * a) - tb, lr: this.t.bike ? 0 : clamp(Math.atan2(w.H(x + C * .7, z - S * .7) - tl - w.H(x - C * .7, z + S * .7) + tr, 1.5), -.12, .12) };
+    return { tf, tb, r: Math.atan2(tl - tr, 1.4), lf: w.H(x + S * a, z + C * a, this.y) - tf, lb: w.H(x - S * a, z - C * a, this.y) - tb, lr: this.t.bike ? 0 : clamp(Math.atan2(w.H(x + C * .7, z - S * .7, this.y) - tl - w.H(x - C * .7, z + S * .7, this.y) + tr, 1.5), -.12, .12) };
   }
   // Suspensão: aproxima cada eixo do chão que tem por baixo. Sem dt, o carro fica logo assente: ao aparecer, ou quando é mudado de sítio.
   molas(dt) {

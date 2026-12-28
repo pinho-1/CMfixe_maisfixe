@@ -49,7 +49,8 @@ function grade(c, a, b) { c(a, a + .05, .01, ALT - .09, .022, BCO); c(b - .05, b
 
 // ---------- a loja por dentro. Os menus e a navegação deles vêm da Sala
 const LUZES = [[2.1, 2.8, -1.9, [1, .99, .95], 1.25], [6.1, 2.8, -1.9, [1, .99, .95], 1.25], [3.9, 2.8, -4.9, [1, .97, .9], 1], [1, 2.6, -4.9, [1, .95, .86], .5], [6.7, 2.6, -4.9, [1, .95, .86], .5]];
-const DONO = 'João José Lopes Paio', FATO = 45, CARTA = ['cana', 'isco', 'engodo', 'espingarda', 'cartuchos', 'carabina', 'balas308', 'fato'];
+const DONO = 'João José Lopes Paio', FATO = 45, CARTA = ['cana', 'isco', 'engodo', 'espingarda', 'cartuchos', 'carabina', 'luneta', 'balas308', 'fato'];
+const LUN_IC = '<svg class="cor" viewBox="0 0 64 64" aria-hidden="true"><g transform="rotate(-24 32 32)" stroke="#7a8088" stroke-width="1.300" stroke-linejoin="round"><path d="M22 28h22v8H22z" fill="#1b1d21"/><path d="M6 25h11l5 3v8l-5 3H6z" fill="#23262b"/><path d="M44 28l6-6h9v20h-9l-6-6z" fill="#23262b"/><path d="M29 22h7v6h-7z" fill="#2a2d32"/><path d="M24 36h5v7h-5zM38 36h5v7h-5z" fill="#33373d"/></g><path d="M50.500 13.500l7.500 17" stroke="#6fb4dc" stroke-width="3" stroke-linecap="round"/></svg>';
 const FATO_IC = '<svg class="cor" viewBox="0 0 64 64" aria-hidden="true"><path d="M22 9l-13 8 4 17 6-2v24h26V32l6 2 4-17-13-8-5 5H27z" fill="#55603e" stroke="#0b0e12" stroke-width="1.500" stroke-linejoin="round"/><path d="M23 13l9 9 9-9 3 43H20z" fill="#7a6644" stroke="#0b0e12" stroke-width="1.200"/><path d="M32 22v34" stroke="#3c3120" stroke-width="1.800"/><path d="M23 38h6v7h-6zM35 38h6v7h-6z" fill="#5e4d30"/></svg>';
 export class Caca extends Sala {
   monta(G) {
@@ -142,10 +143,12 @@ export class Caca extends Sala {
   fato() { const G = this.G; if (G.outfit === G.FATO_CACA) { G.hud.toast('Já o tens vestido.'); return; } if (!G.paga(FATO)) return; G.dress(G.FATO_CACA); G.snd.sfx('ok'); G.hud.toast('Fato de caça vestido.', 'good'); G.save(); }
   loja(i = 0) {
     const G = this.G; G.P.h = Math.atan2(this.dono.x - G.P.x, this.dono.z - G.P.z); const eur = n => n % 1 ? n.toFixed(2).replace('.', ',') : n;
-    this.abreCarta('Caça e Pesca', DONO, CARTA.map(id => { if (id === 'fato') return { id, n: 'Fato de caça', ic: FATO_IC, p: FATO, pt: G.outfit === G.FATO_CACA ? 'Vestido' : null }; const o = ITENS[id], tem = o.max === 1 && quantas(G, id); return { id, n: o.nome, ic: o.icone, p: PRECO[id], pt: tem ? 'Já tens' : `${eur(PRECO[id])} €` }; }), q => this.vende(q.id)); this.marca(i);
+    this.abreCarta('Caça e Pesca', DONO, CARTA.map(id => { if (id === 'fato') return { id, n: 'Fato de caça', ic: FATO_IC, p: FATO, pt: G.outfit === G.FATO_CACA ? 'Vestido' : null }; if (id === 'luneta') return { id, n: 'Luneta para carabina', ic: LUN_IC, p: PRECO.luneta, pt: G.luneta ? 'Montada' : null }; const o = ITENS[id], tem = o.max === 1 && quantas(G, id); return { id, n: o.nome, ic: o.icone, p: PRECO[id], pt: tem ? 'Já tens' : `${eur(PRECO[id])} €` }; }), q => this.vende(q.id)); this.marca(i);
   }
   vende(id) {
-    const G = this.G, o = ITENS[id], i = CARTA.indexOf(id); if (id === 'fato') { this.fato(); this.loja(i); return; } if (o.max > 1) { this.quantos(id, i, { cartuchos: 10, balas308: 8, isco: 1, engodo: 1 }[id]); return; }
+    const G = this.G, o = ITENS[id], i = CARTA.indexOf(id); if (id === 'fato') { this.fato(); this.loja(i); return; }
+    if (id === 'luneta') { if (G.luneta) { G.hud.toast('A luneta já está montada na carabina.'); return; } if (!quantas(G, 'carabina')) { G.hud.toast('Primeiro precisas da carabina.', 'bad'); return; } if (!G.paga(PRECO.luneta)) return; G.luneta = 1; G.snd.sfx('ferroFecha'); G.hud.toast('Luneta montada na carabina.', 'good'); G.bubble('Já está afinada. Agora é contigo.', this.dono); G.save(); this.loja(i); return; }
+    if (o.max > 1) { this.quantos(id, i, { cartuchos: 10, balas308: 8, isco: 1, engodo: 1 }[id]); return; }
     if (quantas(G, id)) { G.hud.toast(`Já tens: ${o.nome}.`); return; } if (!mete(G, id, 1, 1)) { G.hud.toast('Não tens lugar no inventário.', 'bad'); return; } if (!G.paga(PRECO[id])) return; mete(G, id, 1);
     if (o.arma) G.pente[o.arma] = ARMAS[o.arma].pente; G.hud.toast(o.arma ? `${o.nome} no inventário, já carregada.` : `${o.nome} no inventário.`, 'good'); G.bubble(o.arma ? pick(['Trata-a bem, que ela trata de ti.', 'Cuidado com isso.', 'Sempre apontada para o chão, ouviste?']) : 'Boa pescaria!', this.dono); G.save(); this.loja(i);
   }

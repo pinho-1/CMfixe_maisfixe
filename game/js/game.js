@@ -42,11 +42,11 @@ class Game {
     this.state = 'menu'; $('load').hidden = true; $('menu').hidden = false; this.salas = new Salas(this); bar(1, ''); this.last = performance.now(); if (!window.__manual) requestAnimationFrame(t => this.loop(t));
   }
   sky(s) {
-    this.skyU = { top: U.top, hor: U.hor, sun: { value: new THREE.Vector3(0, 1, 0) }, sc: { value: new THREE.Color() }, n: U.night, t: U.time };
-    const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.skyU, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);gl_Position.z=gl_Position.w*.999999;}', fragmentShader: `varying vec3 d;uniform vec3 top,hor,sun,sc;uniform float n,t;
+    this.skyU = { top: U.top, hor: U.hor, sun: { value: new THREE.Vector3(0, 1, 0) }, sc: { value: new THREE.Color() }, n: U.night, t: U.time, nu: U.nuv };
+    const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: this.skyU, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);gl_Position.z=gl_Position.w*.999999;}', fragmentShader: `varying vec3 d;uniform vec3 top,hor,sun,sc;uniform float n,t,nu;
       float h(vec2 p){p=fract(p*vec2(123.3,456.2));p+=dot(p,p+45.3);return fract(p.x*p.y);} float v(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){vec3 q=normalize(d);float y=max(q.y,0.);vec3 c=mix(hor,top,pow(y,.48));float s=max(dot(q,sun),0.);c+=sc*(pow(s,900.)*5.+pow(s,40.)*.28+pow(s,6.)*.14);
-      if(q.y>.02){vec2 p=q.xz/(q.y+.18)*1.6+t*.006;float k=v(p)*.5+v(p*2.1+3.)*.3+v(p*4.7)*.2;k=smoothstep(.56,.86,k)*smoothstep(.02,.22,q.y);c=mix(c,mix(vec3(1.),sc,.35)*(1.-n*.88),k*.75);vec2 g=q.xz/(q.y+.3)*70.;vec2 gi=floor(g);float r1=fract(sin(dot(gi,vec2(12.9898,78.233)))*43758.5453),r2=fract(sin(dot(gi,vec2(39.346,11.135)))*24634.6345);float st=step(.975,r1)*smoothstep(.16*r2+.05,0.,length(fract(g)-.2-.6*vec2(r2,fract(r1*977.))));c+=st*n*(1.-k)*.9;}
+      if(q.y>.02){vec2 p=q.xz/(q.y+.18)*1.6+t*.006;float k=v(p)*.5+v(p*2.1+3.)*.3+v(p*4.7)*.2;float kk=k; k=smoothstep(.56,.86,k)*smoothstep(.02,.22,q.y)*(1.-nu); c*=1.+nu*(kk-.5)*.7*smoothstep(.0,.3,q.y);c=mix(c,mix(vec3(1.),sc,.35)*(1.-n*.88),k*.75);vec2 g=q.xz/(q.y+.3)*70.;vec2 gi=floor(g);float r1=fract(sin(dot(gi,vec2(12.9898,78.233)))*43758.5453),r2=fract(sin(dot(gi,vec2(39.346,11.135)))*24634.6345);float st=(1.-nu)*step(.975,r1)*smoothstep(.16*r2+.05,0.,length(fract(g)-.2-.6*vec2(r2,fract(r1*977.))));c+=st*n*(1.-k)*.9;}
       gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}` }); this.dome = new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), m); this.dome.frustumCulled = false; this.dome.renderOrder = 9; s.add(this.dome);
   }
   light(dt) {

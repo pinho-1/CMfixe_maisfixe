@@ -1,6 +1,7 @@
 import { THREE } from './util.js';
+import { PR } from './proto.js';
 
-export const U = { night: { value: 0 }, time: { value: 0 }, pedra: { value: null }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sol: { value: new THREE.Vector3(0, 1, 0) }, fx: { value: new THREE.Vector4() } };   // fx: relevo, vidros, verde, gente (grafico.js)
+export const U = { night: { value: 0 }, time: { value: 0 }, pedra: { value: null }, top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sol: { value: new THREE.Vector3(0, 1, 0) }, fx: { value: new THREE.Vector4() }, mol: { value: 0 }, nuv: { value: 0 } };   // fx: relevo, vidros, verde, gente (grafico.js)
 export const NOISE = `
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -133,6 +134,7 @@ export const roadMaterial = off => {
       float alt=0., fr=1.-smoothstep(.02,.09,w); if(uFx.x>0.){ float lum=dot(tx,vec3(.333)); alt=L==0.||L==1.||L==2.||L==3.?.020*lum:L==4.||L==5.?.010*lum:k==0.||k==5.||k==10.?.006*lum+.008*vn(vP*1.1)-(k==5.?.006*(1.-mk.r):0.):k==2.?.03*vn(vP*3.)+.012*vn(vP*13.):k==12.?.004*h21(floor(vP*42.)):k==17.?.0:.003*vn(vP*21.); if(k==17.) alt=.05*vn(vP*3.)+.02*vn(vP*19.); }
       diffuseColor.rgb*=c;`);
     s.fragmentShader = swap(s.fragmentShader, 'normal_fragment_maps', '#include <normal_fragment_maps>\nif(uFx.x>0.) normal=relevo(normal,-vViewPosition,alt,fr*uFx.x);');
+    if (PR.chuva) s.fragmentShader = swap(s.fragmentShader, 'dithering_fragment', '#include <dithering_fragment>\ngl_FragColor.a=.5;');
   };
   return m;
 };
@@ -164,6 +166,15 @@ export const cutMaterial = (tex, o = {}) => {
     if (!o.wind && !o.glow) s.fragmentShader = swap(s.fragmentShader, 'opaque_fragment', `if(uFx.y>0.&&vid>0.){ vec3 V=normalize(vViewPosition); float fr=pow(1.-clamp(abs(dot(V,normal)),0.,1.),3.); vec3 r=inverseTransformDirection(reflect(-V,normal),viewMatrix); outgoingLight=mix(outgoingLight,espelho(r,1.),vid*uFx.y*(.24+.62*fr)*(1.-gl*uNight*.8)); }
       #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'recorte' + (o.wind ? 'v' : '') + (o.glow ? 'l' : '');   // sem isto o three.js usa o mesmo programa para todos e os letreiros não acendem
+  if (o.fundo && PR.fachadas) { const ant = m.onBeforeCompile; m.onBeforeCompile = s => { ant(s);
+    s.vertexShader = swap(swap(s.vertexShader, 'common', '#include <common>\nattribute vec4 aRe; attribute vec3 aMe,aTa; varying vec4 vRe; varying vec3 vMe,vTa,vPw,vNw;'), 'begin_vertex', '#include <begin_vertex>\nvRe=aRe; vMe=aMe; vTa=aTa; vPw=position; vNw=normal;');
+    s.fragmentShader = swap(swap(swap(s.fragmentShader, 'common', '#include <common>\nvarying vec4 vRe; varying vec3 vMe,vTa,vPw,vNw; float sombraF=1.,fundoL=1.; bool ombreira=false;'), 'map_fragment', `vec2 uvF=vMapUv; vec4 sampledDiffuseColor=texture2D(map,uvF);
+      if(vMe.z>0.&&sampledDiffuseColor.a>.42){ vec3 T=normalize(vTa),Nn=normalize(vNw),V=normalize(cameraPosition-vPw); vec3 vt=vec3(dot(V,T),V.y,dot(V,Nn)), st=vec3(dot(uSol,T),uSol.y,dot(uSol,Nn)); if(vt.z>.03){ vec2 p=(vMapUv-vRe.xy)/(vRe.zw-vRe.xy)*vMe.xy, pd=-vt.xy/vt.z; vec2 gx=dFdx(vMapUv),gy=dFdy(vMapUv);
+        float ax=pd.x>0.?(vMe.x-p.x)/pd.x:p.x/max(-pd.x,1e-4), ay=pd.y>0.?(vMe.y-p.y)/pd.y:p.y/max(-pd.y,1e-4), D=min(vMe.z,min(ax,ay)); vec2 h=p+pd*D;
+        if(D<vMe.z-1e-4){ ombreira=true; sampledDiffuseColor=vec4(1.); float lado=ax<ay?sign(pd.x):0., so=ax<ay?max(-lado*st.x,0.):pd.y<0.?max(st.y,0.):0.; vec2 q=h+st.xy/max(st.z,.02)*D; float sl=st.z>0.&&q.x>-.01&&q.x<vMe.x+.01&&q.y>-.01&&q.y<vMe.y+.01?1.:0.; fundoL=(ax<ay?.80:pd.y<0.?.98:.52)*(1.-.45*D/vMe.z); sombraF=so*sl/max(max(dot(uSol,Nn),0.),.06); sombraF=min(sombraF,2.5); }
+        else { uvF=vRe.xy+h/vMe.xy*(vRe.zw-vRe.xy); sampledDiffuseColor=textureGrad(map,uvF,gx,gy); vec2 q=h+st.xy/max(st.z,.02)*D; vec2 b=min(q,vMe.xy-q); sombraF=st.z>0.?smoothstep(-.012,.012,min(b.x,b.y)):0.; vec2 e=min(h,vMe.xy-h); fundoL=mix(.55,1.,smoothstep(0.,vMe.z*1.5,e.x)*smoothstep(0.,vMe.z*1.5,e.y))*mix(.62,1.,smoothstep(0.,vMe.z*2.6,vMe.y-h.y)); } } }
+      diffuseColor*=sampledDiffuseColor;`), 'lights_fragment_end', '#include <lights_fragment_end>\nreflectedLight.directDiffuse*=sombraF; reflectedLight.indirectDiffuse*=fundoL;');
+    s.fragmentShader = s.fragmentShader.replace('diffuseColor.rgb*=vColor.rgb;', 'diffuseColor.rgb*=ombreira?vec3(.80,.775,.73):vColor.rgb; if(ombreira){gl=0.;vid=0.;}'); }; }
+  m.customProgramCacheKey = () => 'recorte' + (o.fundo ? 'f' : '') + (o.wind ? 'v' : '') + (o.glow ? 'l' : '');   // sem isto o three.js usa o mesmo programa para todos e os letreiros não acendem
   return m;
 };

@@ -30,6 +30,7 @@ const rodaX = (v, a) => [v[0], v[1] * Math.cos(a) - v[2] * Math.sin(a), v[1] * M
 const barra = (s, a) => { const d = V(s * .17, -.019, -.075).normalize(), z = d.clone().negate(), y = V(0, Math.sin(a), -Math.cos(a)); y.addScaledVector(z, -y.dot(z)).normalize(); const x = y.clone().cross(z); return [x.toArray(), y.toArray()]; };
 export const PEGAS = {
   1: { '-1': [2, [0, -.040, -.012], .016, ...punho(.28)], 1: [5, [.012, -.052, .012], .034, ...punho(.12)] },
+  esq: { '-1': [2, [0, -.040, -.012], .016, ...punho(.28)], 1: [2, [0, -.040, -.012], .016, ...punho(.28)] },   // a mesma pistola, na mão esquerda
   2: { '-1': [2, [0, .004, -.060], .019, ...punho(.80)], 1: [3, [0, .040, .355], .026, ...fuste(-.45)] },
   3: { '-1': [2, [0, -.006, -.056], .020, ...punho(.80)], 1: [3, [0, .020, .30], .024, ...fuste(-.45)] },
   muro: { 1: [6, [0, 0, 0], .004, [0, 1, 0], [0, 0, -1]], '-1': [6, [0, 0, 0], .004, [0, -1, 0], [0, 0, -1]] },

@@ -52,8 +52,8 @@ export class Sala {
   // ---------- chão com dois pisos: w.H(x, z, y) escolhe o piso pela altura de quem pergunta; sem y, é o de baixo
   chao() {
     const { w, F, FL } = this, H = w.H, DEG = [[.95, 2.45, .95], [4.78, 6.72, .5]];
-    w.H = (X, Z, y = 0) => {
-      const a = X - F.mx, b = Z - F.mz; if (a * a + b * b > 100) return H(X, Z, y); const x = (X - F.p[0]) * F.dx + (Z - F.p[1]) * F.dz, z = (X - F.p[0]) * F.nx + (Z - F.p[1]) * F.nz;
+    w.H = (X, Z, alt) => {
+      const y = alt ?? 0, a = X - F.mx, b = Z - F.mz; if (a * a + b * b > 100) return H(X, Z, alt); const x = (X - F.p[0]) * F.dx + (Z - F.p[1]) * F.dz, z = (X - F.p[0]) * F.nx + (Z - F.p[1]) * F.nz;
       if (z > 0) { for (const [p, q, l] of DEG) if (x > p && x < q && z < l) return Math.max(H(X, Z), lerp(FL, H(X, Z), clamp((z - .12) / (l - .12), 0, 1))); return H(X, Z); }
       if (x < -.05 || x > 9.98 + z * .09 || z < -5.15 - (x + .5) * .24) return H(X, Z);
       if (x > 8.2 && z < PZ) return FL + Math.max(.055 * clamp((PZ - z) / .08, 0, 1), rampa(z)); return y > FL + 2 ? FL + ALTO : FL;

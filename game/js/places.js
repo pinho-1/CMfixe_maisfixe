@@ -12,13 +12,16 @@ import { MISERICORDIA, misericordia } from './misericordia.js';
 import { FIDALGO, fidalgo } from './fidalgo.js';
 import { CACA, caca } from './caca.js';
 import { PRACALIB, liberdade } from './liberdade.js';
+import { ZONAB5, zonaB5 } from './zonab5.js';
+import { FABRICAS, fabricas } from './fabricas.js';
+import { GARRANCHO, garrancho } from './garrancho.js';
 
 // Edifícios e recantos próprios de Campo Maior, modelados à mão a partir do que se vê na rua.
 const W = C.branco, W1 = [1, 1, 1], DK = rgb(0x24282b), STEEL = rgb(0x9aa0a2), IRON = rgb(0x1d1e1f), BRICK = rgb(0xb5563a), CREAM = rgb(0xddcfb2), LBLUE = rgb(0xc9e0e6), MUST = rgb(0xdba93a), RED = rgb(0xb8202a), TILE = rgb(0xc5623a), GLASS = rgb(0x9fb4bd), GREY = rgb(0xc6c8c6), SLATE = rgb(0x5b6b78), WOOD = rgb(0xc08a50), CONC = rgb(0xbfbbb0), LGREY = rgb(0xdcdedc);
 
 // Como o construtor de casas trata cada edifício de referência (chave do mapa ou número do edifício).
 export const SPEC = {
-  ...PREDIOS, ...LARGOS, ...ENSINO, ...MISERICORDIA, ...FIDALGO, ...CACA, ...PRACALIB,
+  ...PREDIOS, ...LARGOS, ...ENSINO, ...MISERICORDIA, ...FIDALGO, ...CACA, ...PRACALIB, ...ZONAB5, ...FABRICAS, ...GARRANCHO,
   1676: { skip: 1 },
   casita: { bare: 1, one: 1, open: 1, rid: 2, h: 6.15, wall: W, bh: .3, band: C.cinzaE, bk: 2, roof: 'gable', sl: .27, nof: [2], over: .3 },
   continente: { bare: 1, h: 5, wall: rgb(0xd3d0c8), wk: 3, roof: 'flat', par: .8, rc: GREY, rk: 10 },
@@ -49,7 +52,6 @@ hotel: { bare: 1, h: 11.8, wall: W, roof: 'flat', par: .4, nof: [] },
   1395: { pub: 1, h: 4, floors: 1, wall: W, wk: 0, band: C.azulC, bh: .8, roof: 'gable', rk: 5, rc: TILE, win: ['winA', W], step: 3 },
   1517: { bare: 1, nochim: 1, h: 2.75, wall: W, roof: 'hip', over: .55, rc: rgb(0xd8c3b6), rk: 3 },
   1511: { bare: 1, cafe: 1, nochim: 1, h: 2.6, wall: W, wk: 13, roof: 'hip', over: .45, rc: rgb(0x3a3f43), rk: 3 },
-  3542: { h: 8.4, wall: rgb(0xe4e6e8), wk: 3, topc: rgb(0x24489a) }, 3546: { h: 8.3, wall: rgb(0xe4e6e8), wk: 3, topc: rgb(0x24489a) }, 3537: { h: 8.8, wall: rgb(0xe4e6e8), wk: 3, topc: rgb(0x24489a) }
 };
 
 // Muros que fogem ao tipo do mapa: [x0, z0, x1, z1, altura, espessura, cor, textura, remate, recorte por cima, altura do recorte, cor do recorte]
@@ -225,7 +227,6 @@ function industria() {
   { const b = w.B.tecni, G = rgb(0x9aa2a6), ev = b.eave; b.F.forEach((f, i) => { if (f.L < 5 || b.fl[i] === '0') return; const g = Math.max(f.gy(.5), f.gy(f.L - .5)); f.wall(0, f.L, g + 3.7, g + 3.7, ev + .2, ev + .2, .07, G, 2, { gy: g }); row(f, 'winM', GLASS, Math.floor(f.L / 7), 2, f.L - 2, g + 2.2, 2.4, .9); }); const f = b.F[7], q = b.F[0], u0 = 6, g = f.gy(12); f.box(BT, u0, u0 + 15, g - .8, ev + .5, 0, 1.6, W); f.wall(u0, u0 + 15, g - .8, g - .8, ev + .5, ev + .5, 1.63, CREAM, 7, { gy: g }); sg(f, 'h_nab', u0 + 4.6, ev - 1.6, 6.6, 1.68); f.box(DT, u0 + 8.8, u0 + 14.4, ev - 2, ev + .1, 1.6, 1.74, SLATE); sg(f, 'h_tec', u0 + 11.8, ev - 1.7, 4.6, 1.77); f.g(DT).tri(P3(f, u0 + 9.1, 1.8, ev - 1.5), P3(f, u0 + 9.9, 1.8, ev - 1.5), P3(f, u0 + 9.5, 1.8, ev - .8), rgb(0xd21f2b), pb, pb, pb, [f.nx, 0, f.nz]); row(f, 'shop1', W, 4, u0 + 1, u0 + 14, g + .2, 2.9, 2.6, { d: 1.62, lit: .8 }); f.cut(DT, 'sdoor', u0 + 7, u0 + 8.4, g, g + 2.6, 1.7, W1, .9); solid(f, u0, u0 + 15, 0, 1.6, ev); for (let i = 0; i < 5; i++) q.cut(DT, 'roll', 5 + i * 7, 9 + i * 7, q.gy(7 + i * 7), q.gy(7 + i * 7) + 4, .09, C.cinzaP); w.tecni = { x: f.x(u0 + 7.7, 4), z: f.z(u0 + 7.7, 4) }; }
   { const b = w.B.cubano, y = b.eave - 1.35; for (const [i, L] of [[0, 13], [3, 15], [1, 15]]) { const f = b.F[i]; if (f && f.L > 10) sg(f, 'h_cub', f.L / 2, y, L, .12); } }
   { const b = w.B.deltacom, f = b.F[7], g = f.gy(f.L / 2); if (f) { sg(f, 'h_dep', f.L * .3, g + 3.1, 6, .09); f.cut(DT, 'sdoor', f.L * .3 - .8, f.L * .3 + .8, g, g + 2.6, .05, W1, .8); w.deltacom = { x: f.x(f.L * .3, 3), z: f.z(f.L * .3, 3) }; } for (const i of [6]) sg(b.F[i], 'h_delta', b.F[i].L / 2, b.eave - 1.6, 5, .12); }
-  for (const id of [3542, 3537]) { const b = w.B[id]; if (!b) continue; const f = b.F.reduce((p, q, i) => b.fl[i] !== '0' && q.L > p.L ? q : p, b.F[0]); sg(f, 'h_hutch', f.L / 2, b.eave - 3, 14, .1); }
   { const b = w.B.contact, f = b.F[1], q = b.F[3]; for (const t of [f, q]) if (t.L > 5) sg(t, 'h_cct', t.L / 2, b.eave - .75, 5.4); }
 }
 
@@ -318,7 +319,7 @@ function centro() {
 
 export function places(world) {
   w = world; ({ BT, DT, FT, GT, LT, pb } = w); H = w.T0; A = w.A.r; S = w.S.r; X = new Geo({ aA: 4, aK: 1 }); w.extraTrees = []; w.vagas = [];
-  for (const f of [() => fidalgo(w), () => caca(w), casita, amarelos, coviran, delta, continente, intermarche, galp, gnr, cultural, bombeiros, comunitario, inicioAvenida, escolas, ensino, misericordia, industria, hotel, outros, estadio, piscinas, recantos, jardim, liberdade, centro, largos, castelos, bairros, cantos]) f();
+  for (const f of [() => fidalgo(w), () => caca(w), casita, amarelos, coviran, delta, continente, intermarche, galp, gnr, cultural, bombeiros, comunitario, inicioAvenida, escolas, ensino, misericordia, industria, hotel, outros, estadio, piscinas, recantos, jardim, liberdade, zonaB5, fabricas, garrancho, centro, largos, castelos, bairros, cantos]) f();
   // cubo escuro no passeio em frente aos portões e a algumas portas, onde o passeio é de calçada ou de pedra irregular
   for (const [f, a, b, g] of w.soleiras) { const m = (a + b) / 2, k = w.pisoEm(f.x(m, .5), f.z(m, .5)), x = f.x(m), z = f.z(m); if (k !== 3 && k !== 25 || hash(x, z) > (g ? .8 : .28)) continue; let D = .5; while (D < 2.8 && w.pisoEm(f.x(m, D + .2), f.z(m, D + .2)) === k) D += .2; const o = g ? .18 : 0, d = g ? D - .12 : .62; if (d < .3) continue; chao([[a - o, .02], [b + o, .02], [b + o, d], [a - o, d]].map(([u, v]) => [f.x(u, v), f.z(u, v)]), 23, rgb(0x7c7a72), .188); }
   // relva artificial nas esplanadas cobertas e lajeta em frente aos cafés que ficam recuados do passeio

@@ -24,13 +24,17 @@ import { CIDADAO, cidadao } from './cidadao.js';
 import { SCASA, lar } from './lar.js';
 import { CORACAO, coracao } from './coracao.js';
 import { alameda } from './alameda.js';
+import { CULTURAL, cultural } from './cultura.js';
+import { PARQUE, zonaParque } from './parque.js';
+import { MIRANDA, mirandacar } from './mirandacar.js';
+import { SEBASTIAO, saoSebastiao } from './saosebastiao.js';
 
 // Edifícios e recantos próprios de Campo Maior, modelados à mão a partir do que se vê na rua.
 const W = C.branco, W1 = [1, 1, 1], DK = rgb(0x24282b), STEEL = rgb(0x9aa0a2), IRON = rgb(0x1d1e1f), BRICK = rgb(0xb5563a), CREAM = rgb(0xddcfb2), LBLUE = rgb(0xc9e0e6), MUST = rgb(0xdba93a), RED = rgb(0xb8202a), TILE = rgb(0xc5623a), GLASS = rgb(0x9fb4bd), GREY = rgb(0xc6c8c6), SLATE = rgb(0x5b6b78), WOOD = rgb(0xc08a50), CONC = rgb(0xbfbbb0), LGREY = rgb(0xdcdedc);
 
 // Como o construtor de casas trata cada edifício de referência (chave do mapa ou número do edifício).
 export const SPEC = {
-  ...PREDIOS, ...LARGOS, ...ENSINO, ...MISERICORDIA, ...FIDALGO, ...CACA, ...PRACALIB, ...ZONAB5, ...FABRICAS, ...GARRANCHO, ...JULIUS, ...AVENIDA, ...IBERICA, ...CAFETARIAJ, ...CAMELO, ...CIDADAO, ...SCASA, ...CORACAO,
+  ...PREDIOS, ...LARGOS, ...ENSINO, ...MISERICORDIA, ...FIDALGO, ...CACA, ...PRACALIB, ...ZONAB5, ...FABRICAS, ...GARRANCHO, ...JULIUS, ...AVENIDA, ...IBERICA, ...CAFETARIAJ, ...CAMELO, ...CIDADAO, ...SCASA, ...CORACAO, ...CULTURAL, ...PARQUE, ...MIRANDA, ...SEBASTIAO,
   1676: { skip: 1 },
   casita: { bare: 1, one: 1, open: 1, rid: 2, h: 6.15, wall: W, bh: .3, band: C.cinzaE, bk: 2, roof: 'gable', sl: .27, nof: [2], over: .3 },
   continente: { bare: 1, h: 5, wall: rgb(0xd3d0c8), wk: 3, roof: 'flat', par: .8, rc: GREY, rk: 10 },
@@ -38,7 +42,6 @@ export const SPEC = {
   piscina: { bare: 1, h: 7.2, wall: W, wk: 0, roof: 'flat', par: .5 },
   gnr: { pub: 1, h: 3.9, floors: 1, wall: W, roof: 'flat', par: .5, win: ['winF', C.verde], step: 2.5, ww: 1.9, wh: 1.1, sill: 1.3, nodoor: 1 },
   2013: { pub: 1, h: 4.2, floors: 1, wall: W, roof: 'flat', par: .5, win: ['winF', C.verde], step: 2.7, ww: 1.8, wh: 1.1, sill: 1.3, nodoor: 1 },
-  cultural: { bare: 1, h: 6.2, wall: CREAM, wk: 7, roof: 'flat', par: .7, rc: GREY, rk: 10 },
   tecni: { bare: 1, h: 8.2, wall: rgb(0xb0644a), wk: 0, roof: 'low' },
   delta: { bare: 1, h: 6.3, wall: W, bh: .4, band: SLATE, roof: 'gable', rid: 1, sl: .14, open: 1, nof: [1], over: .3 },
   deltacom: { h: 6.8, wall: rgb(0x9a9fa4), wk: 0, topc: rgb(0x4a3d4c), roof: 'low' },
@@ -53,7 +56,6 @@ hotel: { bare: 1, h: 11.8, wall: W, roof: 'flat', par: .4, nof: [] },
   contact: { pub: 1, h: 3.8, floors: 1, wall: W, wk: 0, band: rgb(0xc4122a), bh: .5, roof: 'flat', par: .4 },
   banc_c: { skip: 1 }, banc_n: { skip: 1 }, banc_s: { skip: 1 }, banc_e: { skip: 1 },
   3556: { bare: 1, one: 1, nochim: 1, h: 4.1, roof: 'flat', par: .35, wall: W, wk: 0 },
-  530: { bare: 1, h: 3.3, wall: W, wk: 0, roof: 'flat', par: .25, over: 1.1, rc: LGREY, rk: 10 },
   1770: { bare: 1, h: 7.5, wall: W, wk: 0, band: rgb(0xb4b8bd), bh: 1.2, roof: 'gable', rk: 5, rc: TILE },
   1769: { bare: 1, h: 7.5, wall: W, wk: 1, band: rgb(0xb4b8bd), bh: 1.2, roof: 'gable', rk: 5, rc: TILE },
   1395: { pub: 1, h: 4, floors: 1, wall: W, wk: 0, band: C.azulC, bh: .8, roof: 'gable', rk: 5, rc: TILE, win: ['winA', W], step: 3 },
@@ -181,16 +183,6 @@ function gnr() {
   const n = b.F[4], m = [f.x(L + 9, -.4), f.z(L + 9, -.4)], z = [f.x(L + 24, -.4), f.z(L + 24, -.4)], v = new Fac(w, m, z), y = v.gy(1); vol(v, 0, v.L, -.35, 0, y - .8, y + 2.7, BRICK, 0, { tcol: rgb(0x9a4a32) }); solid(v, 0, v.L, -.35, 0, y + 3); sg(v, 'h_gnr2', v.L * .42, y + 1.35, 1.5); sg(v, 'h_gnr', v.L * .42, y + .8, 5.2); flag(v.x(3, 1.6), v.z(3, 1.6), 8, PT, .4); const gt = new Fac(w, [f.x(L + 1.6, -5), f.z(L + 1.6, -5)], [f.x(L + 8.8, -5), f.z(L + 8.8, -5)]); gt.cut(DT, 'gate2', 0, gt.L, gt.gy(2), gt.gy(2) + 1.9, 0, DK); w.addEdge(...gt.p, ...gt.q, gt.gy(2) + 2, .08); torre(118, -776, w.H(118, -776), 24, 1.1, .5); w.gnr = { x: f.x(L + 5, 1.6), z: f.z(L + 5, 1.6) };
 }
 
-function cultural() {
-  const b = w.B.cultural, F = b.F, f = F[6], ev = b.eave, top = ev + .7, g = f.gy(f.L / 2), BR = rgb(0x4a382c), OG = rgb(0xc56a43); for (const i of [2, 3, 4, 5, 6, 7, 8, 1]) F[i]?.box(BT, 0, F[i].L, top - .22, top, 0, .14, BR, 'ftb');
-  // torre de palco cor de tijolo, corpo alto de pedra com letras, corpo branco com portas
-  { const r = F[1], q = (u0, u1, d0, d1, h, col, k) => { vol(r, u0, u1, d0, d1, g - 1, g + h, col, k, { top: 10, tcol: GREY }); vol(r, u0 - .15, u1 + .15, d0 - .15, d1 + .15, g + h, g + h + .28, BR, 14); }; q(5, 20, -15.5, -1.2, 13.2, OG, 0); q(20, 34, -18, -6, 9, CREAM, 7); const s = new Fac(w, [r.x(34, -18), r.z(34, -18)], [r.x(20, -18), r.z(20, -18)]); sg(s, 'h_cult', s.L * .56, g + 7.35, 8.6); s.g(DT).lathe(s.x(1.6, .1), g + 7.4, s.z(1.6, .1), [[.62, 0], [.62, .05], [0, .05]], 14, rgb(0x8a7a5c), pb); s.box(DT, .95, 2.25, g + 7.2, g + 8.4, .02, .08, rgb(0x9a8a6a)); }
-  // pórtico com colunas, vidros e porta
-  for (const i of [6, 7]) { const t = F[i], L = t.L; t.box(BT, .2, L - .2, g + 3.25, g + 3.6, 0, 3, CREAM); for (let u = .8; u < L; u += 3.6) { const x = t.x(u, 2.7), z = t.z(u, 2.7); BT.at(x, z).lathe(x, w.H(x, z) - .2, z, [[.2, 0], [.2, 3.6]], 10, rgb(0xe9e2d0), E(14)); w.addEdge(x - .1, z, x + .1, z, g + 3, .15); } row(t, 'shop1', W, Math.floor(L / 2.6), .6, L - .6, g + .2, 2.2, 2.6, { lit: .8 }); } { const t = F[7]; t.cut(DT, 'sdoor', t.L / 2 - 1, t.L / 2, g, g + 2.6, .07, W1, .9); t.cut(DT, 'sdoor', t.L / 2, t.L / 2 + 1, g, g + 2.6, .07, W1, .9); w.cultDoor = { x: t.x(t.L / 2, 4), z: t.z(t.L / 2, 4) }; }
-  row(F[5], 'winF', W, 3, .8, F[5].L - .8, g + 1, 2.2, 1.6); row(F[5], 'winF', W, 3, .8, F[5].L - .8, g + 3.9, 2.2, 1.3); row(F[4], 'winF', W, 2, .8, F[4].L - .8, g + 1, 2.2, 1.6); row(F[8], 'winM', GLASS, 3, 1, F[8].L - 1, g + 4.2, 2.6, .8); F[8].cut(DT, 'door2', 3, 4.5, g, g + 2.4, .04, C.verde);
-  // escadaria larga, rampa de pedra e mastros
-  { const t = F[7], q = [t.x(t.L / 2, 7), t.z(t.L / 2, 7)]; for (let i = 0; i < 5; i++) vol(t, 1 - i * .5, t.L - 1 + i * .5, 4.4 + i * .5, 9 - i * .0, g - 1, g + .34 - i * .1 - .1, rgb(0xd8d2c2), 14); const p0 = [f.x(1, 5.6), f.z(1, 5.6)], p1 = [f.x(f.L - 2, 6.6), f.z(f.L - 2, 6.6)]; w.wallRun(...p0, ...p1, 1.1, .5, rgb(0xe3dac6), 7, { cap: rgb(0xefe8d8) }); for (let i = 0; i < 5; i++) { const s = F[8]; flag(s.x(1.5 + i * 2.4, 4.5), s.z(1.5 + i * 2.4, 4.5), 8.5, i === 1 ? PT : i === 2 ? CM : i === 3 ? UE : null, .9); } for (const o of [-7, 7, 16]) { const x = q[0] + t.dx * o, z = q[1] + t.dz * o; if (w.push(x, z, .5).n) continue; const y = w.H(x, z); pole(x, y, z, 3.6, .05, STEEL); DT.at(x, z).lathe(x, y + 3.55, z, [[0, 0], [.2, .1], [.24, .24], [.18, .4], [0, .46]], 8, [1, 1, .95, .2], pb); } }
-}
 
 function bombeiros() {
   const b = w.B.bombeiros, f = b.F[1], q = b.F[4], L = f.L, ev = b.eave, top = ev + .45, g = Math.max(f.gy(4), f.gy(L - 4)), GR = rgb(0xa9acac); // letras cinzentas B. V. C. M. sobre os portões vermelhos
@@ -273,7 +265,7 @@ function estadio() {
 }
 
 function piscinas() {
-  { const b = w.B[530], f = b.F[1], g = f.gy(f.L / 2), L = f.L; b.F.forEach((q, i) => { if (q.L > 20) row(q, 'winM', GLASS, 9, 2, q.L - 2, g + 1.9, 3.4, .8); }); row(f, 'doorV', rgb(0x3f86b5), 6, 3, L - 14, g, .95, 2.1); f.cut(DT, 'shop2', L - 12, L - 3, g + .9, g + 2.2, .05, W1, .9); sg(f, 'h_pisc', L - 7.5, g + 2.45, 6.2, .06); w.bar = { x: f.x(L - 7.5, 2), z: f.z(L - 7.5, 2) }; for (let i = 0; i < 5; i++) { const x = f.x(L - 3 - i * 3, 4.2 + (i % 2)), z = f.z(L - 3 - i * 3, 4.2 + (i % 2)); w.mesa(x, z, i, W1); w.parasol(x, z, .4); } }
+  zonaParque();
   const m = w.swim.filter(s => Math.hypot(s.P[0][0] - 857, s.P[0][1] - 18) < 45), AZ = rgb(0x4aa3d6); w.piscina = { x: 846, z: 26 }; for (const s of m) { const P = s.P, n = P.length, cx = P.reduce((a, p) => a + p[0], 0) / n, cz = P.reduce((a, p) => a + p[1], 0) / n; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, r = -Math.atan2(b[1] - a[1], b[0] - a[0]), ox = mx - cx, oz = mz - cz, l = Math.hypot(ox, oz); bx(mx + ox / l * .2, s.y - .22, mz + oz / l * .2, L + .5, .3, .5, r, rgb(0xf2eee4)); bx(mx - ox / l * .06, s.y - .12, mz - oz / l * .06, L, .16, .06, r, AZ); if (L > 15) for (const t of [.12, .88]) { const x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t); for (const k of [-.25, .25]) pole(x + (b[0] - a[0]) / L * k + ox / l * .25, s.y, z + (b[1] - a[1]) / L * k + oz / l * .25, .85, .025, W1, FT); } } }
   // piscinas de quintal: bordo de pedra até ao chão
   for (const s of w.swim) { if (m.includes(s)) continue; const P = s.P, n = P.length, cx = P.reduce((a, p) => a + p[0], 0) / n, cz = P.reduce((a, p) => a + p[1], 0) / n; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, l = Math.hypot(mx - cx, mz - cz) || 1; bx(mx + (mx - cx) / l * .16, s.lo - .2, mz + (mz - cz) / l * .16, L + .4, s.y - s.lo + .25, .42, -Math.atan2(b[1] - a[1], b[0] - a[0]), rgb(0xe6dfd0)); } }
@@ -322,7 +314,7 @@ function centro() {
 
 export function places(world) {
   w = world; ({ BT, DT, FT, GT, LT, pb } = w); H = w.T0; A = w.A.r; S = w.S.r; X = new Geo({ aA: 4, aK: 1 }); w.extraTrees = []; w.vagas = [];
-  for (const f of [() => fidalgo(w), () => caca(w), casita, amarelos, coviran, delta, continente, intermarche, galp, gnr, cultural, bombeiros, comunitario, inicioAvenida, escolas, ensino, misericordia, industria, hotel, outros, estadio, piscinas, recantos, jardim, liberdade, zonaB5, fabricas, garrancho, julius, avenida, iberica, cafetariaJ, camelo, cidadao, lar, coracao, alameda, centro, largos, castelos, bairros, cantos]) f();
+  for (const f of [() => fidalgo(w), () => caca(w), casita, amarelos, coviran, delta, continente, intermarche, galp, gnr, cultural, bombeiros, comunitario, inicioAvenida, escolas, ensino, misericordia, industria, hotel, outros, estadio, piscinas, recantos, jardim, liberdade, zonaB5, fabricas, garrancho, julius, avenida, iberica, cafetariaJ, camelo, cidadao, lar, coracao, mirandacar, saoSebastiao, alameda, centro, largos, castelos, bairros, cantos]) f();
   // cubo escuro no passeio em frente aos portões e a algumas portas, onde o passeio é de calçada ou de pedra irregular
   for (const [f, a, b, g] of w.soleiras) { const m = (a + b) / 2, k = w.pisoEm(f.x(m, .5), f.z(m, .5)), x = f.x(m), z = f.z(m); if (k !== 3 && k !== 25 || hash(x, z) > (g ? .8 : .28)) continue; let D = .5; while (D < 2.8 && w.pisoEm(f.x(m, D + .2), f.z(m, D + .2)) === k) D += .2; const o = g ? .18 : 0, d = g ? D - .12 : .62; if (d < .3) continue; chao([[a - o, .02], [b + o, .02], [b + o, d], [a - o, d]].map(([u, v]) => [f.x(u, v), f.z(u, v)]), 23, rgb(0x7c7a72), .188); }
   // relva artificial nas esplanadas cobertas e lajeta em frente aos cafés que ficam recuados do passeio

@@ -4,6 +4,7 @@ import { Geo, rgb, lerp, clamp, hash, TAU } from './util.js';
 import { E } from './mats.js';
 import { COR as C } from './houses.js';
 import { w, H, BT, DT, FT, pb, bx, pole, beam, line, chao, disco, sebe } from './places.js';
+import { naOficina } from './mirandacar.js';
 
 const LONA = rgb(0xe9e3d4), LONAC = rgb(0xcdcac3), ACO = rgb(0x333c46), FITA = rgb(0xd8a11f), TERRA = rgb(0x6e5a42), CASTANHO = rgb(0x5c4436), PRETO = rgb(0x1d1e1f), BETAO = rgb(0xb4ab9b), ERVA = rgb(0x7f9a4a);
 export const LARGOS = {
@@ -146,11 +147,9 @@ function continente() {
 function n373() {
   const sec = r => r.cls === 'secondary' && r.pts[0].x < -405 && r.pts[0].x > -560 && r.pts[0].z > -235, outra = (x, z, r) => w.roads.some(q => q !== r && q.drive && !sec(q) && q.pts.some(p => Math.hypot(p.x - x, p.z - z) < q.w / 2 + 3.2));
   for (const sd of [-1, 1]) { const lx = sd > 0 ? -900 : 300, lz = sd > 0 ? -900 : 500;
-    aoLado(r => sec(r) && r.pts[0].z < -60, r => r.w / 2 + 2.95, 5, lx, lz, (x, z, tx, tz, s, r) => { const i = Math.round(s / 5); if (i % 6 === 4 || Math.hypot(x + 487.6, z + 109.5) < 5.4 || outra(x, z, r) || w.push(x, z, .6).n) return; sebe(x, z, 5.02, .95, .9, -Math.atan2(tz, tx)); if (i % 2 === 0) w.extraTrees.push([x + tx * 1.2, 12, z + tz * 1.2, .82 + hash(x, z) * .3]); });
+    aoLado(r => sec(r) && r.pts[0].z < -60, r => r.w / 2 + 2.95, 5, lx, lz, (x, z, tx, tz, s, r) => { const i = Math.round(s / 5); if (i % 6 === 4 || naOficina(x, z) || outra(x, z, r) || w.push(x, z, .6).n) return; sebe(x, z, 5.02, .95, .9, -Math.atan2(tz, tx)); if (i % 2 === 0) w.extraTrees.push([x + tx * 1.2, 12, z + tz * 1.2, .82 + hash(x, z) * .3]); });
     aoLado(r => sec(r) && r.pts[0].z < -60, r => r.w / 2 + 1.9, 34, lx, lz, (x, z, tx, tz, s, r, q) => { if (!outra(x, z, r)) w.lamps.push([x, H(x, z), z, Math.atan2(tz * q, -tx * q), 0]); }, sd > 0 ? 8 : 25); }
   for (const sd of [-1, 1]) aoLado(r => r.cls === 'secondary' && r.pts[0].z < 60 && r.pts[0].x < -505 && r.pts[r.pts.length - 1].z > -60, r => r.w / 2 + 3.6, 12.5, sd > 0 ? -900 : 300, sd > 0 ? -900 : 700, (x, z) => { if (hash(x, z) < .78 && !w.push(x, z, .5).n) w.extraTrees.push([x, hash(z, x) < .3 ? 8 : 10, z, .75 + hash(z) * .35]); });
-  // entrada da oficina: alcatrão desde o passeio até ao portão
-  chao([[-490.6, -108.6], [-487.2, -106.4], [-484.6, -103.4], [-481.3, -108.1], [-484.7, -110.2], [-487.9, -112.5]], 5, rgb(0x8a8780), .07);
   // Posto de Turismo: pinheiro grande e árvores do relvado
   for (const [x, z, k, e] of [[-449, -157, 8, 1.35], [-420.3, -190.9, 10, 1.05], [-427.9, -183.2, 5, 1.1], [-431.3, -143.3, 10, .95]]) if (!w.push(x, z, .4).n) w.extraTrees.push([x, k, z, e]);
 }

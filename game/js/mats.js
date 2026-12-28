@@ -88,31 +88,17 @@ export const wallMaterial = () => {
 #endif
       #ifdef P_VAR
       { vec2 pp=dot(p,p)<1e-6?vec2((vW.x+vW.z)*.8,vW.y):p; float big=vn(pp*.16+sd*61.), med=vn(pp*.62+sd*31.), hc=h21(vec2(sd*977.,3.));
-        if(k<1.5||k>14.5){ col*=mix(vec3(1.045,1.,.93),vec3(.93,.975,1.02),hc)*(.90+.18*big); float st=vn(vec2(pp.x*3.1+sd*50.,pp.y*.20))*.7+vn(vec2(pp.x*9.+sd*20.,pp.y*.5))*.3; col=mix(col,col*vec3(.72,.70,.64),smoothstep(.56,.80,st)*smoothstep(.8,3.2,pp.y)*.65);
-          col=mix(col,col*vec3(.76,.73,.63),.75*smoothstep(1.1+.8*med,.0,p.y)*step(1e-6,dot(p,p))); col=mix(col,col*1.10+.015,.8*smoothstep(.70,.72,vn(pp*.8+sd*83.))*smoothstep(.4,.6,hc)); }
+        if(k<1.5||k>14.5){ col*=mix(vec3(1.045,1.,.93),vec3(.93,.975,1.02),hc)*(.95+.09*big); float st=vn(vec2(pp.x*3.1+sd*50.,pp.y*.20))*.7+vn(vec2(pp.x*9.+sd*20.,pp.y*.5))*.3; col=mix(col,col*vec3(.72,.70,.64),smoothstep(.56,.80,st)*smoothstep(.8,3.2,pp.y)*.22);
+          col=mix(col,col*vec3(.82,.80,.73),.40*smoothstep(.7+.5*med,.0,p.y)*step(1e-6,dot(p,p))); col=mix(col,col*1.10+.015,.8*smoothstep(.70,.72,vn(pp*.8+sd*83.))*smoothstep(.4,.6,hc)); }
         else if(k>4.5&&k<5.5){ vec2 id=vec2(floor(p.x*4.4+.5),floor(p.y*2.7)); float t=vn(p*.21+sd*9.); col*=mix(vec3(1.13,.97,.84),vec3(.80,.83,.82),smoothstep(.25,.75,t))*(.86+.30*h21(id+sd*31.)); col=mix(col,vec3(.36,.30,.20),.42*smoothstep(.45,.85,vn(p*1.3+sd*4.)*.45+med*.25+vn(p*5.1)*.30)); col*=1.+.45*step(.965,h21(id*1.7+sd*5.)); }
         else col*=mix(vec3(1.05,1.,.93),vec3(.93,.98,1.02),hc)*(.86+.26*big)*(.94+.12*med); }
       #endif
       #ifdef P_RUG
       { pvR=k<1.5||k>14.5?.90:k<3.5?.38:k<4.5?.85:k<5.5?.62:k<6.5?.86:k<7.5?.24:k<8.5?.82:k<9.5?.75:k<10.5?.8:k<11.5?.13:k<12.5?.85:k<13.5?.5:.7; if((k<1.5||k>14.5)&&H>.01&&p.y<H) pvR=bk<.5?.55:bk<1.5?.20:bk<2.5?.38:.8; pvR+=.16*(vn(p*3.+sd*9.)-.5); }
       #endif
-      #ifdef P_PBR
-      { vec2 pp=dot(p,p)<1e-6?vec2((vW.x+vW.z)*.8,vW.y):p; float fl=0.,fs=1.; pvU2=pp/2.3+sd*7.; bool faixa=(k<1.5||k>14.5)&&H>.01&&p.y<H;
-        if(faixa){ if(bk<.5) fs=.8; else { fl=2.; pvU2=pp/(bk<2.5?.9:1.6)+sd*7.; fs=bk<1.5?.3:.8; } } else if(k<1.5||k>14.5) fs=.85; else if(k<3.5){ fl=1.; fs=.4; } else if(k<4.5){ fl=6.; pvU2=vec2(p.x,-p.y)/.92; } else if(k<5.5){ fl=1.; pvU2=p/1.4+sd*3.; fs=.75; } else if(k<6.5){ fl=1.; pvU2=q6*2.6; fs=.95; } else if(k<7.5){ fl=5.; fs=.35; } else if(k<8.5){ fl=1.; pvU2=q6*2.6+sd*5.; fs=.9; } else if(k<9.5){ fl=4.; pvU2=pp/1.1; fs=.8; } else if(k<11.5){ fl=1.; fs=k<10.5?.8:.1; } else if(k<12.5) fl=1.; else if(k<13.5){ fl=7.; pvU2=p.yx/1.25; } else fs=.5;
-        vec3 A=texture(uFA,vec3(pvU2,fl)).rgb*2., Nr=texture(uFN,vec3(pvU2,fl)).rgb; if(k>3.5&&k<4.5) col=vColor.rgb*1.05; col*=mix(vec3(1.),A,fs); pvM2=vec2(Nr.x*2.-1.,1.-Nr.y*2.)*fs*1.5;
-        #ifdef P_RUG
-        pvR=clamp(pvR*mix(1.,Nr.z*1.25,.6),.1,1.);
-        #else
-        pvR=mix(.9,Nr.z,fs);
-        #endif
-      }
-      #endif
       #ifdef P_NOR
       { vec2 pp=dot(p,p)<1e-6?vec2((vW.x+vW.z)*.8,vW.y):p; float nl=11.,nf=1.; pvU=pp/2.4+sd*3.;
         if((k<1.5||k>14.5)){ if(H>.01&&p.y<H&&bk>2.5){ nl=2.; pvU=q6+sd*7.; } else nf=k<.5?1.:1.5; } else if(k<2.5){ nl=12.; pvU=vec2(p.x/2.42,p.y*3.3/8.); } else if(k<3.5){ nl=12.; pvU=vec2(p.y/2.42,p.x*.5); } else if(k<4.5){ nl=10.; pvU=vec2(p.x*4.,p.y*13.)/8.; } else if(k<5.5){ nl=9.; pvU=p*vec2(4.4,2.7)/8.; vec2 id=vec2(floor(p.x*4.4+.5),floor(p.y*2.7)); col*=.90+.20*h21(id+3.); } else if(k<6.5){ nl=6.; pvU=q6; nf=1.3; } else if(k<7.5){ nl=13.; pvU=vec2(p.x/1.1,p.y/.62)/8.; } else if(k<8.5){ nl=2.; pvU=q6+sd*7.; } else if(k<9.5){ nl=14.; pvU=pp/1.2; nf=1.4; } else if(k<11.5) nf=.6; else if(k<12.5){ nl=10.; pvU=vec2(p.x*2.5,p.y*5.)/8.; } else if(k<13.5){ nl=15.; pvU=vec2(p.x/4.96,p.y/2.4); } else nf=.3;
-        #ifdef P_PBR
-        if(nl>9.5&&nl<10.5&&k<4.5) nf=0.; if(nl>10.5&&nl<11.5) nf*=.4;
-        #endif
         vec4 nt=texture(uNM,vec3(pvU,nl)); pvM=(nt.xy*2.-1.)*nf; col*=mix(1.,nt.z,.45*min(nf,1.)); }
       #endif
       diffuseColor.rgb*=col;`);
@@ -177,16 +163,6 @@ export const roadMaterial = off => {
       #ifdef P_RUG
       { float lu=dot(tx,vec3(.333)); pvR=k==0.||k==5.||k==10.?.74:k==1.||k==27.||k==23.?mix(.60,.36,rod):k==3.||k==13.?.40:k==2.?.95:k==17.||k==8.?.88:k==12.?.55:k==15.||k==20.||k==6.?.52:k==4.?.45:k==19.||k==26.?.7:.72; pvR+=.30*(1.-smoothstep(.45,.8,lu))+.22*(mk.g-.5); pvK=mix(.35,1.,smoothstep(.45,.8,lu)); }
       #endif
-      #ifdef P_PBR
-      { float fl=1.,fs=.6; pvU2=vP/2.3; if(k==0.||k==5.||k==10.){ fl=3.; pvU2=vP/2.6; fs=1.; } else if(L<4.){ fl=2.; pvU2=uv/1.15; fs=.65; } else if(k==17.||k==8.){ fl=4.; pvU2=vP/2.4; fs=.95; } else if(k==2.){ fl=4.; pvU2=vP/2.1; fs=.8; }
-        vec3 A=texture(uFA,vec3(pvU2,fl)).rgb*2., Nr=texture(uFN,vec3(pvU2,fl)).rgb; if(k==2.) A=vec3(dot(A,vec3(.333))); c*=mix(vec3(1.),A,fs); pvM2=vec2(Nr.x*2.-1.,1.-Nr.y*2.)*fs*1.4;
-        #ifdef P_RUG
-        pvR=clamp(pvR*mix(1.,Nr.z*1.3,.6),.1,1.);
-        #else
-        pvR=mix(.85,Nr.z,fs);
-        #endif
-      }
-      #endif
       #ifdef P_NOR
       { float nl=11.,nf=.6; pvU=vP/2.4; if(L<7.){ nl=L; pvU=uv/4.8; nf=1.; } else if(k==0.||k==5.||k==10.){ nl=8.; pvU=uv/4.8; nf=1.; } else if(k==17.||k==2.){ nl=14.; pvU=vP/1.3; nf=k==2.?.6:1.; }
         vec4 nt=texture(uNM,vec3(pvU,nl)); pvM=(nt.xy*2.-1.)*nf; c*=mix(1.,nt.z,.35*min(nf,1.)); }
@@ -199,16 +175,14 @@ export const roadMaterial = off => {
 
 export const groundMaterial = tex => {
   const m = new THREE.MeshLambertMaterial({ map: tex });
-  m.onBeforeCompile = s => { s.uniforms.uFA = PU.uFA;
+  m.onBeforeCompile = s => {
     s.vertexShader = swap(swap(s.vertexShader, 'common', '#include <common>\nvarying vec2 vP;'), 'begin_vertex', '#include <begin_vertex>\nvP=position.xz;');
-    s.fragmentShader = swap(swap(s.fragmentShader, 'common', '#include <common>\nvarying vec2 vP;\n#ifdef P_PBR\nuniform highp sampler2DArray uFA;\n#endif\n' + NOISE), 'map_fragment', `#include <map_fragment>
+    s.fragmentShader = swap(swap(s.fragmentShader, 'common', '#include <common>\nvarying vec2 vP;' + NOISE), 'map_fragment', `#include <map_fragment>
       float gw=length(fwidth(vP)), fd=1.-smoothstep(.1,.6,gw), f2=1.-smoothstep(.02,.12,gw); diffuseColor.rgb*=mix(1.,.74+.30*vn(vP*1.1)+.22*vn(vP*5.),fd); diffuseColor.rgb*=1.+f2*(.5*vn(vP*vec2(34.,9.))+.5*vn(vP*vec2(11.,37.))-.5)*.5; diffuseColor.rgb*=.9+.2*vn(vP*.06);
       #ifdef P_VAR
       diffuseColor.rgb*=mix(vec3(1.10,1.0,.84),vec3(.86,.97,.92),vn(vP*.045+5.))*(.86+.28*vn(vP*.35+1.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.29,.19)*1.05,.45*smoothstep(.62,.80,vn(vP*.16+31.)));
       #endif
-      #ifdef P_PBR
-      { vec3 A=texture(uFA,vec3(vP/2.4,4.)).rgb*2.; diffuseColor.rgb*=mix(vec3(1.),A,.85); }
-      #endif`);
+`);
   };
   return m;
 };

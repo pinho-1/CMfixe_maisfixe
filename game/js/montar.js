@@ -25,7 +25,7 @@ export function comeca(G, v, n = 0) {
 export function sai(G, v, n = 0) {
   const s = [lado(n), -lado(n)].find(s => livre(G, v, s, n)); if (s === undefined) return false; if (n < 2) abre(v, s); const P = G.P; P.setPose('monta'); P.m = { q: 1, r: 0, s, k: tipo(v.t) }; P.vx = P.vz = P.anim = 0; G.mont = { v, n, s, fase: 'sai', t: 0, porta: n < 2 && !!v.porta }; coloca(G, v, s, 1, n); if (!v.t.bike) G.snd.sfx('door'); return true;
 }
-export function desiste(G) { const m = G.mont, P = G.P; if (!m) return; G.mont = null; P.m = P.agarra = null; if (m.n < 2) fecha(m.v); if (P.pose === 'monta') P.setPose(null); if (m.ai && m.v.driver && !m.v.ai) { m.v.ai = m.ai; m.v.hand = 0; } }
+export function desiste(G) { const m = G.mont, P = G.P; if (!m) return; G.mont = null; P.m = P.agarra = P.agarra2 = null; if (m.n < 2) fecha(m.v); if (P.pose === 'monta') P.setPose(null); if (m.ai && m.v.driver && !m.v.ai) { m.v.ai = m.ai; m.v.hand = 0; } }
 
 // põe a pessoa no caminho entre o chão (q = 0) e o banco (q = 1)
 function coloca(G, v, s, q, n) {
@@ -54,8 +54,9 @@ export function passo(G, dt) {
   }
   if (m.fase === 'abre') {
     const q = clamp(m.t / ta, 0, 1), [x, z] = mundo(v, sitio(t, s, n)), e = sm(0, .5, q); P.x = lerp(m.x, x, e); P.z = lerp(m.z, z, e); P.y = G.w.H(P.x, P.z); P.h = m.h + wrap(v.h - s * (k === 'mota' ? .35 : 1.15) - m.h) * sm(0, .7, q); P.m.r = sm(0, k === 'carro' ? .32 : .4, q); if (k === 'carro' && n < 2) puxador(v, P, s, q);
-    if (!m.tem && q > .35) { m.tem = 1; if (!n) G.toma(v); if (n < 2) { abre(v, s); if (v.porta) { v.porta.devagar = 1; m.porta = 1; } } if (!t.bike) G.snd.sfx('door'); } if (q >= 1) { m.fase = 'entra'; m.t = 0; } return;
+    if (!m.tem && q > .35) { m.tem = 1; if (!n && !(v.driver && v.driver !== P && !v.driver.jog)) G.toma(v); if (n < 2) { abre(v, s); if (v.porta) { v.porta.devagar = 1; m.porta = 1; } } if (!t.bike) G.snd.sfx('door'); } if (q >= 1) { m.t = 0; P.m.alvo = null; if (!n && v.driver && v.driver !== P && !v.driver.jog) { m.fase = 'puxa'; m.vitima = G.arranca(v); m.h = P.h; G.snd.sfx('hit', .35); } else m.fase = 'entra'; } return;
   }
+  if (m.fase === 'puxa') return puxa(G, m, dt);
   if (m.fase === 'entra') { const q = clamp(m.t / te, 0, 1); P.m.q = q; P.m.r = 1 - sm(0, .3, q); if (P.m.alvo) P.m.garra = 0; coloca(G, v, s, q, n); if (q >= 1) { if (m.porta && v.porta) { m.fase = 'fecha'; m.t = 0; P.m.r = 0; } else { G.mont = null; P.m = null; G.senta(v, n); } } return; }
   if (m.fase === 'fecha') { // já sentado: debruça-se, agarra a pega de dentro e puxa a porta
     coloca(G, v, s, 1, n); const a = v.porta?.a || 0, w = sm(0, .24, m.t); if (m.t > .25 && v.porta) { v.porta.to = 0; v.porta.vel = 2.7; } P.agarra = { g: s, alvo: pega(v, s), w, fora: w * sm(0, .95, a), polo: [s * .35, -.75, -.5] };
@@ -68,6 +69,15 @@ export function passo(G, dt) {
   }
   const q = 1 - clamp((m.t - (m.porta ? .16 : 0)) / (te * .85), 0, 1); P.m.q = q; coloca(G, v, s, q, n); if (m.porta && v.porta) { const a = v.porta.a, w = 1 - sm(.25, .75, a); P.agarra = w > 0 ? { g: s, alvo: pega(v, s), w, fora: .5 * w * sm(0, .5, a), polo: [s * .35, -.75, -.5] } : null; }
   if (q <= 0) { P.m = P.agarra = null; P.setPose(null); if (m.porta && v.porta && cabe(G, v, s)) { m.fase = 'bate'; m.t = 0; m.x = P.x; m.z = P.z; } else { G.mont = null; P.h = v.h - s * .9; if (n < 2) fecha(v); } }
+}
+// Agarra quem vai ao volante pela roupa, puxa-o cá para fora, roda com o balanço e larga-o no chão atrás da porta
+function puxa(G, m, dt) {
+  const { v, s, vitima: p } = m, P = G.P, t = v.t, T = 1.15, u = clamp(m.t / T, 0, 1), [bx, by, bz] = banco(t, 0), W = t.w / 2, B = t.bike ? .3 : W, [x0, z0] = sitio(t, s, 0), fim = [s * (B + 2.05), z0 - .5], meio = [s * (B + .8), bz + .28], e = sm(.16, .74, u), a = lerp(Math.abs(bx) * s, meio[0], e), b = lerp(meio[0], fim[0], e), c = lerp(bz, meio[1], e), d = lerp(meio[1], fim[1], e);
+  const [x, z] = mundo(v, [lerp(a, b, e), lerp(c, d, e)]), rc = sm(.1, .4, u) * (1 - sm(.8, 1, u)), [cx, cz] = mundo(v, [x0 - s * .06 * rc, z0 - .3 * rc]); P.x = cx; P.z = cz; P.y = G.w.H(cx, cz); P.m.q = 0; P.m.r = .55 * (1 - sm(.5, .9, u));
+  if (p.pose === 'puxado') { p.x = x; p.z = z; p.pu = sm(.12, .6, u); p.y = lerp(v.y + by, G.w.H(x, z), sm(.3, .66, u)); p.h = v.h - s * Math.PI / 2 * sm(.1, .55, u); if (u > .6) { p.setPose('down'); p.levanta = 2.8; p.down = p.morto ? 1 : 0; const o = v.h + s * Math.PI / 2; p.vx = (Math.sin(o) - Math.sin(v.h) * .5) * 2.6; p.vz = (Math.cos(o) - Math.cos(v.h) * .5) * 2.6; if (p.st === 'puxado') p.st = 'flee'; p.fa = o; p.ft = 7; G.snd.sfx('hit', .7); for (let i = 0; i < 6; i++) G.smoke.emit({ x: p.x, y: p.y + .15, z: p.z, vx: (Math.random() - .5) * 2, vy: .5, vz: (Math.random() - .5) * 2, life: .5, s: .25, grow: .8, a: .3, r: .7, gg: .66, b: .6 }); } }
+  // o corpo vira-se atrás de quem se puxa e volta à porta
+  const alvo = Math.atan2(p.x - P.x, p.z - P.z), k = sm(.12, .5, u) * (1 - sm(.74, 1, u)); P.h = m.h + clamp(wrap(alvo - m.h), -2.1, 2.1) * k * .85; const w = sm(.02, .16, u) * (1 - sm(.55, .66, u)), S = Math.sin(p.h), C = Math.cos(p.h), y = p.y + lerp(.42, 1.18, sm(.05, .5, u)) , mao = g => ({ g, alvo: [p.x + C * .13 * g * -s + S * .12, y, p.z - S * .13 * g * -s + C * .12], w, polo: [g * .8, -.6, -.4], empurra: .5 * sm(.02, .2, u) * (1 - sm(.2, .5, u)) }); P.agarra = w > .01 ? mao(s) : null; P.agarra2 = w > .01 ? mao(-s) : null;
+  if (u >= 1) { m.fase = 'entra'; m.t = 0; m.vitima = null; P.agarra = P.agarra2 = null; P.m.r = 0; }
 }
 // a porta move-se sozinha até onde lhe mandaram
 export function porta(v, dt, G) { const p = v.porta; if (p.ja) { p.ja = 0; return; } p.a = clamp(p.a + (p.to ? p.devagar ? 2.9 : 4.2 : -(p.vel || 4.6)) * dt, 0, 1); if (p.x !== undefined) p.x = Math.min(1, p.x + dt * 5); if (!p.to && p.a <= 0) { v.porta = null; if (Math.hypot(v.x - G.P.x, v.z - G.P.z) < 25) G.snd.sfx('door'); } }

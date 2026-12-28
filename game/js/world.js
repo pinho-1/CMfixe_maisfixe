@@ -72,7 +72,7 @@ export async function loadWorld(scene, onp, small = false) {
   w.push = (x, z, r, y = -1e9) => {
     hit.n = 0; hit.px = x; hit.pz = z; const a = grid.get(key(ids(x), ids(z))); if (!a) return hit;
     for (const e of a) {
-      if (y > e.top || y < e.bot || r < e.largo) continue;   // bot: paredes que só existem num andar de cima; largo: portas por onde passa gente mas não carros
+      if (y > e.top || y < e.bot || r < e.largo || e.tel && y > e.tel.beira - .3) continue;   // bot: paredes que só existem num andar de cima; largo: portas por onde passa gente mas não carros
       const rx = hit.px - e.ax, rz = hit.pz - e.az, t = clamp(rx * e.dx + rz * e.dz, 0, e.L), qx = rx - e.dx * t, qz = rz - e.dz * t, d2 = qx * qx + qz * qz, R = r + e.th;
       const side = rx * -e.dz + rz * e.dx;
       if (!e.th && side < 0) { // por dentro de um edifício: só corrige se acabou de atravessar
@@ -81,6 +81,23 @@ export async function loadWorld(scene, onp, small = false) {
       if (d2 < R * R) { const d = Math.sqrt(d2) || .001, nx = d2 > 1e-6 ? qx / d : -e.dz, nz = d2 > 1e-6 ? qz / d : e.dx; hit.px += nx * (R - d); hit.pz += nz * (R - d); hit.x = nx; hit.z = nz; hit.n++; }
     }
     return hit;
+  };
+  // --- telhados e muros onde se pode subir. P: contorno; y: altura do telhado num ponto; beira: a altura mais baixa dele; par: quanto o muro da frente passa o telhado
+  const tetos = new Map(); w.addTeto = (P, y, beira, par = 0) => { const t = { P, y, beira, par }, X = P.map(p => p[0]), Z = P.map(p => p[1]); for (let i = ids(Math.min(...X)); i <= ids(Math.max(...X)); i++) for (let j = ids(Math.min(...Z)); j <= ids(Math.max(...Z)); j++) { const k = key(i, j); let a = tetos.get(k); if (!a) tetos.set(k, a = []); a.push(t); } return t; };
+  const cume = (e, t) => e.ta === undefined ? e.top : lerp(e.ta, e.tb, t / e.L);
+  // o que se pisa em (x, z) para quem está à altura y: o chão, o cimo de um muro ou um telhado
+  w.chao = (x, z, y) => {
+    let h = w.H(x, z, y); const k = key(ids(x), ids(z)); for (const e of grid.get(k) || []) { if (!e.th || e.bot || e.largo || e.top > y + .6 || e.top < h) continue; const rx = x - e.ax, rz = z - e.az, t = clamp(rx * e.dx + rz * e.dz, 0, e.L); if (Math.hypot(rx - e.dx * t, rz - e.dz * t) > Math.max(e.th, .1) + .2) continue; const c = cume(e, t); if (c > h && c <= y + .3) h = c; }
+    for (const t of tetos.get(k) || []) { if (t.beira > y + .6 || !w.inPoly(x, z, t.P)) continue; const c = t.y([x, z]); if (c > h && c <= y + .5) h = c; } return h;
+  };
+  // o muro ou beiral que está à frente de (x, z) no rumo a, com o cimo entre y + min e y + max; g é a meia grossura e (lx, ly, lz) onde se fica depois de subir
+  w.beira = (x, z, a, y, max, min) => {
+    const S = Math.sin(a), C = Math.cos(a); let b = null, bd = .72; for (const e of grid.get(key(ids(x), ids(z))) || []) {
+      if (e.bot || e.largo || e.L < .35 || !e.th && !e.tel) continue; const rx = x - e.ax, rz = z - e.az, t = clamp(rx * e.dx + rz * e.dz, 0, e.L), qx = e.ax + e.dx * t, qz = e.az + e.dz * t, vx = qx - x, vz = qz - z, d = Math.hypot(vx, vz) || .001, dist = d - e.th; if (e.tel && rx * -e.dz + rz * e.dx < 0) continue; if (dist > bd || dist < -.2 || (vx * S + vz * C) / d < .55) continue;
+      let nx = vx / d, nz = vz / d; if (t > .02 && t < e.L - .02) { const s = Math.sign(nx * -e.dz + nz * e.dx) || 1; nx = -e.dz * s; nz = e.dx * s; } const top = e.tel ? e.tel.y([qx, qz]) + e.tel.par : cume(e, t); if (top - y < min || top - y > max) continue;
+      const fino = !e.tel && e.th < .09, l = e.tel ? .42 : fino ? .5 : 0, lx = qx + nx * l, lz = qz + nz * l; let ly = e.tel ? Math.max(w.H(lx, lz, y), e.tel.y([lx, lz])) : Math.max(top, w.H(lx, lz, top)); if (ly > top + .9) continue; const p = w.push(lx, lz, .2, ly + .3); if (p.n) continue;
+      bd = dist; b = { x: qx, z: qz, dx: nx, dz: nz, g: e.th, top, lx, ly, lz, salta: fino && w.H(lx, lz, y) < top - .3 }; if (fino && !b.salta) b.ly = Math.max(w.H(lx, lz, y), Math.min(ly, top)); }
+    return b;
   };
   let stamp = 0;
   // Primeira parede entre dois pontos (0..1), ou 1 se o caminho está livre.
@@ -92,7 +109,7 @@ export async function loadWorld(scene, onp, small = false) {
         if (e.q === stamp || e.largo) continue; e.q = stamp;
         const ex = e.bx - e.ax, ez = e.bz - e.az, den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue;
         const t = ((e.ax - x) * ez - (e.az - z) * ex) / den, u = ((e.ax - x) * dz - (e.az - z) * dx) / den;
-        if (t > 0 && t < best && u > -.02 && u < 1.02 && lerp(y0, y1, t) < e.top && !(lerp(y0, y1, t) < e.bot)) best = t;
+        if (t > 0 && t < best && u > -.02 && u < 1.02 && lerp(y0, y1, t) < (e.tel && y0 > e.tel.beira ? e.tel.beira : e.top) && !(lerp(y0, y1, t) < e.bot)) best = t;
       }
     }
     return best;
@@ -223,7 +240,7 @@ export async function loadWorld(scene, onp, small = false) {
       g.quad(q(F, y0), q(G, y0), q(G, yb), q(F, ya), col, e(ua, y0 - ha), e(ub, y0 - hb), e(ub, yb - hb), e(ua, ya - ha), n); g.quad(q(I, y0), q(J, y0), q(J, ya), q(I, yb), col, e(ub, y0 - hb), e(ua, y0 - ha), e(ua, ya - ha), e(ub, yb - hb), m);
       const c = o.cap || col, ce = o.cap ? { aF: [0, 0, 0, 14], aB: [0, 0, 0, sd] } : null, x = o.cap ? .05 : 0, O = (p, y, s) => [p[0] - dz * x * s, y, p[1] + dx * x * s]; g.quad(O(F, ya, 1), O(G, yb, 1), O(I, yb, -1), O(J, ya, -1), c, ce || e(ua, 0), ce || e(ub, 0), ce || e(ub, th), ce || e(ua, th), UP); if (o.cap) { g.quad(O(F, ya - .07, 1), O(G, yb - .07, 1), O(G, yb, 1), O(F, ya, 1), c, ce, ce, ce, ce, n); g.quad(O(I, yb - .07, -1), O(J, ya - .07, -1), O(J, ya, -1), O(I, yb, -1), c, ce, ce, ce, ce, m); }
       if (!i) g.quad(q(J, y0), q(F, y0), q(F, ya), q(J, ya), col, e(0, y0 - ha), e(th, y0 - ha), e(th, h), e(0, h), [-dx, 0, -dz]); if (i === st - 1) g.quad(q(G, y0), q(I, y0), q(I, yb), q(G, yb), col, e(0, y0 - hb), e(th, y0 - hb), e(th, h), e(0, h), [dx, 0, dz]);
-      w.addEdge(ax, az, bx, bz, Math.max(ya, yb) + (o.rail || 0), th / 2);
+      { const e = w.addEdge(ax, az, bx, bz, Math.max(ya, yb) + (o.rail || 0), th / 2); if (e) { e.ta = ya + (o.rail || 0); e.tb = yb + (o.rail || 0); } }
     }
     if (o.mer) for (let s = .7; s < L; s += 1.9) { const x = x1 + dx * s, z = z1 + dz * s, y = (o.lvl ?? H(x, z)) + h - .1; g.box(x - nx * .72, y, z - nz * .72, 1, 1.15, .5, col, E(k), -Math.atan2(dz, dx)); }
   };

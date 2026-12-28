@@ -32,7 +32,7 @@ const taipa = (P, th = .85) => {
       const R = [j / st, (j + 1) / st].map(t => { const x = lerp(p[0], q[0], t), z = lerp(p[1], q[1], t), y = H(x, z), a = lerp(p[2], q[2], t), ox = lerp(D[i][0], D[i + 1][0], t), oz = lerp(D[i][1], D[i + 1][1], t); return { u: t * L, y, a, x, z, P: (o, v) => [x + ox * o, y + v, z + oz * o] }; }), [A, B] = R, F = (o0, va, vb, o1, wa, wb, N) => g.quad(A.P(o0, va), B.P(o0, vb), B.P(o1, wb), A.P(o1, wa), BARRO, uv(A.u, Math.max(va, .8), 0, sd), uv(B.u, Math.max(vb, .8), 0, sd), uv(B.u, wb, 0, sd), uv(A.u, wa, 0, sd), N);
       F(h, -1.2, -1.2, h, A.a - c, B.a - c, nn); F(-h, -2.6, -2.6, -h, A.a - c, B.a - c, mm); F(h, A.a - c, B.a - c, h - c, A.a, B.a, [nn[0] * .7, .7, nn[2] * .7]); F(-h, A.a - c, B.a - c, c - h, A.a, B.a, [mm[0] * .7, .7, mm[2] * .7]); F(h - c, A.a, B.a, c - h, A.a, B.a, UP);
       for (const [e, T, N] of [[!i && !j, A, [-dx, 0, -dz]], [i === n - 2 && j === st - 1, B, [dx, 0, dz]]]) if (e) { g.quad(T.P(-h, -1.2), T.P(h, -1.2), T.P(h, T.a - c), T.P(-h, T.a - c), BARRO, uv(0, 1, 0, sd), uv(1, 1, 0, sd), uv(1, 2, 0, sd), uv(0, 2, 0, sd), N); g.quad(T.P(-h, T.a - c), T.P(h, T.a - c), T.P(h - c, T.a), T.P(c - h, T.a), BARRO, uv(0, 2, 0, sd), uv(1, 2, 0, sd), uv(1, 2, 0, sd), uv(0, 2, 0, sd), N); }
-      w.addEdge(A.x, A.z, B.x, B.z, Math.max(A.y + A.a, B.y + B.a), h);
+      { const e = w.addEdge(A.x, A.z, B.x, B.z, Math.max(A.y + A.a, B.y + B.a), h); if (e) { e.ta = A.y + A.a; e.tb = B.y + B.a; } }
     }
   }
 };

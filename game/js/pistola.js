@@ -1,6 +1,7 @@
 import { quantas, gasta } from './inventario.js';
 import { tiroNoCarro, parteVidro } from './vehicles.js';
 import { sm } from './movimento.js';
+import { vulto } from './escala.js';
 import { THREE, clamp, lerp, damp, rnd, pick, dist } from './util.js';
 
 // As armas: modelos, tiros e zonas do corpo.
@@ -120,13 +121,13 @@ export function capsulas(G, dt) {
 // enche o carregador com as balas do inventário, se faltar pelo menos uma. Se não chegarem, mete as que houver. Trocar de arma, cair ou entrar num carro antes de o carregador entrar cancela
 export function recarrega(G) { const W = ARMAS[G.weapon]; if (!pode(G) || G.P.rola || G.P.recarga > 0 || G.pente[G.weapon] >= W.pente) return false; if (!quantas(G, W.municao)) { G.hud.toast(W.umaUma ? 'Não tens mais cartuchos.' : 'Não tens mais balas.', 'bad'); return false; } G.P.recarga = .001; G.rajada = 0; return true; }
 // linha do centro da mira, a começar à altura do jogador para não acertar no que está atrás dele
-const altura = P => P.y + lerp(1.32, .85, P.baixa || 0);
+const altura = P => P.y + lerp(lerp(1.32, .85, P.baixa || 0), .34, P.deita || 0);
 function centro(G) { const P = G.P, c = G.cam.position, d = new THREE.Vector3(); G.cam.getWorldDirection(d); return [mais(c, d, Math.max(0, (P.x - c.x) * d.x + (altura(P) - c.y) * d.y + (P.z - c.z) * d.z)), { x: d.x, y: d.y, z: d.z }]; }
 // quanto está aberta a mira: alarga depressa e fecha devagar
 function abre(G, dt) {
   const P = G.P, v = P.anim, W = ARMAS[G.weapon], m = G.keys.has('Aim') && pode(G); let A = PRECISAO; if (W.leque) { const q = W.leque * (m ? .94 : 1) + .006 * clamp(v / 6, 0, 1) + (P.air ? .01 : 0); G.recuo = 0; G.cone = damp(G.cone ?? q, q, 12, dt); return; }   // o leque do chumbo é quase sempre o mesmo, com ou sem mira
   if (W.precisao) A = { ...A, ...W.precisao, ...(G.lun > .5 ? { mirarAndar: W.precLuneta } : null) };
-  const a = m ? A.mirarAndar * clamp((v - .1) / 1.6, 0, 1) : v < 3.7 ? lerp(A.parado, A.andar, clamp((v - .1) / 3, 0, 1)) : lerp(A.andar, A.correr, clamp((v - 3.8) / 2.4, 0, 1)); let q = a * (1 - .35 * (P.baixa || 0)) + (P.air ? A.ar : 0);
+  const a = m ? A.mirarAndar * clamp((v - .1) / 1.6, 0, 1) : v < 3.7 ? lerp(A.parado, A.andar, clamp((v - .1) / 3, 0, 1)) : lerp(A.andar, A.correr, clamp((v - 3.8) / 2.4, 0, 1)); let q = a * (1 - .35 * (P.baixa || 0)) * (1 - .65 * (P.deita || 0)) + (P.air ? A.ar : 0);
   if (P.rola) q = A.correr;
   G.recuo = m ? 0 : Math.max(0, (G.recuo || 0) - dt * .045); G.cone = damp(G.cone ?? q, q, q > (G.cone ?? 0) ? 16 : W.precisao ? 5 : 9, dt); if (q === 0 && G.cone < .0012) G.cone = 0;
 }
@@ -146,7 +147,7 @@ function dispara(G) {
     let q = mais(o, D, R.t); const f = rumo(peito, q), e = raio(G, peito, f, Math.max(.01, dist3(peito, q) - .12)); if (e.tipo && e.tipo !== 'chao' && !(e.tipo === 'pessoa' && e.p === R.p)) { R = e; q = mais(peito, f, e.t); }   // se houver uma parede ou um carro entre a arma e o alvo, a bala fica aí
     R.d = dist3(peito, q); S.push([R, q, D]);
   }
-  P.coice = 1; if (W.cicla) P.ciclo = 1; else salta(G, P, G.weapon); G.online.tiro(); G.camPitch = clamp(G.camPitch - W.coice, -.55, 1.25); G.camYaw += rnd(-.004, .004); if (!G.keys.has('Aim')) G.recuo = Math.min(.04, (G.recuo || 0) + PRECISAO.tiro); G.snd.sfx(W.som);
+  P.coice = 1; if (W.cicla) P.ciclo = 1; else salta(G, P, G.weapon); G.online.tiro(); G.camPitch = clamp(G.camPitch - W.coice * (1 - .5 * (P.deita || 0)), -.55, 1.25); G.camYaw += rnd(-.004, .004); if (!G.keys.has('Aim')) G.recuo = Math.min(.04, (G.recuo || 0) + PRECISAO.tiro); G.snd.sfx(W.som);
   const gr = W.boca > 1 ? 1.7 : 1; G.glow.emit({ ...boca, life: .05, s: .75 * gr, r: 1, gg: .8, b: .42 }); G.glow.emit({ ...boca, life: .09, s: .35, r: 1, gg: .95, b: .8 }); G.smoke.emit({ ...boca, life: .5 * gr, s: .12 * gr, grow: .5 * gr, a: .3, vy: .4, r: .75, gg: .75, b: .75 });
   const quem = new Map(), chapas = new Map(), furos = new Map(); for (const [r, q, d] of S) {
     const L = dist3(boca, q), n = Math.min(W.chumbos ? 3 : 10, L | 0), u = rumo(boca, q); if (!zoom || L > 20) for (let i = 1; i <= n; i++) G.glow.emit({ ...mais(boca, u, L * i / (n + 1)), life: .05, s: W.chumbos ? .05 : .09, r: 1, gg: .85, b: .55 });
@@ -156,15 +157,15 @@ function dispara(G) {
     for (let i = 0; i < (W.chumbos ? 1 : 4); i++) G.smoke.emit({ ...q, vx: rnd(-1, 1) - d.x, vy: rnd(.3, 1.6), vz: rnd(-1, 1) - d.z, g: 3, life: rnd(.25, .5), s: .1, grow: .5, a: .7, r: t[0], gg: t[1], b: t[2] }); if (r.tipo === 'carro') for (let i = 0; i < (W.chumbos ? 1 : 5); i++) G.glow.emit({ ...q, vx: rnd(-3, 3), vy: rnd(0, 3), vz: rnd(-3, 3), g: 9, life: .2, s: .08, r: 1, gg: .8, b: .4 });
   }
   for (const [v, n] of chapas) G.online.chapa(v, n); for (const h of quem.values()) acerta(G, h);
-  for (const p of G.peds) if (!quem.has(p) && dist(p, P) < (W.boca > 1 ? 50 : 32) && ['walk', 'stand', 'seat', 'wait'].includes(p.st)) G.scare(p, P, 9);
+  for (const p of G.peds) if (!quem.has(p) && dist(p, P) < (W.boca > 1 ? 50 : 32) * vulto(P) && ['walk', 'stand', 'seat', 'wait'].includes(p.st)) G.scare(p, P, 9);
   if (G.time - (G.tiroC ?? -9) > 3) { G.tiroC = G.time; G.crime(1); }
 }
 function acerta(G, { r, q, d, g }) {
-  const p = r.p, P = G.P; g = Math.min(1, g); if (r.npc) { G.bubble(pick(['Vira isso para lá!', 'Tem juízo, rapaz!']), p); return; }
+  const p = r.p, P = G.P, crime = h => G.crime(vulto(P) < 1 && dist(p, P) > 30 ? Math.min(h, 1.3) : h); g = Math.min(1, g); if (r.npc) { G.bubble(pick(['Vira isso para lá!', 'Tem juízo, rapaz!']), p); return; }
   for (let i = 0; i < 5; i++) G.smoke.emit({ ...q, vx: rnd(-.8, .8) + d.x, vy: rnd(-.2, 1.1), vz: rnd(-.8, .8) + d.z, g: 5, life: rnd(.2, .4), s: .09, grow: .25, a: .8, r: .42, gg: .05, b: .04 });
-  { const m = G.online.fere(p, r.zona, g, G.weapon); if (m) { const cop = !!p.cop; G.snd.sfx('hit', .5); G.hud.acerto(r.zona, m.fim); if (m.fim) { if (cop) p.morto = 1; G.crime(cop ? 3 : 1.6); } else G.crime(cop ? 1.5 : .8); return; } }   // é de outro jogador: quem desconta a vida é ele
+  { const m = G.online.fere(p, r.zona, g, G.weapon); if (m) { const cop = !!p.cop; G.snd.sfx('hit', .5); G.hud.acerto(r.zona, m.fim); if (m.fim) { if (cop) p.morto = 1; crime(cop ? 3 : 1.6); } else crime(cop ? 1.5 : .8); return; } }   // é de outro jogador: quem desconta a vida é ele
   p.tiros = (p.tiros || 0) + g; G.snd.sfx('hit', .5); const fim = p.tiros > .999; G.hud.acerto(r.zona, fim);
-  if (r.carro) { const v = r.carro, cop = p.look.tipo === 'gnr'; if (v.ai?.kind === 'traffic') v.ai.scared = 12; if (fim) { G.mataNoCarro(v); G.stats.ko++; G.crime(cop ? 3 : 1.6); } else G.crime(cop ? 1.5 : .8); return; }
-  if (fim) { const luta = p.st === 'fight', cop = p.st === 'cop'; if (p.pose === 'down') p.hp = 0; else G.ko(p, P, G.weapon === 2 ? 5 : r.zona === 'cabeca' ? 2.2 : 1.6); p.morto = 1; p.say = null; G.stats.ko++; if (!luta) G.crime(cop ? 3 : 1.6); }
-  else if (p.pose !== 'down') { p.x += d.x * .12; p.z += d.z * .12; if (p.st === 'cop') G.crime(1.5); else if (p.st !== 'fight') { G.scare(p, P, 12); G.crime(.8); } }
+  if (r.carro) { const v = r.carro, cop = p.look.tipo === 'gnr'; if (v.ai?.kind === 'traffic') v.ai.scared = 12; if (fim) { G.mataNoCarro(v); G.stats.ko++; crime(cop ? 3 : 1.6); } else crime(cop ? 1.5 : .8); return; }
+  if (fim) { const luta = p.st === 'fight', cop = p.st === 'cop'; if (p.pose === 'down') p.hp = 0; else G.ko(p, P, G.weapon === 2 ? 5 : r.zona === 'cabeca' ? 2.2 : 1.6); p.morto = 1; p.say = null; G.stats.ko++; if (!luta) crime(cop ? 3 : 1.6); }
+  else if (p.pose !== 'down') { p.x += d.x * .12; p.z += d.z * .12; if (p.st === 'cop') crime(1.5); else if (p.st !== 'fight') { G.scare(p, P, 12); crime(.8); } }
 }

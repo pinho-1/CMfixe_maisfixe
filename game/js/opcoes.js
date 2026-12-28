@@ -2,7 +2,7 @@
 import { $ } from './hud.js';
 import { PARTES, partes, marcaLeve } from './nivel.js';
 import { STATIONS } from './audio.js';
-const NOMES = { auto: 'Automática', alta: 'Alta', media: 'Média', baixa: 'Baixa', pers: 'Personalizada' };
+const NOMES = { alta: 'Máxima', auto: 'Automática', media: 'Média', baixa: 'Baixa', pers: 'Personalizada' };
 const LINHAS = {
   res: ['Resolução', ['Baixa', 'Normal', 'Máxima']], som: ['Sombras', ['Desligadas', 'Normais', 'Nítidas']], luz: ['Luz', ['Simples', 'Boa', 'Completa'], 'Luz que ressalta das paredes, cantos sombreados e bruma ao longe'],
   tex: ['Texturas', ['Simples', 'Boas', 'Completas'], 'Relevo das pedras e telhas e brilho dos materiais'], veg: ['Vegetação', ['Simples', 'Boa', 'Com relva'], ''], dist: ['Distância de visão', ['Curta', 'Média', 'Longa']], vila: ['Casas e árvores', ['Simples', 'Boas', 'Completas'], 'Só muda quando voltares a abrir o jogo'] };
@@ -19,7 +19,7 @@ export class Opcoes {
     $('monde').addEventListener('change', () => { const v = $('monde').value; if (v === 'nunca') { G.snd.st = STATIONS.length; G.tel.radioPe = false; } else { if (!STATIONS[G.snd.st]) G.snd.st = +m.value || 0; G.tel.radioPe = v === 'sempre'; } this.guarda(); }); $('mvol').addEventListener('input', () => { G.snd.volMusica(+$('mvol').value); this.guarda(); });
   }
   // no menu de entrada ainda não há jogo para gravar: junta-se só a escolha ao que já lá está
-  guarda() { const G = this.G; if (G.state === 'menu') try { const s = JSON.parse(localStorage.getItem('raia2')); if (s) localStorage.setItem('raia2', JSON.stringify({ ...s, q: G.qual, gr: G.graf })); } catch { } else G.save(); this.mostra(); }
+  guarda() { const G = this.G; if (G.state === 'menu') try { const s = JSON.parse(localStorage.getItem('raia2')); if (s) localStorage.setItem('raia2', JSON.stringify({ ...s, q: G.qual, qn: 1, gr: G.graf })); } catch { } else G.save(); this.mostra(); }
   qualidade(q) { const G = this.G; if (q === 'pers') G.graf = partes(G.qual, G.graf); G.qual = q; marcaLeve(0); G.quality(); this.guarda(); this.nota(); }
   parte(k, v) { const G = this.G; G.graf = { ...partes(G.qual, G.graf), [k]: v }; G.qual = 'pers'; G.quality(); this.guarda(); this.nota(); }
   nota() { const G = this.G; $('gnota').hidden = partes(G.qual, G.graf).vila === this.vila; }

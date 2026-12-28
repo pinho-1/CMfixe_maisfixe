@@ -14,6 +14,8 @@ export const partes = (q, meu) => {
   if (q === 'pers' && meu) { const o = {}; for (const k of PARTES) o[k] = [0, 1, 2].includes(meu[k]) ? meu[k] : Q.media[k]; return o; } if (Q[q] && q !== 'auto' && q !== 'movel') return { ...Q[q] };
   if (tel) return { ...Q.movel }; const r = realceMax(), o = { ...Q.auto }; if (r < 2) { o.som = o.luz = 1; if (r < 1) o.tex = 1; } if (le('raia-leve') === '1') o.veg = o.vila = 1; return o;
 };
+// por norma vem tudo no máximo; só nos telemóveis é que é automática, para não irem abaixo. Os jogos gravados antes disto (sem qn) tinham a automática sem ninguém a ter escolhido
+export const qualDe = s => !s?.q || (s.q === 'auto' && !s.qn) ? (tel ? 'auto' : 'alta') : s.q;
 let g; try { g = JSON.parse(le('raia2')); } catch { }
 // o que fica feito de uma vez ao abrir: fachadas (portas e janelas recuadas), arvores (ramos à vista e copas em cachos), folha (definição das portas e janelas) e relva
-const p = partes(g?.q, g?.gr); export const PR = { fachadas: +(p.vila > 0), arvores: +(p.vila > 1), folha: tel ? .5 : p.tex ? 2 : 1, relva: +(p.veg > 1), ...(globalThis.__proto || {}) };
+const p = partes(qualDe(g), g?.gr); export const PR = { fachadas: +(p.vila > 0), arvores: +(p.vila > 1), folha: tel ? .5 : p.tex ? 2 : 1, relva: +(p.veg > 1), ...(globalThis.__proto || {}) };

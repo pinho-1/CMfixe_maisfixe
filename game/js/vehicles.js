@@ -1,7 +1,5 @@
 import { THREE, Geo, rgb, clamp, lerp, damp, rnd, pick, TAU, wrap, hash } from './util.js';
 import { U, ESPELHO, poeEspelho } from './mats.js';
-import { PR } from './proto.js';
-const RC = PR.carros;
 
 const DARK = rgb(0x1b1c1e), GLASS = rgb(0x141b20), CHR = rgb(0xb9bdc0), WHT = [1, 1, 1], P1 = { aP: 1 }, P0 = { aP: 0 }, PV = { aP: -1 }, PI = { aP: -.25 }; // -0,25 é o interior; aP: 1 leva a cor do carro, 0 é baço, -1 é vidro ou cromado
 // Carroçaria: secções ao longo do comprimento e uma cabine com vidros
@@ -9,7 +7,7 @@ function body(o) {
   const g = new Geo({ aP: 1 }), hw = o.w / 2, q = (a, b, c, d, col, e) => g.quad(a, b, c, d, col, e), S = o.sec.map(([z, yb, belt, top, wf]) => { const w = hw * (wf || 1); return [[w * .9, yb, z], [w, yb + .16, z], [w, belt, z], [w * .88, top, z]]; }), mir = p => [-p[0], p[1], p[2]];
   // chapa com arestas arredondadas: cada secção ganha pontos no ombro e nos cantos e as normais são contínuas
   { const Z = o.sec.map(([z, yb, belt, top, wf]) => { const w = hw * (wf || 1); return { z, P: [[w * .86, yb], [w * .965, yb + .05], [w, yb + .17], [w * 1.012, lerp(yb + .17, belt, .5)], [w * 1.0, belt - .015], [w * .965, lerp(belt, top, .55)], [w * .9, top - .012], [w * .8, top], [0, top + .018]] }; });
-    if (RC) { // chapa com curva contínua ao comprido: três secções entre cada duas
+    { // chapa com curva contínua ao comprido: três secções entre cada duas
       const O = Z.splice(0), cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3); for (let i = 0; i < O.length - 1; i++) { const a = O[Math.max(0, i - 1)], b = O[i], c = O[i + 1], d = O[Math.min(O.length - 1, i + 2)], m = c.z - b.z > .5 ? 5 : 3; for (let k = 0; k < m; k++) { const t = k / m, z = lerp(b.z, c.z, t); Z.push({ z, P: b.P.map((p, j) => p.map((v, e) => { const s1 = (c.P[j][e] - a.P[j][e]) / Math.max(.05, c.z - a.z), s2 = (d.P[j][e] - v) / Math.max(.05, d.z - b.z), h = c.z - b.z, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * v + (t3 - 2 * t2 + t) * h * s1 + (3 * t2 - 2 * t3) * c.P[j][e] + (t3 - t2) * h * s2; })) }); } } Z.push(O.at(-1)); }
     const enc = (q, dz, f) => ({ z: q.z + dz, P: q.P.map(([x, y], j) => [x * f, j === 0 ? y + .03 : j > 5 ? y - .035 : y]) }); Z.unshift(enc(Z[0], -.035, .93)); Z.push(enc(Z.at(-1), .035, .93)); let furo = [99, 99]; if (o.cab[0]) { furo = [o.cab[0][0] + .05, o.cab[0][1] - .05]; for (const z of furo) { const i = Z.findIndex(q => q.z > z), a = Z[i - 1], b = Z[i], t = (z - a.z) / (b.z - a.z); Z.splice(i, 0, { z, P: a.P.map((p, j) => p.map((v, k) => lerp(v, b.P[j][k], t))) }); } } // debaixo da cabine não há chapa: vê-se o interior
     const n = Z.length, m = Z[0].P.length, pt = (i, j, s) => { const q = Z[clamp(i, 0, n - 1)], [x, y] = q.P[clamp(j, 0, m - 1)]; return [x * s, y, q.z]; };
@@ -37,7 +35,7 @@ function body(o) {
   }
   if (!o.open) { for (let i = 0; i < 4; i++) g.box(0, y - .005 + i * .034, zf + .034, hw * .8, .009, .012, rgb(0x55585c), P0); const c = o.cab[0], z0 = o.mz ?? .55, dl = o.van ? 1 : 1.12, yb = o.sec[1][1] + .19, yt = c[4] - .03, X = hw * 1.013, L = [z0 + .02, z0 - dl]; if (!o.van && o.w < 1.8) L.push(Math.max(z0 - dl - .82, c[0] + .3)); // juntas das portas e puxadores
     for (const s of [-1, 1]) { for (const z of L) g.box(s * X, yb, z, .008, yt - yb, .012, DARK, P0); g.box(s * X, yb, (L[0] + L.at(-1)) / 2, .008, .012, L[0] - L.at(-1), DARK, P0); for (const z of L.slice(1)) g.box(s * (X + .008), yt - .1, z + .13, .02, .026, .13, DARK, P0); } }
-  if (RC && !o.open) pormenores(g, o, hw, zf, zb, y);
+  if ((!o.open)) pormenores(g, o, hw, zf, zb, y);
   // matrículas: faixa azul à esquerda de quem lê e três grupos de letras
   for (const [Y, Z, s] of [[Math.max(.31, y - .16), zf + .045, 1], [y + .0, zb - .02, -1]]) { g.box(0, Y, Z, .52, .115, .04, rgb(0xf4f4f0), P0); g.box(s * -.236, Y + .004, Z + s * .021, .046, .107, .004, rgb(0x1c4fa8), P0); for (const k of [-1, 0, 1]) g.box(s * (k * .142 + .022), Y + .03, Z + s * .021, .1, .056, .004, DARK, P0); } g.box(0, y - .02, zf, hw * .82, .15, .072, DARK, P0); for (const [z, s] of [[zf, 1], [zb, -1]]) { const by = Math.max(.27, o.sec[0][1] - .02); g.box(0, by, z - s * .02, o.w * .93, .1, .15, DARK, P0, 0, .97, .8); g.box(0, by + .1, z - s * .02, o.w * .9, .06, .12, DARK, P0, 0, .97, .5); }
   for (const [x, z, r] of o.wh) for (const s of [-1, 1]) { const n = 16, X = s * (hw * 1.012 + .004), c = [X, r, z]; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, R = r * 1.2; g.tri(c, [X, Math.max(.16, r + Math.sin(a) * R), z + Math.cos(a) * R], [X, Math.max(.16, r + Math.sin(b) * R), z + Math.cos(b) * R], DARK, P0, P0, P0, [s, 0, 0]); const A = (q, r2, X2) => [X2, Math.max(.17, r + Math.sin(q) * r2), z + Math.cos(q) * r2], up = Math.sin((a + b) / 2) > -.35; if (up && !o.open) { const X2 = X + s * .028; g.quad(A(a, R * .985, X2), A(b, R * .985, X2), A(b, R * 1.1, X), A(a, R * 1.1, X), WHT, P1, P1, P1, P1, [s * .9, Math.sin(a) * .4, Math.cos(a) * .4]); g.quad(A(a, R * .985, X2), A(b, R * .985, X2), A(b, R * .985, X), A(a, R * .985, X), DARK, P0); } } }
@@ -80,7 +78,7 @@ const wheelGeo2 = () => { // pneu com piso e ombro redondo, jante de raios com f
   for (let i = 0; i < 14; i++) for (const s of [-1, 1]) { const a = i / 14 * TAU, b = (i + 1) / 14 * TAU; g.tri([s * .57, 0, 0], P(.10, a, s * .565), P(.10, b, s * .565), [.5, .51, .53], e, e, e, [s, 0, 0]); qd(P(.10, a, s * .565), P(.10, b, s * .565), P(.17, b, s * .50), P(.17, a, s * .50), J, [s * .7, Math.sin(a) * .6, Math.cos(a) * .6]); } for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const a = (i + .5) / 5 * TAU; g.box(s * .52, Math.sin(a) * .135 - .016, Math.cos(a) * .135, .06, .032, .032, [.22, .22, .23]); }
   return g.build(); };
 const wheelGeo = () => {
-  if (RC) return wheelGeo2();
+  return wheelGeo2();
   const g = new Geo(), n = 20, P = (r, a, x) => [x, Math.sin(a) * r, Math.cos(a) * r], D = [.045, .045, .048], D2 = [.03, .03, .032], J = [.42, .43, .45], e = {};
   for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, c = (a + b) / 2; g.quad(P(1, a, -.42), P(1, b, -.42), P(1, b, .42), P(1, a, .42), i % 2 ? D : D2, e, e, e, e, [0, Math.sin(c), Math.cos(c)]);
     for (const s of [-1, 1]) { const N = [s, 0, 0]; g.quad(P(1, a, s * .42), P(1, b, s * .42), P(.93, b, s * .52), P(.93, a, s * .52), D2, e, e, e, e, [s * .7, Math.sin(c) * .7, Math.cos(c) * .7]); g.quad(P(.93, a, s * .52), P(.93, b, s * .52), P(.68, b, s * .52), P(.68, a, s * .52), D, e, e, e, e, N); g.quad(P(.68, a, s * .54), P(.68, b, s * .54), P(.6, b, s * .5), P(.6, a, s * .5), J, e, e, e, e, N); g.tri([s * .3, 0, 0], P(.61, a, s * .3), P(.61, b, s * .3), D2, e, e, e, N); } }

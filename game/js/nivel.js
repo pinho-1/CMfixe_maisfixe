@@ -6,4 +6,5 @@ const tel = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').m
 // fachadas: portas e janelas recuadas · arvores: ramos à vista e copas em cachos · luz: ressalto do sol e candeeiros nas paredes
 export const PR = { fachadas: +b, arvores: +p, luz: +p, ...(globalThis.__proto || {}) };
 // a automática viu que este computador não aguenta: da próxima vez abre já mais leve. Escolher outra qualidade limpa isto
-export const marcaLeve = v => { try { v ? localStorage.setItem('raia-leve', '1') : localStorage.removeItem('raia-leve'); } catch { } };
+export const marcaRealce = v => { try { localStorage.setItem('raia-realce', v); } catch { } }, realceMax = () => { try { return +(localStorage.getItem('raia-realce') ?? 2); } catch { return 2; } };
+export const marcaLeve = v => { if (!v) try { localStorage.removeItem('raia-realce'); } catch { } try { v ? localStorage.setItem('raia-leve', '1') : localStorage.removeItem('raia-leve'); } catch { } };

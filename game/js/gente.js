@@ -112,7 +112,7 @@ function cabeca(c, perto) {
   if (c.comprido) { const L = c.comprido; q.tubo([V(0, H.y + hh * .45, H.z - hd * .62), V(0, H.y - hh * .2, H.z - hd * .72), V(0, H.y - hh * (.6 + .5 * L), H.z - hd * .72), V(0, H.y - hh * (.8 + .95 * L), H.z - hd * .6)], [hw * .85, hw * .98, hw * .92, hw * .6], DOIS, k3(.88), { n: perto ? 10 : 6, a: .42, b: 1 }); for (const s of [-1, 1]) q.tubo([V(s * hw * .86, H.y + hh * .35, H.z + hd * .28), V(s * hw * 1.07, H.y - hh * .25, H.z + hd * .05), V(s * hw * .98, H.y - hh * (.55 + .5 * L), H.z - hd * .1)], [.014 * k, .021 * k, .009 * k], DOIS, k3(.94), { n: 5 }); }
   if (c.oculos) for (const s of [-1, 1]) { const p = hp(D(s * .36, .06)), t = new THREE.TorusGeometry(.029 * k, .0034 * k, 4, perto ? 14 : 8); t.scale(1, .86, 1); t.translate(p.x, p.y, p.z + .014 * k); q.junta(t, FIXA, cor(0x2f221a)); if (perto) q.tubo([V(p.x + s * .028 * k, p.y + .004, p.z + .012 * k), V(s * hw * 1.04, p.y + .004, H.z)], [.0025 * k, .0025 * k], FIXA, cor(0x2f221a), { n: 4, k: 1 }); }
   if (c.brincos && perto) for (const s of [-1, 1]) q.bola(V(s * hw * 1.06, H.y - .036 * k, H.z), .0075 * k, FIXA, cor(0xb8923c), [1, 1.3, 1], 5);
-  return { geo: g.build(), chapeu: [hw, hh, hd, H.y, H.z] };
+  return { geo: g.build(), chapeu: [hw, hh, hd, H.y, H.z], olho: (p => [p.x, p.y, p.z])(hp(D(.36, .07))) };
 }
 // ---------- tronco: origem na anca; as costas curvadas já vão no modelo
 function tronco(c) {
@@ -156,7 +156,7 @@ export const SOLTAS = {
 export function fazGente() {
   const T = {}; for (const n in GENTE) {
     const c = { pescoco: 0, membro: 1, gordo: 1, ...GENTE[n] }, zc = t => c.costas * .16 * t * t, a = cabeca(c, true), b = cabeca(c, false), alto = c.perna + c.tronco;
-    T[n] = { nome: n, c, perna: c.perna, q: (c.perna - .075) / .835, px: clamp(c.cinta - .062, .062, .112), lm: c.membro, coxa: .086 * c.membro * (1 + c.barriga * .7), ab: c.afasta, ox: c.ombro - (.034), oy: c.tronco - .108, oz: zc(.85), py: c.tronco, pz: zc(1) - .004, br: clamp(alto / 1.42, .88, 1.13), mao: (1.0) * (c.membro > 1.2 ? 1.12 : 1), chapeu: a.chapeu, jeito: c.jeito, perto: a.geo, longe: b.geo, tronco: tronco(c), anca: anca(c), saia: c.saia ? anca(c, true) : null, dois: c.avental ? cor(c.avental) : c.colCor ? cor(c.colCor) : null };
+    T[n] = { nome: n, c, perna: c.perna, q: (c.perna - .075) / .835, px: clamp(c.cinta - .062, .062, .112), lm: c.membro, coxa: .086 * c.membro * (1 + c.barriga * .7), ab: c.afasta, ox: c.ombro - (.034), oy: c.tronco - .108, oz: zc(.85), py: c.tronco, pz: zc(1) - .004, br: clamp(alto / 1.42, .88, 1.13), mao: (1.0) * (c.membro > 1.2 ? 1.12 : 1), chapeu: a.chapeu, olho: a.olho, jeito: c.jeito, perto: a.geo, longe: b.geo, tronco: tronco(c), anca: anca(c), saia: c.saia ? anca(c, true) : null, dois: c.avental ? cor(c.avental) : c.colCor ? cor(c.colCor) : null };
   } return T;
 }
 export const TIPOS = Object.keys(GENTE);

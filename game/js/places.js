@@ -66,7 +66,7 @@ export let w, H, BT, DT, FT, GT, LT, A, S, pb, X;
 // ---------- peças de construção
 export const P3 = (f, u, d, y) => [f.x(u, d), y, f.z(u, d)];
 export const vol = (f, u0, u1, d0, d1, y0, y1, col, k = 0, o = {}) => w.wbox(f.x((u0 + u1) / 2, (d0 + d1) / 2), y0, f.z((u0 + u1) / 2, (d0 + d1) / 2), u1 - u0, y1 - y0, Math.abs(d1 - d0), f.rot, col, k, o);
-export const solid = (f, u0, u1, d0, d1, top) => { const q = [[u0, d1], [u1, d1], [u1, d0], [u0, d0]].map(([u, d]) => [f.x(u, d), f.z(u, d)]); for (let i = 0; i < 4; i++) w.addEdge(...q[i], ...q[(i + 1) % 4], top); };
+export const solid = (f, u0, u1, d0, d1, top) => { const q = [[u0, d1], [u1, d1], [u1, d0], [u0, d0]].map(([u, d]) => [f.x(u, d), f.z(u, d)]); for (let i = 0; i < 4; i++) { const e = w.addEdge(...q[i], ...q[(i + 1) % 4], top); if (e) e.tel = w.addTeto(q, () => top, top); } };
 export const sg = (f, key, c, y, L, d = .07) => { const h = L / S[key].k; f.sign(key, c - L / 2, c + L / 2, y, y + h, d); return h; };
 export const bx = (x, y, z, L, h, D, rot, col, T = DT) => T.at(x, z).box(x, y, z, L, h, D, col, pb, rot);
 export const pole = (x, y, z, h, r, col, T = DT, n = 6) => T.at(x, z).lathe(x, y, z, [[r, 0], [r, h]], n, col, pb);

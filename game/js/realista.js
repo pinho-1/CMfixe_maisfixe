@@ -21,7 +21,8 @@ const FORMAS = [
   [[.18, .30], [.34, .50], [1.00, 1.30], [1.05, 1.30], [1.10, 1.30]],     // 2 punho de arma, com o indicador no gatilho
   [[-.12, .20], [.62, .95], [.66, 1.00], [.68, 1.00], [.70, .95]],       // 3 fuste apoiado na palma
   [[.30, .45], [.90, 1.15], [1.00, 1.25], [1.02, 1.25], [1.04, 1.20]],    // 4 guiador
-  [[.05, .10], [.80, 1.00], [.82, 1.05], [.84, 1.05], [.85, 1.00]]       // 5 mão de apoio na pistola
+  [[.05, .10], [.80, 1.00], [.82, 1.05], [.84, 1.05], [.85, 1.00]],      // 5 mão de apoio na pistola
+  [[.05, .10], [.10, .14], [.08, .12], [.10, .14], [.14, .18]]            // 6 palma assente num muro
 ];
 // onde e como cada mão pega. Na mão alinhada, os dedos apontam para -y, a palma olha para dentro e o polegar fica para +z.
 // [forma, meio do que se agarra, raio, eixos da mão nas medidas do objeto (x, y; z sai do produto)]
@@ -31,6 +32,7 @@ export const PEGAS = {
   1: { '-1': [2, [0, -.040, -.012], .016, ...punho(.28)], 1: [5, [.012, -.052, .012], .034, ...punho(.12)] },
   2: { '-1': [2, [0, .004, -.060], .019, ...punho(.80)], 1: [3, [0, .040, .355], .026, ...fuste(-.45)] },
   3: { '-1': [2, [0, -.006, -.056], .020, ...punho(.80)], 1: [3, [0, .020, .30], .024, ...fuste(-.45)] },
+  muro: { 1: [6, [0, 0, 0], .004, [0, 1, 0], [0, 0, -1]], '-1': [6, [0, 0, 0], .004, [0, -1, 0], [0, 0, -1]] },
   mota: { 1: [4, PUNHO, .0175, ...barra(1, .42)], '-1': [4, [-PUNHO[0], PUNHO[1], PUNHO[2]], .0175, ...barra(-1, .42)] }
 };
 for (const k in PEGAS) for (const g of [-1, 1]) { const q = PEGAS[k][g], [, c, r, x, y] = q, X = V(...x), Y = V(...y), Z = X.clone().cross(Y); q.m = M().makeBasis(X, Y, Z).setPosition(...c).multiply(M().makeTranslation(g * (.017 + r), .080, 0)); q.i = q.m.clone().invert(); }

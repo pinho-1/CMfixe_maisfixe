@@ -10,7 +10,7 @@ import { THREE, clamp, damp, wrap, hash } from './util.js';
 // Os carros parados nascem iguais em todo o lado (ver populate em game.js) e só passam pela rede quando alguém lhes mexe. As missões, as bolas e quem está dentro das casas são de cada um.
 // Quem manda em cada coisa é o computador do dono: um tiro ou um murro é um recado para ele (ev), e é ele que desconta a vida.
 export const MAX_SALA = 12;
-const CORES = ['#33d17a', '#4b9fff', '#ff6fae', '#b98cff', '#5fe3e0', '#ff5a4d', '#c8f06a', '#ffffff'], POSES = ['dance', 'aim', 'down', 'bench', 'swim', 'hands', 'talk', 'trepa', 'puxado'], ZONAS = ['cabeca', 'corpo', 'pernas', 'murro'], DANO = [100, 50, 34, 12], CARROS = Object.keys(TYPES), VIVO = 2, MORTO = 4, num = v => typeof v === 'number' && isFinite(v), r2 = v => Math.round(v * 100) / 100;
+const CORES = ['#33d17a', '#4b9fff', '#ff6fae', '#b98cff', '#5fe3e0', '#ff5a4d', '#c8f06a', '#ffffff'], POSES = ['dance', 'aim', 'down', 'bench', 'swim', 'hands', 'talk', 'trepa', 'puxado', 'galga'], ZONAS = ['cabeca', 'corpo', 'pernas', 'murro'], DANO = [100, 50, 34, 12], CARROS = Object.keys(TYPES), VIVO = 2, MORTO = 4, num = v => typeof v === 'number' && isFinite(v), r2 = v => Math.round(v * 100) / 100;
 export class Online {
   constructor(G) { this.G = G; this.list = []; this.cars = []; this.map = new Map(); this.t = 0; this.n = null; this.ti = 0; this.sala = null; this.nome = 'Jogador'; this.agentes = []; this.ev = []; this.evN = 0; this.nid = 0; this.mu = 0; this.de = 0; this.wt = 0; this.vagas = new Map(); }
   // recado para outro jogador ('*' é para todos). Segue junto com o estado durante um segundo e meio, para não se perder

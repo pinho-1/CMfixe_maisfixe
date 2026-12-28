@@ -118,7 +118,7 @@ export async function loadWorld(scene, onp, small = false) {
       if (e.bot || e.largo || e.L < .35 || !e.th && !e.tel) continue; const rx = x - e.ax, rz = z - e.az, t = clamp(rx * e.dx + rz * e.dz, 0, e.L), qx = e.ax + e.dx * t, qz = e.az + e.dz * t, vx = qx - x, vz = qz - z, d = Math.hypot(vx, vz) || .001, dist = d - e.th; if (e.tel && rx * -e.dz + rz * e.dx < 0) continue; if (dist > bd || dist < -.2 || (vx * S + vz * C) / d < .55) continue;
       let nx = vx / d, nz = vz / d; if (t > .02 && t < e.L - .02) { const s = Math.sign(nx * -e.dz + nz * e.dx) || 1; nx = -e.dz * s; nz = e.dx * s; } const top = e.tel ? e.tel.y([qx, qz]) + e.tel.par : cume(e, t); if (top - y < min || top - y > max) continue;
       const fino = !e.tel && e.th < .09, l = e.tel ? .42 : fino ? .5 : 0, lx = qx + nx * l, lz = qz + nz * l; let ly = e.tel ? Math.max(w.H(lx, lz, y), e.tel.y([lx, lz])) : Math.max(top, w.H(lx, lz, top)); if (ly > top + .9) continue; const p = w.push(lx, lz, .2, ly + .3); if (p.n) continue;
-      bd = dist; b = { x: qx, z: qz, dx: nx, dz: nz, g: e.th, top, lx, ly, lz, salta: fino && w.H(lx, lz, y) < top - .3 }; if (fino && !b.salta) b.ly = Math.max(w.H(lx, lz, y), Math.min(ly, top)); }
+      bd = dist; b = { x: qx, z: qz, dx: nx, dz: nz, g: e.th, tel: !!e.tel, top, lx, ly, lz, salta: fino && w.H(lx, lz, y) < top - .3 }; if (fino && !b.salta) b.ly = Math.max(w.H(lx, lz, y), Math.min(ly, top)); }
     return b;
   };
   let stamp = 0;

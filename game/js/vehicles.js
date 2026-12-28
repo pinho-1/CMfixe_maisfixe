@@ -1,5 +1,6 @@
 import { THREE, Geo, rgb, clamp, lerp, damp, rnd, pick, TAU, wrap, hash } from './util.js';
 import { U, ESPELHO, poeEspelho } from './mats.js';
+import { corpoMota, frenteMota, rodaMota, vira, longe } from './mota.js';
 
 const DARK = rgb(0x1b1c1e), GLASS = rgb(0x141b20), CHR = rgb(0xb9bdc0), WHT = [1, 1, 1], P1 = { aP: 1 }, P0 = { aP: 0 }, PV = { aP: -1 }, PI = { aP: -.25 }; // -0,25 é o interior; aP: 1 leva a cor do carro, 0 é baço, -1 é vidro ou cromado
 // Carroçaria: secções ao longo do comprimento e uma cabine com vidros
@@ -68,7 +69,7 @@ export const TYPES = {
   ceifeira: { name: 'Ceifeira 4x4', acc: 7.8, max: 36, mass: 1.6, r: .92, half: 1.6, hp: 160, seat: [.38, .72, .2], w: 1.86, sec: [[-2.45, .5, .8, .98, 1], [-.4, .42, .84, 1], [1, .42, .86, 1.06], [2.2, .45, .8, .98, .98], [2.4, .5, .72, .82, .92]], cab: [[-.45, 1.25, -.35, .75, 1.02, 1.8]], wh: [[0, 1.5, .39], [0, -1.5, .39]], ly: .64, my: 1.12, mz: .95, extra(g, hw) { g.box(0, 1.0, -1.45, hw * 1.6, .03, 1.85, rgb(0x33312c), P0); for (const s of [-1, 1]) g.box(s * hw * .9, .96, -1.45, .1, .3, 2, WHT, P1); g.box(0, .96, -2.4, hw * 1.8, .3, .08, WHT, P1); g.box(.2, 1.02, -1.5, 1, .4, .8, rgb(0x8a6a3c), P0); }, cols: [0xe4e2da, 0x5b6166, 0x4a5a3c, 0x2f3f52, 0x8c2f26] },
   carrinha: { name: 'Carrinha de Entregas', acc: 6.2, max: 33, mass: 1.7, r: .95, half: 1.55, hp: 150, van: 1, seat: [.4, .95, .95], w: 1.86, plain: 1, sec: [[-2.3, .35, .95, 1.05, .97], [1.3, .3, .95, 1.05], [2.1, .32, .8, .92, .97], [2.35, .36, .7, .78, .9]], cab: [[-2.28, 1.62, -2.22, .95, 1.05, 2.1, .96, .88]], wh: [[0, 1.45, .34], [0, -1.45, .34]], ly: .58, my: 1.25, mz: 1.3, extra(g, hw) { const B = rgb(0x7a3b1c); for (const s of [-1, 1]) { g.box(s * (hw * .925), 1.28, -1.2, .03, .5, 1.6, B, P0); g.box(s * (hw * .945), 1.4, -1.2, .02, .26, .3, rgb(0xf4e4c4), P0); } }, cols: [0xf2f0ea, 0xf2f0ea, 0xe6e4dd, 0x7f97a6] },
   trator: { name: 'Trator Azinho 50', acc: 4.2, max: 14, mass: 2.6, r: .95, half: 1.0, hp: 260, trator: 1, seat: [0, .95, -.55], w: 1.0, plain: 1, open: 1, sec: [[-1.1, .7, 1, 1.1, .8], [-.1, .6, 1.05, 1.15, .8], [.1, .6, 1.25, 1.4, .72], [1.5, .62, 1.2, 1.32, .66], [1.62, .66, 1.1, 1.2, .6]], cab: [], wh: [[0, 1.15, .42], [0, -.75, .76]], ly: 1.05, my: -3, extra(g) { for (const s of [-1, 1]) { g.box(s * .72, 1.4, -.75, .42, .07, 1.2, WHT, P1); g.box(s * .5, 1.1, -1.05, .06, 1.35, .06, DARK, P0); g.box(s * .5, 1.1, -.0, .06, 1.35, .06, DARK, P0); } g.box(0, 2.43, -.5, 1.3, .07, 1.35, WHT, P1); g.box(-.25, 1.35, .9, .08, .9, .08, DARK, P0); g.box(0, 1.08, -.62, .5, .1, .5, DARK, P0); g.box(0, 1.08, -.88, .5, .5, .08, DARK, P0); }, cols: [0x9c3a28, 0x3a648c, 0x4a6b3e] },
-  zorra: { name: 'Zorra 50', acc: 7.5, max: 28, mass: .4, r: .42, half: .55, hp: 60, bike: 1, seat: [0, .78, -.25], w: .3, custom() { const g = new Geo({ aP: 1 }); g.box(0, .62, .12, .24, .22, .5, WHT, P1, 0, .7, .9); g.box(0, .74, -.38, .24, .09, .7, DARK, P0); g.box(0, .32, 0, .24, .28, .4, CHR, P0); g.box(0, .5, -.58, .1, .1, .5, WHT, P1); g.box(0, .55, .58, .07, .5, .08, CHR, P0); g.box(0, 1, .5, .66, .05, .05, DARK, P0); g.box(0, .84, .62, .16, .16, .12, rgb(0xfff2c8), P0); g.box(0, .62, -.86, .12, .08, .05, rgb(0xc01818), P0); g.box(0, .66, .66, .13, .05, .4, WHT, P1); g.box(.12, .28, -.45, .07, .08, .8, CHR, P0); return g.build(); }, wh: [[0, .62, .29], [0, -.62, .29]], cols: [0x93302a, 0x2f4f7c, 0xb89a3c, 0x3a6349] },
+  zorra: { name: 'Zorra 50', acc: 7.5, max: 28, mass: .4, r: .42, half: .55, hp: 60, bike: 1, seat: [0, .845, -.29], w: .3, custom: corpoMota, wh: [[0, .62, .295], [0, -.62, .295]], cols: [0x8c1f1c, 0x24457a, 0xb07f1c, 0x1f4a36, 0x15171a, 0xd9d4c6] },
 };
 const wheelGeo2 = () => { // pneu com piso e ombro redondo, jante de raios com fundo, disco de travão e porcas
   const g = new Geo(), n = 36, P = (r, a, x) => [x, Math.sin(a) * r, Math.cos(a) * r], e = {}, B = .032, R = [[.93, .56], [.975, .50], [1, .40], [1, .0], [1, -.40], [.975, -.50], [.93, -.56]], qd = (a, b, c, d, k, N) => g.quad(a, b, c, d, k, e, e, e, e, N), J = [.60, .61, .63], J2 = [.40, .41, .43];
@@ -127,7 +128,7 @@ float parte(vec2 p, vec2 c, float px, out float furo){
 // Lugares: 0 volante, 1 ao lado, 2 atrás do volante, 3 atrás do outro. Só há banco de trás onde ele cabe (ver interior); na mota vai-se à pendura
 export const lugares = t => t.bike ? 2 : t.open ? 1 : !t.van && t.seat[2] - 1.12 > t.cab[0][0] + .1 ? 4 : 2;
 export const banco = (t, n) => { const [x, y, z] = t.seat; return !n ? [x, y, z] : t.bike ? [0, y + .03, z - .37] : n === 1 ? [-x, y, z] : [n === 2 ? x : -x, y - .03, z - .74]; };
-const m4 = () => new THREE.Matrix4(), MV = m4(), MW = m4(), T = m4(), R = m4(), Sc = m4(), cc = new THREE.Color(), MAX = 46;
+const m4 = () => new THREE.Matrix4(), MV = m4(), MW = m4(), MD = m4(), T = m4(), R = m4(), Sc = m4(), cc = new THREE.Color(), MAX = 46;
 export class Garage {
   constructor(scene) {
     // so: material de uma só peça, com a cor em u.uCor; vao: abre um buraco no sítio da porta
@@ -157,6 +158,7 @@ export class Garage {
         #include <opaque_fragment>`); };
     this.v = {}; for (const k in TYPES) { const t = TYPES[k]; if (!t.porta) continue; const m = this.v[k] = new THREE.InstancedMesh(vidrosGeo(t), mv, MAX + 2); m.count = 0; m.frustumCulled = false; m.renderOrder = 6; scene.add(m); }
     this.w = new THREE.InstancedMesh(wheelGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), 400); this.w.frustumCulled = false; this.w.castShadow = true; scene.add(this.w);
+    this.motas = [frenteMota(), rodaMota(), longe(corpoMota), longe(frenteMota), longe(rodaMota)].map((ge, i) => { const m = new THREE.InstancedMesh(ge, mat, i === 1 || i === 4 ? MAX * 2 : MAX); m.setColorAt(0, cc); m.count = 0; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; });
   }
   aberto(a, v) {
     const t = v.t, p = t.porta, s = v.porta.s, G = this.geo, k = v.type, c = cc.copy(v.col).multiplyScalar(v.hp <= 0 ? .15 : 1), e = v.porta.a, q = e * e * (3 - 2 * e) * 1.12; G[k] ||= { 1: portaGeo(p, 1), '-1': portaGeo(p, -1) }; a.c.geometry = this.m[k].geometry; a.p.geometry = G[k][s];
@@ -168,11 +170,17 @@ export class Garage {
     const m = this.v[v.type], i = m.count; if (i >= MAX + 2) return; m.count++; m.setMatrixAt(i, M); const { v: iv, f } = m.geometry.userData; iv.setXY(i, modo, v.fumado ? 1 : 0); iv.needsUpdate = true;
     if (!v.vp && !(m.sujo ||= [])[i]) return; m.sujo ||= []; m.sujo[i] = !!v.vp; f.forEach((a, k) => { const q = v.vp?.[k]; a.setXYZW(i, ...(q?.[0] || [-99, -99]), ...(q?.[1] || [-99, -99])); a.needsUpdate = true; });
   }
+  // posição do veículo (e da frente da mota) neste instante; as pessoas sentadas usam-na antes de o veículo ser desenhado
+  poe(v) {
+    const M = v.mat.makeRotationY(v.h).setPosition(v.x, v.y, v.z).multiply(R.makeRotationX(v.pitch)).multiply(R.makeRotationZ(v.roll));
+    if (v.t.bike) { if (v.desc > .01) M.multiply(R.makeRotationZ(-.13 * v.desc)); vira((v.dir ||= new THREE.Matrix4()).copy(M), -v.st * .55 / (1 + v.speed * .3) + .32 * (v.desc || 0)); } return M;
+  }
   draw(list) {
-    for (const k in this.v) this.v[k].count = 0; for (const k in this.m) this.m[k].count = 0; let n = 0, ab = 0; for (const a of this.ab) a.c.visible = a.p.visible = false;
-    for (const v of list) { const m = this.m[v.type], t = v.t; if (m.count >= MAX) continue; MV.makeRotationY(v.h).setPosition(v.x, v.y, v.z).multiply(R.makeRotationX(v.pitch)).multiply(R.makeRotationZ(v.roll)); v.mat.copy(MV); if (t.porta) this.vidro(v, MV, v.porta && ab < 2 ? v.porta.s : 0); if (v.porta && ab < 2) this.aberto(this.ab[ab++], v); else m.setMatrixAt(m.count, MV), m.setColorAt(m.count++, cc.copy(v.col).multiplyScalar(v.hp <= 0 ? .15 : 1));
-      for (let i = 0; i < t.wh.length; i++) { const [, z, r] = t.wh[i]; for (const s of t.bike ? [0] : [-1, 1]) { if (n >= 400) break; const wd = t.bike ? .1 : t.trator ? (i ? .42 : .24) : .22; MW.copy(MV).multiply(T.makeTranslation(s * (t.trator ? .72 : t.w / 2 - .09), r, z)); if (!i) MW.multiply(R.makeRotationY(-v.st * .55)); MW.multiply(R.makeRotationX(v.spin / r)).multiply(Sc.makeScale(wd, r, r)); this.w.setMatrixAt(n++, MW); } } }
-    for (const k in this.v) this.v[k].instanceMatrix.needsUpdate = true; for (const k in this.m) { this.m[k].instanceMatrix.needsUpdate = true; this.m[k].instanceColor.needsUpdate = true; } this.w.count = n; this.w.instanceMatrix.needsUpdate = true;
+    for (const k in this.v) this.v[k].count = 0; for (const k in this.m) this.m[k].count = 0; for (const m of this.motas) m.count = 0; let n = 0, ab = 0; for (const a of this.ab) a.c.visible = a.p.visible = false;
+    for (const v of list) { const m = this.m[v.type], t = v.t; if (m.count >= MAX) continue; if (t.bike) v.desc = damp(v.desc || 0, !v.driver && v.speed < .4 && v.hp > 0 ? 1 : 0, 6, 1 / 60); MV.copy(this.poe(v)); if (t.porta) this.vidro(v, MV, v.porta && ab < 2 ? v.porta.s : 0); if (v.porta && ab < 2) this.aberto(this.ab[ab++], v); else { const q = t.bike && this.olho && (v.x - this.olho.x) ** 2 + (v.z - this.olho.z) ** 2 > 484 ? this.motas[2] : m; q.setMatrixAt(q.count, MV); q.setColorAt(q.count++, cc.copy(v.col).multiplyScalar(v.hp <= 0 ? .15 : 1)); }
+      if (t.bike) { const lo = this.olho && (v.x - this.olho.x) ** 2 + (v.z - this.olho.z) ** 2 > 484, [F, Ro] = this.motas.slice(lo ? 3 : 0), c = cc.copy(v.col).multiplyScalar(v.hp <= 0 ? .15 : 1), D = MD.copy(v.dir); if (F.count < MAX) { F.setMatrixAt(F.count, D); F.setColorAt(F.count++, c); } t.wh.forEach(([, z, r], i) => { MW.copy(i ? MV : D).multiply(T.makeTranslation(0, r, z)).multiply(R.makeRotationX(v.spin / r)); if (Ro.count < MAX * 2) { Ro.setMatrixAt(Ro.count, MW); Ro.setColorAt(Ro.count++, c); } }); continue; }
+      for (let i = 0; i < t.wh.length; i++) { const [, z, r] = t.wh[i]; for (const s of [-1, 1]) { if (n >= 400) break; const wd = t.trator ? (i ? .42 : .24) : .22; MW.copy(MV).multiply(T.makeTranslation(s * (t.trator ? .72 : t.w / 2 - .09), r, z)); if (!i) MW.multiply(R.makeRotationY(-v.st * .55)); MW.multiply(R.makeRotationX(v.spin / r)).multiply(Sc.makeScale(wd, r, r)); this.w.setMatrixAt(n++, MW); } } }
+    for (const k in this.v) this.v[k].instanceMatrix.needsUpdate = true; for (const k in this.m) { this.m[k].instanceMatrix.needsUpdate = true; this.m[k].instanceColor.needsUpdate = true; } for (const m of this.motas) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; this.w.count = n; this.w.instanceMatrix.needsUpdate = true;
   }
 }
 

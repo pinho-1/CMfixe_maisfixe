@@ -70,7 +70,7 @@ export class Caca extends Sala {
     A(XC[0], 0, XC[0], XC[2]); A(XC[1], 0, XC[1], XC[2]); A(XC[0], XC[2], XC[1], XC[2]);   // a escada da casa
     A(-.3, ZB, 7.7, ZB, 1.05); A(-.3, ZB - .55, 7.7, ZB - .55, 1.05); A(3.4, -3.38, 4.85, -3.38, 2, -9, .12); A(esq(-.5) + .2, -.55, esq(-3.4) + .2, -3.4, 2.2, -9, .2); A(dir(-1.7) - .2, -1.7, dir(-3.4) - .2, -3.4, 2.2, -9, .2); for (const [x, z, r] of this.moveis) A(x - .04, z, x + .04, z, .8, -9, r);
   }
-  gente() { const N = this.G.npc, [X, Z] = this.mundo(5.75, -4.62), p = this.dono = N.caca_dono = new Person(X, Z, LOOK({ tipo: 'mecanico', skin: 0xc79470, hair: 0x5d5a55, top: 0x4a5a3c, leg: 0x3c3a34, shoe: 0x2a1f18, vest: 0x6b5a3c, slv: true }), { scale: 1 }); p.h = this.rot(0); p.fixed = true; p.y = this.FL; p.casa = 1; }
+  gente() { const N = this.G.npc, [X, Z] = this.mundo(5.75, -4.62), p = this.dono = N.caca_dono = new Person(X, Z, LOOK({ tipo: 'mecanico', real: 'dono', skin: 0xc79470, hair: 0x5d5a55, top: 0x4a5a3c, leg: 0x3c3a34, shoe: 0x2a1f18, vest: 0x6b5a3c, slv: true }), { scale: 1 }); p.h = this.rot(0); p.fixed = true; p.y = this.FL; p.casa = 1; }
 
   constroi() {
     const { w, g: raiz } = this, g = new Geo({ uv: 2 }), gs = new Geo({ uv: 2 }), pb = w.pb, R = w.A.r, T = { at: () => g }, pw = { A: w.A, S: w.S, one: w.one, pb, GT: { at: () => gs } }, lamp = new Geo({ uv: 2 }); this.moveis = [];

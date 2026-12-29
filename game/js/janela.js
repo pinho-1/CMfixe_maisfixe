@@ -29,7 +29,7 @@ export function aponta(p, v, n, yaw, on, dt) {
 const ponto = (v, [x, y, z]) => { const M = v.mat.elements; return [0, 1, 2].map(i => M[i] * x + M[4 + i] * y + M[8 + i] * z + M[12 + i]); };
 export const posArma = a => ponto(a.v, a.l);
 // onde a outra mão segura o volante (ver interior() em vehicles.js)
-export const posVolante = (v, g) => { const t = v.t, p = t.porta; return ponto(v, [t.seat[0] + g * .15, p.ym - .02, Math.min(p.zf + .02, t.seat[2] + .95) - .2]); };
+export const posVolante = (v, g) => { const t = v.t, p = t.porta; return ponto(v, [t.seat[0] + g * .15, (t.dy ?? p.ym - .04) + .02, (t.dz ?? Math.min(p.zf + .02, t.seat[2] + .95)) - .2]); };
 
 // um vidro inteiro que se desfaz: por ser preciso tirar o braço de fora, por levar muitos tiros ou por um choque a sério. Fica assim até o carro ir à oficina
 export function estilhaca(G, v, k) {

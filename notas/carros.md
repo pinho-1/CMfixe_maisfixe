@@ -1,0 +1,21 @@
+# Carros de marcas reais (0.36)
+
+Pedido do Rafael: tirar os carros genéricos e pôr Mercedes, BMW, Audi, Opel e Renault, com matrículas portuguesas (80%) e espanholas (20%), e o som de cada um conforme os cavalos.
+
+## Ficheiros
+- `carrocaria.js`: o molde. A partir das medidas reais e das linhas vistas de lado, de frente e de cima faz a chapa curva, com os arcos das rodas e os vãos dos vidros abertos. Faróis, grelhas, frisos, juntas e emblemas são desenhos colados à curva. Faz duas versões: a de perto (8 a 12 mil triângulos) e a de longe (cerca de 2 mil), trocadas aos 26 m.
+- `marcas.js`: um bloco por modelo. `d` conta-se do para-choques da frente, em metros. `chapa`: altura das matrículas; `tampa`: meia largura e altura do fundo da mala; `era`: que matrículas pode ter (a até 1992, b até 2005, c até 2020, d desde aí).
+- `matriculas.js`: 60 matrículas inventadas mais as dos carros com dono. O número da matrícula vai nos dois bits mais baixos de cada cor do carro, por isso é igual para todos os jogadores sem mudar o que vai pela rede.
+- `motor.js`: o som. Cada modelo tem cavalos, cilindros, gasolina ou gasóleo, turbo, rotações e mudanças. Ouve-se o carro em que se vai e os dois mais perto.
+- `vehicles.js`: tabela `TYPES` (os nomes internos antigos ficaram, por causa das gravações: `sardinha` é o Clio, `falcao` o M3, e assim por diante). `tr`: tração.
+
+## Modelos
+Renault 4L, Clio II, Scénic II, Trafic, trator 551; Opel Corsa D, Astra G Caravan, Campo; Audi A4 B7, S3, R8; BMW 320d E46, M3 E46, X5 E53, 118d E87, 320d da GNR; Mercedes 250 D (táxi), Classe E W211, Classe A W176; Fiat Panda Multijet. As motorizadas continuam a ser de marca inventada.
+
+## Casita
+O BMW 118d cinzento, com a risca vermelha por baixo da grelha, e o Fiat Panda preto atrás dele estão sempre à porta (`so: 1` em game.js: nunca há dois iguais na rua). São os dois mais rápidos do jogo, por esta ordem: ao mexer em `max` e `acc`, correr `carros.js` e ver a primeira linha. As matrículas deles são inventadas, a pedido do Rafael; não pôr as verdadeiras.
+
+## Testes (ferramentas/testes)
+- `carros.js`: velocidades, percentagem de matrículas, entrar e guiar os dois da casita, portas, malas, tiros nos vidros e pneus de todos os modelos.
+- `corrida.js`: a missão da volta à vila até ao fim. `duocar.mjs`: fluidez contra a versão do site (precisa de `game/v2`). `sons.mjs` e `sons.py`: grava cada motor e mede-o.
+- `folha.sh "tipo:cor tipo:cor"`: folha com cada carro em várias vistas. Precisa de `oficina.html` copiado para `game/_oficina.html`; apagar antes de enviar.

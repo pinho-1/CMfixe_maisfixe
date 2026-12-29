@@ -20,6 +20,7 @@ import { preparaCultural, acabaCultural } from './cultura.js';
 import { relevoParque, noPatamar, preparaParque, acabaParque } from './parque.js';
 import { relevoMiranda, preparaMiranda, acabaMiranda } from './mirandacar.js';
 import { relevoSebastiao, acabaSebastiao } from './saosebastiao.js';
+import { preparaZeca, relevoZeca, acabaZeca } from './zecaafonso.js';
 import { preparaJulius } from './julius.js';
 import { preparaAvenida, acabaAvenida } from './avenida.js';
 import { preparaIberica } from './iberica.js';
@@ -38,7 +39,7 @@ export async function loadWorld(scene, onp, small = false) {
   const tex = await new THREE.TextureLoader().loadAsync('data/ground.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const tick = () => new Promise(r => setTimeout(r, 0)); await tick();
   const { x0, z0, size, n: N } = T, CELL = size / N, hh = Float32Array.from(T.h, v => v / 50);
-  limpa(T); preparaB5(T); preparaFabricas(T); preparaGarrancho(T); preparaJulius(T); preparaAvenida(T); preparaIberica(T); preparaCafetariaJ(T); preparaCamelo(T); preparaLar(T); preparaCoracao(T); preparaAlameda(T); preparaCultural(T); preparaParque(T); preparaMiranda(T); relevoMiranda(hh, N, x0, z0, CELL); relevoSebastiao(hh, N, x0, z0, CELL); const parque = relevoParque(hh, N, x0, z0, CELL), malha = relevo(hh, N, x0, z0, CELL); relevoFabricas(malha, N, x0, z0, CELL);
+  limpa(T); preparaB5(T); preparaFabricas(T); preparaGarrancho(T); preparaJulius(T); preparaAvenida(T); preparaIberica(T); preparaCafetariaJ(T); preparaCamelo(T); preparaLar(T); preparaCoracao(T); preparaAlameda(T); preparaCultural(T); preparaParque(T); preparaMiranda(T); preparaZeca(T); relevoMiranda(hh, N, x0, z0, CELL); relevoSebastiao(hh, N, x0, z0, CELL); relevoZeca(hh, N, x0, z0, CELL); const parque = relevoParque(hh, N, x0, z0, CELL), malha = relevo(hh, N, x0, z0, CELL); relevoFabricas(malha, N, x0, z0, CELL);
   const w = { T, x0, z0, size, names: T.names, group: new THREE.Group(), lamps: [], cull: [], roads: [], nodes: T.nodes.map(([x, z]) => ({ x: x / 10, z: z / 10, e: [] })), night: [] };
   scene.add(w.group);
   w.A = details(definicao(small)); await tick(); w.S = signs(small ? .6 : 1, T.names.map((n, i) => ['r' + i, n]), SHOPSIGN(T)); onp(.35, 'A assentar os cubos e a calçada'); await tick();
@@ -299,7 +300,7 @@ export async function loadWorld(scene, onp, small = false) {
   // --- casas, edifícios próprios de Campo Maior e mobiliário das ruas
   await houses(w, tick, SPEC); onp(.68, 'A erguer o castelo e a Matriz'); await tick();
   mobilia(w); places(w); onp(.78, 'A pendurar placas e letreiros'); await tick();
-  street(w); acabaB5(); acabaFabricas(); acabaGarrancho(); acabaAvenida(); acabaCultural(); acabaParque(); acabaMiranda(); acabaSebastiao(); vidros(w); await tick();
+  street(w); acabaB5(); acabaFabricas(); acabaGarrancho(); acabaAvenida(); acabaCultural(); acabaParque(); acabaMiranda(); acabaSebastiao(); acabaZeca(); vidros(w); await tick();
   flush(BT, M.wall, { cast: true }); flush(DT, M.cut, { far: 430 }); flush(FT, M.cut, { far: 150 }); flush(IT, M.dentro, { far: 130 }); flush(GT, M.sign, { far: 380, norec: true });
   for (const a of LT.values()) { if (!a.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(a), 3)); g.computeBoundingSphere(); const m = new THREE.LineSegments(g, M.line); m.userData.far = 190; w.cull.push(m); w.group.add(m); } LT.clear();
   onp(.88, 'A plantar plátanos e laranjeiras'); await tick();
@@ -375,7 +376,7 @@ function treeGeo(w, k, lo) {
 function trees(w, H, inst) {
   const L = w.T.trees.map(([x, z, k]) => [x / 10, k, z / 10]); if (w.extraTrees) L.push(...w.extraTrees); w.treeMeshes = []; const V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), c = new THREE.Color(), blocked = t => w.push(t[0], t[2], .5).n > 0;
   for (let k = 0; k < LEAF.length; k++) { const a = L.filter(t => t[1] === k && (t[3] || !blocked(t))); if (!a.length) continue; const lo = treeGeo(w, k, true), far = k < 2 || k === 8 ? 380 : 440;
-    for (const m of inst(treeGeo(w, k), w.mat.leaf, a, 170, (t, m, me, i) => { const h = hash(t[0], t[2]), s = t[3] || (k === 3 || k === 6 ? .92 + h * .2 : k === 5 ? .95 + h * .25 : .75 + h * .5), g = w.H(t[0], t[2]); if (k && k !== 11 && (k < 18 || k === 21)) w.addEdge(t[0] - .1, t[2], t[0] + .1, t[2], 1e3, .16); m.compose(V.set(t[0], g, t[2]), Q.setFromAxisAngle(Y, hash(t[2], t[0]) * 6), S.set(s, s * (.92 + hash(t[0]) * .18), s)); me.setColorAt(i, c.setRGB(.88 + h * .2, .92 + hash(t[2]) * .14, .86 + h * .14)); }, true, 48)) {
+    for (const m of inst(treeGeo(w, k), w.mat.leaf, a, 170, (t, m, me, i) => { const h = hash(t[0], t[2]), s = t[3] || (k === 3 || k === 6 ? .92 + h * .2 : k === 5 ? .95 + h * .25 : .75 + h * .5), g = w.H(t[0], t[2]) - (t[4] || 0); if (k && k !== 11 && (k < 18 || k === 21)) w.addEdge(t[0] - .1, t[2], t[0] + .1, t[2], 1e3, .16); m.compose(V.set(t[0], g, t[2]), Q.setFromAxisAngle(Y, hash(t[2], t[0]) * 6), S.set(s, s * (.92 + hash(t[0]) * .18), s)); me.setColorAt(i, c.setRGB(.88 + h * .2, .92 + hash(t[2]) * .14, .86 + h * .14)); }, true, 48)) {
       const q = new THREE.InstancedMesh(lo, w.mat.leaf, m.count); q.instanceMatrix = m.instanceMatrix; q.instanceColor = m.instanceColor; q.castShadow = q.receiveShadow = true; q.boundingSphere = m.boundingSphere.clone(); q.userData = { near: 36, far }; for (const f of [m, q]) if (f.geometry.userData.sombra) { f.onBeforeShadow = (r, o, c, s, g) => g.setDrawRange(0, g.userData.sombra); f.onAfterShadow = (r, o, c, s, g) => g.setDrawRange(0, Infinity); } w.cull.push(q); w.group.add(q); w.treeMeshes.push(m, q); } }
 }
 

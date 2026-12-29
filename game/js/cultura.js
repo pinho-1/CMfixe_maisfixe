@@ -41,7 +41,7 @@ function altura(x, z) {
 }
 
 // superfície com o feitio de P e a altura dada por uma função, partida em triângulos pequenos
-function manta(P, alt, k, cor, n = 3) {
+export function manta(P, alt, k, cor, n = 3) {
   const Q = certo(P), at = p => ({ aA: [p[0] + 500, p[1] + 500, 99, 0], aK: k }), m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], V = p => [p[0], alt(...p), p[1]], N = p => { const e = .4, gx = (alt(p[0] + e, p[1]) - alt(p[0] - e, p[1])) / 2 / e, gz = (alt(p[0], p[1] + e) - alt(p[0], p[1] - e)) / 2 / e, l = Math.hypot(gx, 1, gz); return [-gx / l, 1 / l, -gz / l]; };
   const corta = (a, b, c, i) => { if (!i) return X.tri(V(a), V(b), V(c), cor, at(a), at(b), at(c), N([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3])); const p = m(a, b), q = m(b, c), r = m(c, a); corta(a, p, r, i - 1); corta(p, b, q, i - 1); corta(r, q, c, i - 1); corta(p, q, r, i - 1); }; for (const t of w.ear(Q)) corta(...t.map(i => Q[i]), n);
 }

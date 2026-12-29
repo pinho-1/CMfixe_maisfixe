@@ -16,7 +16,7 @@ class Lote {
 // Perna que chega a um ponto: dado o tornozelo (baixo, frente) a contar da anca, devolve os ângulos da coxa e do joelho
 const alcanca = (y, z, a, b) => { const d = clamp(Math.hypot(y, z), Math.abs(a - b) + .02, a + b - .003); return [-(Math.atan2(z, y) + Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1))), Math.PI - Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1))]; };
 // Braço que leva a mão a um ponto do mundo. par: matriz do tronco; o: ombro; u, v: braço e antebraço (com a mão); polo: para onde aponta o cotovelo. Devolve [a, z, e, f]
-const IV = M(), P3 = new THREE.Vector3(), braco = (par, o, u, v, alvo, polo) => {
+const IV = M(), P3 = new THREE.Vector3(); export const braco = (par, o, u, v, alvo, polo) => {
   const t = P3.set(...alvo).applyMatrix4(IV.copy(par).invert()), d = [t.x - o[0], t.y - o[1], t.z - o[2]], L = Math.hypot(...d) || .01, l = clamp(L, Math.abs(u - v) + .03, u + v - .004), n = d.map(q => q / L), c = (u * u + l * l - v * v) / (2 * u * l), s = Math.sqrt(Math.max(0, 1 - c * c)), k = polo[0] * n[0] + polo[1] * n[1] + polo[2] * n[2], b = polo.map((q, i) => q - n[i] * k), m = Math.hypot(...b) || 1;
   const U = n.map((q, i) => q * c + b[i] / m * s), F = n.map((q, i) => (q * l - U[i] * u) / v), z = Math.asin(clamp(U[0], -1, 1)), a = Math.atan2(-U[2], -U[1]), y1 = F[1] * Math.cos(a) + F[2] * Math.sin(a), z1 = -F[1] * Math.sin(a) + F[2] * Math.cos(a), x2 = F[0] * Math.cos(z) + y1 * Math.sin(z), y2 = -F[0] * Math.sin(z) + y1 * Math.cos(z);
   return [a, z, Math.atan2(-z1, -y2), Math.asin(clamp(x2, -1, 1))];

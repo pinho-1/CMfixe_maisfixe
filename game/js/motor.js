@@ -2,7 +2,7 @@
 // A onda leva um ciclo inteiro do motor (duas voltas da cambota): as explosões são os múltiplos do número de cilindros e o resto é a rouquidão. Mais cavalos soa mais grave, mais aberto e mais alto.
 import { clamp, lerp, damp } from './util.js';
 
-// cv: cavalos; c: cilindros; d: 1 a gasóleo; t: turbo, de 0 a 1; r e i: rotações máximas e ao ralenti; m: mudanças; s: 1 a dois tempos; n: o motor a sério
+// cv: cavalos; c: cilindros; d: 1 a gasóleo; t: turbo, de 0 a 1; r e i: rotações máximas e ao ralenti; m: mudanças; s: 1 a dois tempos; el: 1 elétrico; n: o motor a sério
 const M = (n, cv, c, r, i, m, o = {}) => ({ n, cv, c, r, i, m, d: 0, t: 0, ...o });
 export const MOTOR = {
   grilo: M('1.1 a gasolina', 34, 4, 5200, 750, 4), sardinha: M('1.2 16V a gasolina', 75, 4, 6200, 800, 5), cegonha: M('1.5 dCi', 105, 4, 4700, 820, 6, { d: 1, t: .5 }), carrinha: M('1.9 dCi', 100, 4, 4500, 800, 6, { d: 1, t: .5 }),
@@ -14,7 +14,9 @@ export const MOTOR = {
   gtr: M('3.8 V6 de dois turbos', 480, 6, 7000, 750, 6, { t: .6 }), porsche: M('3.0 de seis cilindros deitados', 450, 6, 7500, 780, 8, { t: .4 }), urus: M('4.0 V8 de dois turbos', 650, 8, 6800, 680, 8, { t: .5 }), ferrari: M('3.9 V8 de dois turbos', 670, 8, 8000, 850, 7, { t: .5 }),
   mclaren: M('4.0 V8 de dois turbos', 720, 8, 8200, 850, 7, { t: .6 }), lambo: M('6.5 V12', 700, 12, 8350, 850, 7), f40: M('2.9 V8 de dois turbos', 478, 8, 7750, 900, 5, { t: .85 }), bugatti: M('8.0 W16 de quatro turbos', 1500, 16, 6700, 720, 7, { t: .9 }),
   p206: M('1.4 a gasolina', 75, 4, 6000, 800, 5), punto: M('1.2 a gasolina', 60, 4, 6000, 820, 5), golf4: M('1.9 TDI', 110, 4, 4800, 820, 5, { d: 1.2, t: .5 }), saxo: M('1.6 16V a gasolina', 120, 4, 7200, 850, 5), ibiza: M('1.9 TDI', 100, 4, 4800, 820, 5, { d: 1.2, t: .5 }), fiesta: M('1.25 a gasolina', 75, 4, 6300, 800, 5), c2cv: M('0.6 de dois cilindros', 29, 2, 6200, 800, 4), uno: M('1.0 a gasolina', 45, 4, 5800, 800, 5),
-  trator: M('a gasóleo', 55, 3, 2400, 700, 1, { d: 1.6 }), zorra: M('50 a dois tempos', 5, 1, 9000, 1500, 4, { s: 1 }), zorra125: M('125 a quatro tempos', 15, 1, 11000, 1500, 6),
+  classec: M('2.2 CDI', 170, 4, 4800, 760, 7, { d: 1, t: .5 }), passat: M('2.0 TDI', 140, 4, 4900, 800, 6, { d: 1, t: .5 }), serie5: M('2.0 diesel', 184, 4, 4900, 760, 8, { d: .9, t: .55 }), a6: M('3.0 TDI de seis cilindros', 245, 6, 4900, 680, 7, { d: .75, t: .5 }), golf7: M('2.0 TSI', 230, 4, 6600, 780, 6, { t: .8 }), focus: M('2.0 EcoBoost', 250, 4, 6700, 800, 6, { t: .85 }), octavia: M('2.0 TSI', 220, 4, 6500, 780, 6, { t: .75 }),
+  trator: M('a gasóleo', 55, 3, 2400, 700, 1, { d: 1.6 }), zorra: M('50 a dois tempos, da Zündapp', 6, 1, 8500, 1500, 5, { s: 1 }), zorra125: M('125 a dois tempos', 15, 1, 9000, 1450, 6, { s: 1 }), vespa: M('125 a dois tempos', 8, 1, 6200, 1250, 4, { s: 1 }), pcx: M('125 a quatro tempos', 12, 1, 8700, 1650, 1),
+  mt07: M('0.7 de dois cilindros', 73, 2, 9200, 1300, 6), gs1250: M('1.25 boxer de dois cilindros', 136, 2, 8600, 1050, 6), r1: M('1.0 de quatro cilindros', 200, 4, 14200, 1300, 6), panigale: M('1.1 V4', 214, 4, 14000, 1350, 6), trotinete: M('elétrica', 1, 1, 900, 0, 1, { el: 1 }),
 };
 const PADRAO = MOTOR.sardinha, forca = m => clamp(Math.log2((m.f || m.cv) / 36) / 5.3, 0, 1);   // f: cavalos a que soa um carro mexido
 // velocidade máxima a sério, com o atrito, e a mudança, as rotações e a carga de agora
@@ -45,6 +47,7 @@ class Voz {
   // q: caixa(v); vol: distância; pan: de que lado; dop: a aproximar-se ou a afastar-se
   toca(v, m, q, dt, vol = 1, pan = 0, dop = 1) {
     const t = this.c.currentTime, S = (p, x, k = .035) => p.setTargetAtTime(x, t, k); if (this.m !== m) { this.m = m; this.o.setPeriodicWave(onda(this.c, m)); this.o2.setPeriodicWave(onda(this.c, m)); this.b = 0; }
+    if (m.el) { S(this.pre.gain, 0); S(this.bate.gain, 0); S(this.sopro.gain, .02 * q.x); S(this.sf.frequency, 900); S(this.tu.frequency, 240 + 1150 * q.x); S(this.tg.gain, .012 * clamp(q.x * 4, 0, 1) * (.35 + q.L)); S(this.g.gain, vol * .5, .05); if (this.pan.pan) S(this.pan.pan, pan, .06); return; }
     const f = forca(m), x = q.x, L = q.L, d = m.d, rpm = m.i + (m.r - m.i) * x + (x < .02 ? Math.sin(t * 7.3) * 12 + Math.sin(t * 17.1) * 9 : 0), fc = rpm / (m.s ? 60 : 120) * dop, fe = fc * m.c; S(this.o.frequency, fc); S(this.o2.frequency, fc); S(this.am.frequency, fe);
     S(this.pre.gain, .36 + .18 * L + .16 * f + .06 * x); S(this.corpo.frequency, 150 - 62 * f + 60 * x); S(this.voz.frequency, (d ? 520 : 620) + 700 * x * f); S(this.voz.gain, d ? 2 : 2 + 6 * f * x); S(this.lp.frequency, (d ? 300 : 340) + x * (d ? 700 : 900 + 2600 * f) + L * (d ? 650 + 900 * f : 750 + 2300 * f));
     const bt = d ? d * (.060 * (1 - .62 * x) + .035 * L) : .004 + .012 * L; S(this.bate.gain, bt * .5); S(this.amg.gain, bt * .8); S(this.bf.frequency, d ? 1150 + 750 * x : 2200); S(this.sopro.gain, (.010 + .05 * f) * L * (.3 + x) + .006 * x); S(this.sf.frequency, 380 + 900 * x);
@@ -64,5 +67,5 @@ export class Motores {
     for (const z of O) if (z.v && !quer.has(z.v)) { z.cala(.1); z.v = null; z.livre = t + .3; } for (const [d, v] of P) { let z = O.find(o => o.v === v); if (!z) { z = O.find(o => !o.v && o.livre <= t); if (!z) continue; z.v = v; z.dA = d; } const m = MOTOR[v.type] || PADRAO, vr = clamp((z.dA - d) / dt, -45, 45); z.dA = d; z.vr = damp(z.vr || 0, vr, 8, dt); z.toca(v, m, caixa(v, m, dt), dt, .8 / (1 + (d / 7) ** 1.7) * clamp((60 - d) / 15, 0, 1), clamp(((v.x - p.x) * e[0] + (v.y - p.y) * e[1] + (v.z - p.z) * e[2]) / Math.max(3, d), -1, 1) * .8, 1 / (1 - z.vr / 340)); }
   }
   // motor de arranque e as primeiras explosões
-  arranca(m) { if (m.s) { for (let i = 0; i < 2; i++) this.som.noise(.12, 500, .16, 'lowpass', i * .24); return; } const n = m.cv > 300 ? 5 : 4; for (let i = 0; i < n; i++) { this.som.noise(.07, m.d ? 700 : 950, .11, 'bandpass', i * .115); this.som.tone(m.d ? 82 : 104, .1, 'sawtooth', .045, m.d ? 74 : 92, i * .115); } this.som.noise(.22, 420, .2 + forca(m) * .2, 'lowpass', n * .115); }
+  arranca(m) { if (m.el) { this.som.tone(880, .07, 'sine', .05, 880); this.som.tone(1320, .09, 'sine', .05, 1320, .09); return; } if (m.s) { for (let i = 0; i < 2; i++) this.som.noise(.12, 500, .16, 'lowpass', i * .24); return; } const n = m.cv > 300 ? 5 : 4; for (let i = 0; i < n; i++) { this.som.noise(.07, m.d ? 700 : 950, .11, 'bandpass', i * .115); this.som.tone(m.d ? 82 : 104, .1, 'sawtooth', .045, m.d ? 74 : 92, i * .115); } this.som.noise(.22, 420, .2 + forca(m) * .2, 'lowpass', n * .115); }
 }

@@ -6,7 +6,7 @@
 import { THREE, hash } from './util.js';
 import { U } from './mats.js';
 import { junta } from './ricochete.js';
-import { PUNHO } from './mota.js';
+import { PUNHO } from './motas.js';
 import {
   TOP_CORPO, BOT_CORPO, CAB_REAL, BARBA_ID, PELE_CAB,
   texPelo, limpaMascaraM4, divideCorpo, calcoesMasc, saiaMasc, extraiCabelo, cabecaLimpaLidia, cabecaCareca, coqueGeo, barbaGeoReal

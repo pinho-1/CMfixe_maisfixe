@@ -5,7 +5,8 @@ import { U, NOISE, RELEVO } from './mats.js';
 import { PISTOLA, PENTE, ESPINGARDA, CARABINA, CARTUCHO, CANA, FERROLHO, LUNETA, CAPSULA, ferrolho } from './pistola.js';
 import { Reais } from './realista.js';
 import { oculosRealGeo } from './realista_estilo.js';
-import { PUNHO } from './mota.js';
+import { PUNHO, MOTAS } from './motas.js';
+const REFMOTA = MOTAS.famel;
 import { sm, corrida, passeia, altura, voo, cadencia, furtivo } from './movimento.js';
 
 // Todas as pessoas são desenhadas com poucas malhas instanciadas: uma chamada por tipo de peça, sejam 5 ou 80 pessoas.
@@ -121,9 +122,16 @@ export class Crowd {
     else if (st === 'passa') { hip = .02; l1 = l2 = -1.65; k1 = k2 = .5; a1 = a2 = -.5; e1 = e2 = -.75; sx = .02; bob = 0; const q = p.tomba || 0; olha = Math.sin(p.t * .5 + p.id) * .28 * (1 - q); if (q) { lean = .5 * q; nod += .6 * q; inc = -.12 * q; a1 = a2 = lerp(-.5, -.2, q); e1 = e2 = lerp(-.75, -.25, q); } }
     else if (st === 'sit') { hip = .02; l1 = l2 = -1.45; k1 = k2 = 1.25; a1 = a2 = -1.0; e1 = e2 = -.5; sx = .04; bob = 0; }
     else if (st === 'ride') { // mãos no guiador e pés nos poisos; parado, o pé esquerdo vai ao chão
-      const v = p.mota, tras = p.lugarN > 0, [L0, K0] = tras ? alcanca(.44, .22, ca, cn) : alcanca(.435, .30, ca, cn); hip = .02; l1 = l2 = L0; k1 = k2 = K0; a1 = a2 = -1.05; e1 = e2 = -.35; sx = .16; bob = 0; w1 = w2 = tras ? .12 : .07; pf = 1; r1 = r2 = .12; lean = tras ? .12 : .17 + .10 * sm(6, 22, v?.speed || 0); nod = -lean * .55; tw = pel = inc = anca = 0;
-      if (v && !tras) { const q = 1 - sm(.4, 2.2, v.speed), [L1, K1] = alcanca(.775, .10, ca, cn); l1 = lerp(l1, L1, q); k1 = lerp(k1, K1, q); w1 = lerp(w1, .20, q); r1 = lerp(r1, .05, q); if (v.dir) for (const g of [1, -1]) maos[g] = { obj: v.dir, k: 'mota', w: 1, polo: [g * .8, -.55, -.35], alvo: P3.set(g * PUNHO[0], PUNHO[1], PUNHO[2]).applyMatrix4(v.dir).toArray() }; }
-      if (v && tras) for (const g of [1, -1]) maos[g] = { alvo: P3.set(g * .185, 1.0, -.27).applyMatrix4(v.mat).toArray(), w: 1, polo: [g * .9, -.4, -.4] }; }
+      const v = p.mota, tras = p.lugarN > 0, mt = v?.t.mota || REFMOTA, by = v ? v.t.seat[1] : .845, bz = v ? v.t.seat[2] : -.29;
+      if (mt.pe) { // de pé na trotinete, um pé à frente do outro
+        const q = 1 - sm(.3, 1.6, v?.speed || 0), [L0, K0] = alcanca(Q.perna - .075 - .008, .15, ca, cn), [L1, K1] = alcanca(Q.perna - .075 - .035, -.13, ca, cn); hip = Q.perna - .035; bob = 0; l2 = L0; k2 = K0; l1 = L1; k1 = K1; r1 = .16; r2 = .26; w1 = w2 = -.075; pf = 1; sx = .05; a1 = a2 = -.9; e1 = e2 = -.6; lean = .05 + .06 * (1 - q); nod = -.03; tw = pel = inc = anca = 0;
+      } else {
+        const D = mt.larg ? .75 : 1, [L0, K0] = tras ? alcanca(.44, .22, ca, cn) : alcanca(Math.max(.30, by - mt.poiso[1] - .075), mt.poiso[2] - bz - .01, ca, cn); hip = .02; l1 = l2 = L0; k1 = k2 = K0; a1 = a2 = -1.05; e1 = e2 = -.35; sx = .16; bob = 0; w1 = w2 = (tras ? .12 : .07) * (mt.larg ? 1 + mt.larg : 1); pf = 1; r1 = r2 = .12; lean = tras ? .12 + mt.lean * .5 : mt.lean + .10 * sm(6, 22, v?.speed || 0) * D; nod = -lean * .62; tw = pel = inc = anca = 0;
+        if (v && !tras) { const q = 1 - sm(.4, 2.2, v.speed), [L1, K1] = alcanca(Math.min(ca + cn - .01, by - .07), .10, ca, cn); l1 = lerp(l1, L1, q); k1 = lerp(k1, K1, q); w1 = lerp(w1, .20, q); r1 = lerp(r1, .05, q); }
+      }
+      if (v && !tras && v.dir) for (const g of [1, -1]) { const [x, y, z] = mt.punho; maos[g] = { obj: (v.mao ||= {})[g] = (v.mao[g] || new THREE.Matrix4()).makeTranslation(g * (x - PUNHO[0]), y - PUNHO[1], z - PUNHO[2]).premultiply(v.dir), k: 'mota', w: 1, polo: [g * .8, -.55, -.35], alvo: P3.set(g * x, y, z).applyMatrix4(v.dir).toArray() }; }
+      if (v && tras) for (const g of [1, -1]) maos[g] = { alvo: P3.set(g * .185, by + .155, bz + .02).applyMatrix4(v.mat).toArray(), w: 1, polo: [g * .9, -.4, -.4] }; }
+    else if (st === 'monta' && p.m?.pe) { const q = p.m.q, z = Math.sin(q * Math.PI), g = p.m.s; hip = Q.perna - .02 * q; g > 0 ? (l2 = -.62 * z, k2 = .95 * z, l1 = 0, k1 = .05) : (l1 = -.62 * z, k1 = .95 * z, l2 = 0, k2 = .05); a1 = a2 = lerp(.03, -.9, q); e1 = e2 = lerp(-.18, -.6, q); lean = .12 * z; bob = 0; tw = pel = inc = anca = 0; }   // subir para a trotinete: um passo
     else if (st === 'monta' && p.m) { // entre estar de pé e sentado ao volante: entra primeiro a perna de dentro, com a cabeça baixa
       const { q, r, s: g, k: tp } = p.m, mota = tp === 'mota', dentro = sm(.02, .55, q), fora = sm(.42, 1, q), B1 = Math.sin(clamp(q / .55, 0, 1) * Math.PI), B2 = Math.sin(clamp((q - .42) / .58, 0, 1) * Math.PI), MO = alcanca(.435, .30, ca, cn), L0 = mota ? MO[0] : tp === 'carro' ? -1.5 : -1.45, K0 = mota ? MO[1] : tp === 'carro' ? .48 : 1.25, sobe = tp === 'trator' ? .75 : .3;
       hip = lerp(Q.perna, .02, mota ? sm(.35, 1, q) : tp === 'trator' ? sm(.1, .75, q) : sm(.25, .95, q)); const cai = Math.sin(clamp(q / .9, 0, 1) * Math.PI) * (mota ? .1 : .5), leg = (e, b) => [L0 * e - sobe * b - cai * .5 * (1 - e), K0 * e + (sobe + .25) * b + cai * (1 - e)]; let i, o;

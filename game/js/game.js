@@ -87,7 +87,7 @@ class Game {
     for (const q of this.shops) if (q.k === 'o') { const p = this.roadSpot(q.x, q.z); q.car = 1; q.cx = p.x; q.cz = p.z; }
     this.marcos = w.marcos; this.total = this.marcos.length + w.shopAt.length;
     this.givers = START.map(m => { const at = m.at(w), p = at.fix ? { ...at, h: at.h, y: w.H(at.x, at.z) } : mk('m', at.x, at.z, m.title, '!', '#f0a020'); return { m, ...p, x: p.x, z: p.z }; }); this.npc = {}; for (const g of this.givers) { const k = g.m.id; if (!this.npc[k]) { const p = this.npc[k] = new Person(g.x, g.z, CAST[g.m.who].look); p.h = g.h; p.pose = 'talk'; p.fixed = true; } g.p = this.npc[k]; }
-    this.hosp = mk('h', 135, -256, 'Centro de saúde', '+', '#d03030'); this.post = mk('p', w.gnr.x, w.gnr.z, 'Posto da GNR', 'G', '#1f6b3a');
+    this.hosp = mk('h', 289, -820, 'Centro de saúde', '+', '#d03030'); this.hosp.x = 291.2; this.hosp.h = 0;  /* no pátio da Av. António Sérgio, virado para a saída */ this.post = mk('p', w.gnr.x, w.gnr.z, 'Posto da GNR', 'G', '#1f6b3a');
     w.nodes.forEach((n, i) => n.i = i);
     // faixa de cada rua: encosta ao eixo onde uma esquina ou um muro aperta a passagem
     for (const r of w.roads) { if (!r.drive) continue; const o = w.laneOff(r); if (!o) continue; for (const k of [1, .7, .4, 0]) { r.lo = o * k; if (![r.ow < 0 ? r.b : r.a, r.ow ? -1 : r.b].some(f => f >= 0 && w.lane(r, f).some(p => { const h = w.push(p.x, p.z, .9); return h.n && Math.hypot(h.px - p.x, h.pz - p.z) > .06; }))) break; } }

@@ -39,7 +39,7 @@ export function preparaPorta(T) {
   // a Rua Direita segue por baixo sem cruzar a Rua Nova
   const no = (x, z) => T.nodes.findIndex(n => n && Math.hypot(n[0] - x * 10, n[1] - z * 10) < 6), a = no(-195.4, 352.1), m = no(-179.7, 341.8), b = no(-158.4, 326.8), r1 = T.roads.find(r => r[0] === a && r[1] === m), r2 = T.roads.find(r => r[0] === m && r[1] === b); if (!r1 || !r2) return;
   const p = r1[7].slice(0, 2), f = r2[7].slice(-2); r1[1] = b; r1[3] = 46; r1[7] = [...p, ...[A, P(LT_ + .4, 0), [-166.4, 333.4]].flat().map(v => Math.round(v * 10)), ...f]; T.roads.splice(T.roads.indexOf(r2), 1);
-  for (const r of T.roads) if (r[1] === m) { r[7] = [...r[7].slice(0, 2), -1975, 2960, -1975, 3040, -1935, 3150, -1885, 3260, ...r[7].slice(-2)]; r[11] = [0, 0]; } else if (r[0] === m) r[11] = [285, 9999];
+  for (const r of T.roads) if (r[1] === m) { r[7] = [...r[7].slice(0, 2), -2005, 2965, -2005, 3040, -1950, 3135, -1889, 3252, ...r[7].slice(-2)]; r[11] = [0, 0]; } else if (r[0] === m) r[11] = [285, 9999];
 }
 export function relevoPorta(hh, N, x0, z0, cel) {
   const s = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };

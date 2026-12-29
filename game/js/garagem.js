@@ -6,7 +6,14 @@ import { texto } from './rede.js';
 import { poePneus } from './pneus.js';
 import { abreMala, temCoisas } from './mala.js';
 
-export const PRECOS = { zorra: 350, grilo: 600, sardinha: 950, zorra125: 1400, raposa: 1500, corsa: 1800, carrinha: 2200, cegonha: 2400, serie3: 3200, ceifeira: 3600, a4: 4200, classea: 5200, lebre: 5600, lobo: 6400, javali: 7500, falcao: 9000, aguia: 24000, gtr: 38000, porsche: 48000, urus: 78000, ferrari: 95000, mclaren: 120000, lambo: 150000, f40: 240000, bugatti: 500000 }, MAX_CARROS = 8;
+// Preços: a lista do Rafael. Até 4500 € é o que ele pediu; daí para cima desce cada vez mais (4500 · (preço / 4500)^0,745), porque um trabalho rende 50 a 80 € e um carro de 65 000 € levava dias a juntar.
+export const PRECOS = {
+  uno: 800, grilo: 900, c2cv: 1000, saxo: 1200, corsa: 1500, punto: 1800, sardinha: 2500, fiesta: 2800, p206: 3000, ibiza: 3500, raposa: 3800, golf4: 4500,
+  cegonha: 2400, carrinha: 3400, serie3: 7500, passat: 8200, lebre: 9000, classec: 9300, a4: 9900, focus: 11500, octavia: 12000, classea: 12200, serie5: 12500, golf7: 13000, lobo: 13500, a6: 14500,
+  z350: 16000, falcao: 20500, impreza: 22000, evo: 23000, rx7: 25000, mustang: 29000, skyline: 33000, m4: 33000, supra: 36500, gtr: 38000, porsche: 45000,
+  ceifeira: 3600, wrangler: 25000, landcruiser: 29000, javali: 33000, x6: 36500, range: 38000, cayenne: 40000, g63: 61000, urus: 90000,
+  aguia: 64000, f458: 76000, huracan: 84000, ferrari: 95000, mclaren: 103000, lambo: 115000, sf90: 140000, f40: 240000, veyron: 290000, bugatti: 500000,
+  zorra: 350, zorra125: 1400 }, MAX_CARROS = 8;
 const LETRAS = 'ABCDEFGHJLMNPQRSTUVXZ', le = () => { try { return localStorage.getItem('cmfixe-id'); } catch { return null; } };
 export const euSou = (() => { let id = le(); if (!/^[a-z0-9]{8,20}$/.test(id || '')) { id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(''); try { localStorage.setItem('cmfixe-id', id); } catch { } } return id; })();
 const matricula = () => { const l = () => pick([...LETRAS]) + pick([...LETRAS]); return `${l()}-${String(Math.random() * 100 | 0).padStart(2, '0')}-${l()}`; };

@@ -13,7 +13,7 @@ export const PRECOS = {
   z350: 16000, falcao: 20500, impreza: 22000, evo: 23000, rx7: 25000, mustang: 29000, skyline: 33000, m4: 33000, supra: 36500, gtr: 38000, porsche: 45000,
   ceifeira: 3600, wrangler: 25000, landcruiser: 29000, javali: 33000, x6: 36500, range: 38000, cayenne: 40000, g63: 61000, urus: 90000,
   aguia: 64000, f458: 76000, huracan: 84000, ferrari: 95000, mclaren: 103000, lambo: 115000, sf90: 140000, f40: 240000, veyron: 290000, bugatti: 500000,
-  zorra: 350, zorra125: 1400 }, MAX_CARROS = 8;
+  zorra: 500, vespa: 1100, zorra125: 1400, pcx: 2200, mt07: 5500, gs1250: 14000, r1: 15000, panigale: 22000 }, MAX_CARROS = 8;
 const LETRAS = 'ABCDEFGHJLMNPQRSTUVXZ', le = () => { try { return localStorage.getItem('cmfixe-id'); } catch { return null; } };
 export const euSou = (() => { let id = le(); if (!/^[a-z0-9]{8,20}$/.test(id || '')) { id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(''); try { localStorage.setItem('cmfixe-id', id); } catch { } } return id; })();
 const matricula = () => { const l = () => pick([...LETRAS]) + pick([...LETRAS]); return `${l()}-${String(Math.random() * 100 | 0).padStart(2, '0')}-${l()}`; };

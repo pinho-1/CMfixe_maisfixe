@@ -41,3 +41,10 @@ O BMW 118d cinzento, com a risca vermelha por baixo da grelha, e o Fiat Panda pr
 - `cada.js`: o 118d e o Panda voltam ao lugar 5 minutos depois.
 - `corrida.js`: a missão da volta à vila até ao fim. `duocar.mjs`: fluidez contra a versão do site (precisa de `game/v2`). `sons.mjs` e `sons.py`: grava cada motor e mede-o.
 - `folha.sh "tipo:cor tipo:cor"`: folha com cada carro em várias vistas. Precisa de `oficina.html` copiado para `game/_oficina.html`; apagar antes de enviar.
+
+## Desportivos (0.42)
+`desportivos.js`: Skyline R34, Supra MK4, 350Z, RX-7, Lancer Evo IX, Impreza WRX STI, M4 e Mustang GT, à venda no stand (não andam no trânsito nem estacionados, para o preço valer a pena). Tudo pelas medidas de fábrica, emblemas à mão.
+- `asa(c, d, y, l, p, {pe, base, lat, cor})`: asa traseira em cima de dois pés; se `pe` ficar para fora de `tampa[0]` a asa não sobe com a mala (Supra).
+- Os copos dos faróis (`farol`, lista O) têm de ficar com x abaixo de cerca de .80: mais para o canto furam o vidro e veem-se de lado.
+- Painéis de lado a lado que passam por x = 0 fazem-se com `cola`, não com `farol` (a reentrância abre uma linha ao meio), e com contorno convexo. Luzes por cima com `n: 3`; dizer a posição da luz em `c.m.luz.t`.
+

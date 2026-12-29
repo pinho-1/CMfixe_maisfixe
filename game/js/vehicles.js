@@ -9,6 +9,7 @@ import { MARCAS } from './marcas.js';
 import './supercarros.js';
 import './utilitarios.js';
 import './familiares.js';
+import './desportivos.js';
 import { MOTAS, pecas, vira } from './motas.js';
 
 const NEGRO = [.03, .03, .033], DARK = rgb(0x1b1c1e), GLASS = rgb(0x141b20), CHR = rgb(0xb9bdc0), WHT = [1, 1, 1], P1 = { aP: 1 }, P0 = { aP: 0 }, PV = { aP: -1 }, PI = { aP: -.25 }; // -0,25 é o interior; aP: 1 leva a cor do carro, 0 é baço, -1 é vidro ou cromado
@@ -73,6 +74,14 @@ export const TYPES = {
   golf7: { name: 'Volkswagen Golf 7 GTI', prot: .5, acc: 12.2, max: 56, mass: 1.2, r: .88, half: 1.27, hp: 120, seat: [.37, .37, .0], m: MARCAS.golf7, cols: [0xe9e9e6, 0xb01c20, 0x15171a, 0x8f9498] },
   focus: { name: 'Ford Focus ST', prot: .5, acc: 11.8, max: 55, mass: 1.25, r: .89, half: 1.3, hp: 125, seat: [.37, .41, -.04], m: MARCAS.focus, cols: [0xe07a12, 0x1c5fa8, 0xe9e9e6, 0xb01c20, 0x3a3f44] },
   octavia: { name: 'Škoda Octavia RS', prot: .55, acc: 11.8, max: 55.5, mass: 1.3, r: .9, half: 1.47, hp: 130, seat: [.38, .37, .06], m: MARCAS.octavia, cols: [0x2f9a3f, 0xe9e9e6, 0x1c5fa8, 0x15171a, 0xb01c20] },
+  z350: { name: 'Nissan 350Z', tr: 1, prot: .44, acc: 12.8, max: 59, mass: 1.25, r: .91, half: 1.44, hp: 110, seat: [.36, .26, .02], m: MARCAS.z350, cols: [0xb9bdc1, 0x15171a, 0xa8551e, 0x26406e, 0x7c1a1c] },
+  impreza: { name: 'Subaru Impreza WRX STI', tr: 1, prot: .52, acc: 13.4, max: 59, mass: 1.2, r: .87, half: 1.42, hp: 120, seat: [.36, .36, .06], m: MARCAS.impreza, cols: [0x1c3f94, 0x1c3f94, 0xe9e9e6, 0x15171a, 0xb9bdc1] },
+  evo: { name: 'Mitsubishi Lancer Evo IX', tr: 1, prot: .52, acc: 13.8, max: 60, mass: 1.2, r: .885, half: 1.45, hp: 120, seat: [.36, .38, .06], m: MARCAS.evo, cols: [0xa31a1e, 0xe9e9e6, 0xb9bdc1, 0x2f3338, 0x20489a] },
+  rx7: { name: 'Mazda RX-7', tr: 2, prot: .42, acc: 13.4, max: 61, mass: 1.05, r: .88, half: 1.4, hp: 105, seat: [.35, .18, .02], m: MARCAS.rx7, cols: [0xa01a1c, 0xd9ac18, 0xe9e9e6, 0x15171a, 0x24498c] },
+  mustang: { name: 'Ford Mustang GT', tr: 2, prot: .5, acc: 13.4, max: 62, mass: 1.45, r: .96, half: 1.56, hp: 130, seat: [.38, .32, 0], m: MARCAS.mustang, cols: [0xa2181c, 0x15171a, 0x1d3f8a, 0xe9e9e6, 0xd98a14, 0x5a5f63] },
+  skyline: { name: 'Nissan Skyline GT-R R34', tr: 1, prot: .5, acc: 14.4, max: 64, mass: 1.35, r: .895, half: 1.48, hp: 120, seat: [.36, .30, .02], m: MARCAS.skyline, cols: [0x1d4fa3, 0x1d4fa3, 0xb9bdc1, 0xe9e9e6, 0x3d2a5c, 0x15171a] },
+  m4: { name: 'BMW M4', tr: 2, prot: .54, acc: 14.6, max: 66, mass: 1.35, r: .935, half: 1.52, hp: 130, seat: [.38, .32, .04], m: MARCAS.m4, cols: [0xb98a1a, 0x27518f, 0xe9e9e6, 0x2f3338, 0x15171a, 0xa31a1e] },
+  supra: { name: 'Toyota Supra', tr: 2, prot: .48, acc: 14.2, max: 65, mass: 1.3, r: .905, half: 1.46, hp: 120, seat: [.36, .22, 0], m: MARCAS.supra, cols: [0xd9661a, 0xe9e9e6, 0x15171a, 0x9e181c, 0xb9bdc1] },
   zorra125: { name: 'Yamaha DT 125 R', prot: 0, acc: 11, max: 41, mass: .45, r: .42, half: .62, hp: 75, seat: [0, .965, -.27], w: .3, mota: MOTAS.dt125, cols: [0xeeeeea, 0x15171a, 0x1c3f9c] },
   vespa: { name: 'Vespa PX 125', prot: 0, acc: 7.2, max: 31, mass: .45, r: .42, half: .55, hp: 70, seat: [0, .87, -.30], w: .3, mota: MOTAS.vespa, cols: [0xdfe3dc, 0x9ec4b8, 0xa31d1c, 0x24457a, 0xe8d9a8, 0x15171a] },
   pcx: { name: 'Honda PCX 125', prot: 0, acc: 8.4, max: 36, mass: .5, r: .44, half: .58, hp: 75, seat: [0, .85, -.24], w: .3, mota: MOTAS.pcx, cols: [0xeeeeea, 0x15171a, 0x8f959a, 0x8c1a1e, 0x23406b] },

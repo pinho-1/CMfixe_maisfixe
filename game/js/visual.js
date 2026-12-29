@@ -31,11 +31,11 @@ export const CORES_BAIXO = [
 
 export const TOPS = [
   { id: 'tshirt', n: 'T-shirt Básica', d: 'Manga curta, algodão', p: 14, slv: false, tronco: 'base' },
-  { id: 'polo', n: 'Polo Clássico', d: 'Gola e botões, manga curta', p: 18, slv: false, tronco: 'gola' },
-  { id: 'camisa', n: 'Camisa', d: 'Manga comprida com gola', p: 22, slv: true, tronco: 'gola' },
+  { id: 'polo', n: 'Camisola de Malha', d: 'Malha clássica de meia-estação', p: 18, slv: false, tronco: 'gola' },
+  { id: 'camisa', n: 'Camisa', d: 'Manga comprida, corte casual', p: 22, slv: true, tronco: 'gola' },
   { id: 'hoodie', n: 'Camisola c/ Capuz', d: 'Capuz e cordões, manga comprida', p: 28, slv: true, tronco: 'capuz' },
-  { id: 'casaco', n: 'Casaco c/ Fecho', d: 'Fecho metálico e bolsos', p: 34, slv: true, tronco: 'fecho' },
-  { id: 'colete', n: 'Camisa e Colete', d: 'Camisa clara sob colete aberto', p: 38, slv: true, tronco: 'colete', camada: true },
+  { id: 'casaco', n: 'Casaco', d: 'Fecho desportivo ou blazer', p: 34, slv: true, tronco: 'fecho' },
+  { id: 'colete', n: 'Blazer e Camisa', d: 'Casaco aberto sobre camisa', p: 38, slv: true, tronco: 'colete', camada: true },
 ];
 
 export const BOTTOMS = [
@@ -112,9 +112,9 @@ const byId = (a, id) => a.find(x => x.id === id) || a[0];
 // Aspeto inicial de cada herói
 export function visualPadrao(hero) {
   if (hero === 'lidia') {
-    return { ts: 'tshirt', tc: 8, bs: 'ganga', bc: 0, oc: 'nenhum', occ: 0, hs: 'comprido', hc: 2, rs: 'nenhuma', rc: 2 };
+    return { ts: 'tshirt', tc: 9, bs: 'ganga', bc: 0, oc: 'nenhum', occ: 0, hs: 'comprido', hc: 2, rs: 'nenhuma', rc: 2 };
   }
-  return { ts: 'colete', tc: 7, bs: 'ganga', bc: 0, oc: 'nenhum', occ: 0, hs: 'curto', hc: 1, rs: 'curta3', rc: 1 };
+  return { ts: 'hoodie', tc: 7, bs: 'ganga', bc: 0, oc: 'nenhum', occ: 0, hs: 'curto', hc: 1, rs: 'curta3', rc: 1 };
 }
 
 export function normalizaVisual(v, hero) {
@@ -178,6 +178,7 @@ export function aplicaVisual(look, v, fatoCaca = false) {
   const corBrb = CORES_PELO[clampI(v.rc, CORES_PELO)].h;
 
   // Cabelo, barba e óculos aplicam-se sempre (mesmo com o fato de caça)
+  look.vis = v;
   look.cabEstilo = v.hs;
   look.barbaEstilo = v.rs;
   look.hair = new THREE.Color(corCab);
@@ -221,9 +222,5 @@ export function aplicaVisual(look, v, fatoCaca = false) {
   return look;
 }
 
-// Os corpos realistas (realista.js) só têm a roupa e o cabelo de origem. Quem escolhe outra coisa aparece com o boneco de peças, onde as escolhas se veem.
-// Mudar só a cor do cabelo não obriga a isso, porque o corpo realista também a sabe pintar.
-export function soPecas(v, hero, fatoCaca = false) {
-  const b = visualPadrao(hero), cara = v.oc !== 'nenhum' || v.hs !== b.hs || v.rs !== b.rs || (v.rs !== 'nenhuma' && v.rc !== b.rc);
-  return cara || !fatoCaca && (v.ts !== b.ts || v.tc !== b.tc || v.bs !== b.bs || v.bc !== b.bc);
-}
+// Todas as roupas, óculos, cabelos e barbas agora funcionam diretamente nos modelos realistas (realista.js + realista_estilo.js).
+export function soPecas() { return false; }

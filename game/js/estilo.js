@@ -307,25 +307,25 @@ export class Estilo {
     let dist, camH, lookH, shift, fov;
 
     if (this.modo === 'barbearia') {
-      // Sentado na cadeira do barbeiro (P.y = FL + 0.14): enquadramento focado na cabeça e barba
-      dist = mob ? 1.12 : 1.02;
-      camH = lidia ? 1.28 : 1.32;
-      lookH = (lidia ? 1.23 : 1.27) - (mob ? .15 : 0);
-      shift = mob ? 0 : 0.22;
-      fov = 44;
+      // Sentado na cadeira do barbeiro (P.y = FL + 0.14): enquadramento focado na cabeça e barba (medidas Rocketbox)
+      dist = mob ? 1.08 : 0.96;
+      camH = lidia ? 1.24 : 1.32;
+      lookH = (lidia ? 1.21 : 1.29) - (mob ? .14 : 0);
+      shift = mob ? 0 : 0.21;
+      fov = 42;
     } else if (this.aba === 'oculos') {
-      // Zoom ao rosto na Boutique Pérola para ver os óculos de sol em detalhe
-      dist = mob ? 1.02 : 0.90;
-      camH = lidia ? 1.51 : 1.56;
-      lookH = (lidia ? 1.49 : 1.54) - (mob ? .13 : 0);
-      shift = mob ? 0 : 0.20;
-      fov = 44;
+      // Zoom ao rosto na Boutique Pérola para ver os óculos de sol em detalhe (olhos Rocketbox: 1.686 H / 1.612 M)
+      dist = mob ? 0.96 : 0.84;
+      camH = lidia ? 1.61 : 1.68;
+      lookH = (lidia ? 1.59 : 1.66) - (mob ? .12 : 0);
+      shift = mob ? 0 : 0.19;
+      fov = 42;
     } else {
       // Corpo inteiro na Boutique Pérola (parte de cima e parte de baixo)
-      dist = mob ? 2.18 : 2.08;
-      camH = 1.06;
-      lookH = 0.89 - (mob ? .26 : 0);
-      shift = mob ? 0 : 0.44;
+      dist = mob ? 2.28 : 2.18;
+      camH = lidia ? 1.02 : 1.06;
+      lookH = (lidia ? 0.90 : 0.94) - (mob ? .24 : 0);
+      shift = mob ? 0 : 0.45;
       fov = 50;
     }
 
@@ -367,11 +367,12 @@ export class Estilo {
 
     let corpo = '';
     if (this.modo === 'boutique' && this.aba === 'cima') {
+      const topsVis = G.hero === 'lidia' ? TOPS.filter(t => t.id !== 'colete') : TOPS;
       corpo = `
         <div class="est-sec">
           <div class="est-sec-h"><span>Modelo</span><b>${esc((TOPS.find(x => x.id === v.ts) || TOPS[0]).n)}</b></div>
           <div class="est-grid">
-            ${TOPS.map(t => {
+            ${topsVis.map(t => {
               const tens = G.roupas.has(chaveTop(t.id, v.tc));
               const on = v.ts === t.id ? ' on' : '';
               return `<button type="button" class="est-card${on}" data-act="top" data-id="${t.id}">

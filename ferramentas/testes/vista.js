@@ -1,0 +1,3 @@
+// vista livre de qualquer ponto: V="x,y,z,rumo,inclinação,fov;..." (y contado do chão de w.H quando começa por +)
+await p.evaluate(()=>{document.getElementById('hud').style.display='none'}); const o0=process.env.O||'q'; let i=0;
+for(const s of process.env.V.split(';')){ const [x,y,z,h,pt=0,f=75]=s.split(','); await p.evaluate(([x,y,z,h,pt,f])=>{ const X=+x,Z=+z,Y=y[0]==='+'?G.w.H(X,Z,1e3)+ +y:+y; G.P.x=X;G.P.z=Z;G.fresh=0;G.pop0=0;sim(.7);G.P.y=-50; const a=h*Math.PI/180,b=pt*Math.PI/180; view(X,Y,Z,X+Math.sin(a)*Math.cos(b)*20,Y+Math.sin(b)*20,Z-Math.cos(a)*Math.cos(b)*20,+f)},[x,y,z,h,pt,f]); await p.screenshot({path:`/tmp/${o0}${i++}.jpg`,type:'jpeg',quality:86}) }

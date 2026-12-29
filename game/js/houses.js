@@ -99,7 +99,7 @@ export function balcony(f, a, b, y, s, bh) { const { DT } = f.w, D = s.bd || .62
 // Frente de loja: montras, porta de vidro, letreiro e toldo.
 const TOLDO = { r: ['awnR', 'awnO', 'awnG'], c: ['awnR', 'awnR', 'awnO'], g: ['awnG'], m: ['awnG', 'awnR'], l: ['awn'] };
 // frentes vistas na rua: moldura da montra e toldo (0 = sem toldo)
-const FRENTE = { 'Talho Isabel Maria': { fc: 'marm', aw: 'awn', cor: 'verdeM' }, 'K84 Barbearia': { fc: 'cinzaE', aw: 0 }, 'Barbearia JR': { fc: 'marm', aw: 'awn', cor: 'bege' }, 'Novo Banco': { fc: 'marmB', aw: 0 }, 'Little Katy Land': { fc: 'branco', aw: 'awn', cor: 'bege' } };
+const FRENTE = { 'Talho Isabel Maria': { fc: 'marm', aw: 'awn', cor: 'verdeM' }, 'K84 Barbearia': { fc: 'cinzaE', aw: 0 }, 'Barbearia JR': { fc: 'marm', aw: 'awn', cor: 'bege' }, 'Little Katy Land': { fc: 'branco', aw: 'awn', cor: 'bege' } };
 function shopFront(w, f, [i, text, type, , , u10, w10], R, top) {
   const { DT, FT } = w, C = COR, c = clamp(u10 / 10, 1.6, Math.max(1.6, f.L - 1.6)), W = Math.min(w10 / 10 + .4, f.L - .5), a = c - W / 2, b = c + W / 2, y = f.gy(c) + .02, H = top - y, h = Math.min(2.45, H - .75), wk = type === 'r' || type === 'c' ? 'shop2' : type === 's' || type === 'b' || type === 'f' ? 'shop3' : 'shop1', left = R() < .5, da = left ? a + .1 : b - 1.1, wa = left ? a + 1.2 : a + .1, wb = left ? b - .1 : b - 1.2, n = Math.max(1, Math.round((wb - wa) / 2.3)), fc0 = pk(R, [[C.pedra, 2], [C.marm, 2], [C.gran, 1]]), Q = FRENTE[text], fc = Q ? C[Q.fc] : fc0;
   f.plain(DT, a, b, y - .02, y + h + .12, .02, fc); f.cut(DT, 'sdoor', da, da + 1, y, y + h, .04, C.bco, .8);

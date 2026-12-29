@@ -3,6 +3,9 @@ import { rgb, lerp, clamp, hash } from './util.js';
 import { E } from './mats.js';
 import { COR as C, Fac } from './houses.js';
 import { w, H, BT, DT, FT, P3, beam, pole, chao, solid, vol, pb } from './places.js';
+import { piso, laje } from './entrar.js';
+import { chinesa, CHINESA } from './chinesa.js';
+import { novobanco, NOVOBANCO } from './novobanco.js';
 
 const PEDRA = rgb(0xb7b0a1), LIOZ = rgb(0xcbc5b8), TERRA = rgb(0x8a7257), TIJOLO = rgb(0xa3674e), PRETO = rgb(0x1f2123), RELVA = rgb(0x6f8a3c);
 const cova = (x, z, r = .6) => chao([[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]], 2, TERRA, .205);
@@ -85,21 +88,6 @@ function quinta() {
   solid(F, 0, L, -.35, .35, g + 4.5);
 }
 
-// Loja Chinesa: armazém comprido ao fundo de um pátio, todo envidraçado de um lado, com guarda-vento de alumínio; à entrada, dois pilares com lanternas
-function chinesa() {
-  const F = w.B[3836]?.F[3], n = w.T.shops.findIndex(s => s[0] === 'Loja Chinesa'); if (!F || n < 0) return; const L = F.L, CZ = rgb(0x8b8d8b), AL = rgb(0xd9dcda), W = C.branco, g = F.gy(20), u0 = 20.2, u1 = 23.4, m = (u0 + u1) / 2, D = 1.5;
-  chao([[-327, -291.6], [-327.9, -298.4], [-319.4, -300], [-320.6, -293.4], [-312.4, -274.8], [-308.4, -264.9], [-358.6, -281.8]], 14, rgb(0xa19e96), .08);
-  const faixa = (a, b, h) => { for (let u = a; u < b - .1; u += 3) { const v = Math.min(b, u + 3), y = Math.min(F.gy(u), F.gy(v)); F.box(BT, u, v, y - .3, F.gy((u + v) / 2) + h, 0, .03, CZ, 'ft'); } }; faixa(0, u0, .75); faixa(u1, 30, .8); faixa(33.2, L, .8);
-  for (let k = 0; k < 5; k++) { const a = .7 + k * 3.9, b = a + 3.45, y = F.gy((a + b) / 2) + .8; F.box(DT, a - .05, b + .05, y - .05, y + 2, 0, .035, AL, 'ftlr'); for (let i = 0; i < 3; i++) F.cut(DT, 'shop1', a + i * 1.15 + .03, a + (i + 1) * 1.15 - .03, y, y + 1.95, .04, C.bco, .8); F.box(BT, b + .1, b + .35, y - .9, y + 2.15, 0, .09, W, 'flr'); }
-  // guarda-vento
-  F.box(DT, u0 - .1, u1 + .1, g + 2.45, g + 2.6, 0, D + .1, AL); for (const u of [u0, u0 + 1.05, u1 - 1.05, u1]) F.box(DT, u - .04, u + .04, g - .2, g + 2.45, D - .08, D, AL); F.box(DT, u0, u1, g + .02, g + .12, D - .06, D - .02, AL, 'ft');
-  F.cut(DT, 'sdoor', m - .55, m + .55, g + .1, g + 2.4, D - .04, C.bco, .8); for (const [a, b] of [[u0, m - .55], [m + .55, u1]]) F.cut(DT, 'shop3', a, b, g + .1, g + 2.4, D - .04, C.bco, .8); for (const u of [u0, u1]) vol(F, u - .02, u + .02, .02, D - .05, g + .1, g + 2.45, rgb(0xa9bcc2)); solid(F, u0, u1, 0, D, g + 2.6);
-  F.box(DT, m - 1.75, m + 1.75, g + 2.68, g + 3.2, D - .1, D, rgb(0xc8202a)); F.sign('t' + n, m - 1.7, m + 1.7, g + 2.7, g + 2.7 + Math.min(.48, 3.4 / w.S.r['t' + n].k), D + .012);
-  w.shopAt.push({ so: 1, i: n, text: 'Loja Chinesa', type: 'l', f: F, u: m, a: u0, b: u1, x: F.x(m, D + 1), z: F.z(m, D + 1), h: Math.atan2(-F.nx, -F.nz), y: g });
-  // armazém: portão verde e janelas pequenas
-  F.box(DT, 30, 33.2, F.gy(31.6) - .2, F.gy(31.6) + 2.75, 0, .05, rgb(0x1f3d2f), 'ftlr'); F.plain(DT, 31.58, 31.62, F.gy(31.6), F.gy(31.6) + 2.7, .055, rgb(0x12251c)); for (const u of [26.6, 37, 42.5, 48]) F.cut(DT, 'winS', u - .45, u + .45, F.gy(u) + 1.6, F.gy(u) + 2.35, .035, C.bco);
-  for (const [x, z] of [[-327.6, -292.1], [-319.8, -294.1]]) { const y = H(x, z), G = rgb(0x1d3a2b); w.wbox(x, y - .3, z, .7, 2.25, .7, F.rot, W, 0); w.wbox(x, y + 1.95, z, .84, .1, .84, F.rot, rgb(0xe6e2d8)); DT.at(x, z).lathe(x, y + 2.05, z, [[.12, 0], [.05, .1], [.05, .2], [.13, .25], [.21, .62], [.24, .66], [.08, .84], [0, .95]], 4, G, pb); w.addEdge(x - .3, z, x + .3, z, y + 2.1, .35); }
-}
 
 // o muro da quinta começa a seguir ao portão
 // Pavilhão Rui Nabeiro, na Rua 25 de Abril: friso azul-petróleo a toda a largura e as letras grandes por cima das janelas
@@ -108,10 +96,35 @@ function pavilhao() {
   F.box(DT, 0, L, y, y + .26, 0, .1, rgb(0x2f7f86), 'ftb'); F.box(BT, m - 6.6, m + 6.6, E1 - .1, E1 + 1.25, -.3, .06, C.branco); F.sign('h_pav', m - 6, m + 6, E1 + .05, E1 + 1.19, .075);
 }
 
+// As ruas a pé que descem do castelo: degraus largos de pedra e um corrimão baixo ao meio
+const APE = ['Rua Aldeia de Pastor'];   // no mapa vem como rua de carros, mas tem escada
+function eixo(nome) {   // a rua do cimo para baixo: ponto e direção a d metros do cimo
+  const R = w.T.roads.find(r => w.T.names[r[5]] === nome); if (!R) return null; const P = []; for (let k = 0; k < R[7].length; k += 2) P.push([R[7][k] / 10, R[7][k + 1] / 10]); if (w.T0(...P[0]) < w.T0(...P.at(-1))) P.reverse();
+  const S = P.slice(1).map((q, i) => { const p = P[i], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return { p, l, x: (q[0] - p[0]) / l, z: (q[1] - p[1]) / l }; }), em = d => { for (const s of S) { if (d <= s.l || s === S.at(-1)) return [s, d]; d -= s.l; } };
+  return { ponto: (d, v) => { const [s, k] = em(d); return [s.p[0] + s.x * k + s.z * v, s.p[1] + s.z * k - s.x * v]; }, L: S.reduce((a, s) => a + s.l, 0) };   // v: para a esquerda de quem desce
+}
+function corrimao(e, d0, d1, v, alt) {
+  for (let d = d0; d < d1 - 1.5; d += 4.6) { const z = Math.min(d + 4.1, d1), n = 2, T = k => { const [x, y] = e.ponto(lerp(d, z, k), v); return [x, alt(lerp(d, z, k), x, y), y]; }, a = T(0), b = T(1);
+    beam(DT, [a[0], a[1] + .92, a[2]], [b[0], b[1] + .92, b[2]], .034, PRETO); for (let i = 0; i <= n; i++) { const p = T(i / n * .94 + .03); pole(p[0], p[1] - .05, p[2], .96, .022, PRETO); } w.addEdge(a[0], a[2], b[0], b[2], Math.max(a[1], b[1]) + .9, .05); }
+}
+function ladeiras() {
+  const chaoRua = (d, x, z) => w.H(x, z);
+  { const e = eixo('Rua Aldeia de Pastor'); if (e) {   // escada: cada degrau é um patim comprido, de nível, com a borda de pedra
+    const D0 = 4.6, D1 = 25, va = -1.25, vb = 1.25, T = d => { const [x, z] = e.ponto(d, 0); return w.T0(x, z) + .2; }, n = Math.round((T(D0) - T(D1)) / .155), Y = k => lerp(T(D0), T(D1), k / n); let d = D0; const B = [D0];
+    for (let k = 1; k < n; k++) { while (d < D1 && T(d) > Y(k)) d += .05; B.push(d); } B.push(D1);
+    const nivel = q => { for (let k = 0; k < n; k++) if (q < B[k + 1]) return Y(k); return Y(n); }, dist = (x, z) => { let m = 1e9, r = 0; for (let q = D0 - .5; q <= D1 + .5; q += .1) { const [a, b] = e.ponto(q, 0), h = (a - x) ** 2 + (b - z) ** 2; if (h < m) { m = h; r = q; } } return r; };
+    for (let k = 0; k < n; k++) { const Q = [[B[k], va], [B[k], vb], [B[k + 1], vb], [B[k + 1], va]].map(([a, v]) => e.ponto(a, v)), y = Y(k), [p, q] = [Q[3], Q[2]], f = new Fac(w, p, q), s = (f.nx * (Q[0][0] - p[0]) + f.nz * (Q[0][1] - p[1])) > 0 ? -1 : 1; laje(Q, y, rgb(k % 2 ? 0xb5afa3 : 0xaca69a), 10);
+      const g = s > 0 ? f : new Fac(w, q, p); g.box(BT, 0, g.L, y - .5, y + .012, -.22, .015, hash(k, 3) > .5 ? PEDRA : LIOZ, 'ft'); }
+    piso([e.ponto(D0, va), e.ponto(D0, vb), e.ponto(D1, vb), e.ponto(D1, va)], (x, z) => nivel(dist(x, z))); corrimao(e, D0 + .4, D1 - .3, .3, d => nivel(d)); } }
+  { const e = eixo('Rua Vasco Romão'); if (e) corrimao(e, 4, 33, .1, chaoRua); }
+}
+
 // diante da JR Barbearia não há quintal: o passeio chega à parede
 export function preparaCantos(T) {
+  for (const r of T.roads) if (APE.includes(T.names[r[5]])) r[2] = 'pedestrian';
   const jr = q => q[0] === 33254 || q[0] === 33255; T.gw = T.gw.filter(q => !jr(q)); T.gates = T.gates.filter(q => !jr(q));
+  const nb = (x, z) => x > 1870 && x < 1960 && z > -1140 && z < -950; T.gw = T.gw.filter(q => !nb(q[1], q[2]) && !nb(q[3], q[4])); T.gates = T.gates.filter(q => !nb(q[2], q[3]));   // o banco dá logo para o passeio da Travessa
   for (const q of T.walls) if (q[1] === 8615 && q[2] === -6893) q.splice(1, 2); }
 
-export const CANTOS = { 2380: { skip: 1 }, 3836: { bare: 1 } };
-export function cantos() { for (const f of [carvajais, chafariz, negras, arvoredo, betao, tronco, silveira, quinta, chinesa, pavilhao]) f(); }
+export const CANTOS = { 2380: { skip: 1 }, ...CHINESA, ...NOVOBANCO };
+export function cantos() { for (const f of [carvajais, chafariz, negras, arvoredo, betao, tronco, silveira, quinta, chinesa, novobanco, pavilhao, ladeiras]) f(); }

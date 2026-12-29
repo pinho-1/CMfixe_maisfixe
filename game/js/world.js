@@ -34,22 +34,24 @@ import { preparaCamelo } from './camelo.js';
 import { preparaLar } from './lar.js';
 import { preparaCoracao } from './coracao.js';
 import { preparaAlameda } from './alameda.js';
+import { C as CAIA, leCaia, preparaCaia, ligaCaia, estradas, terreno, fechaAgua, Mata } from './caia.js';
+import { barragem } from './barragem.js';
 export { U, E };
 
 const DRIVE = new Set(['primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'service', 'unknown', 'track']);
 const UP = [0, 1, 0], Y = new THREE.Vector3(0, 1, 0);
 
 export async function loadWorld(scene, onp, small = false) {
-  const T = await fetch('data/town.json').then(r => r.json()); onp(.25, 'A desenhar portas e janelas');
+  const [T] = await Promise.all([fetch('data/town.json').then(r => r.json()), leCaia(small)]); onp(.25, 'A desenhar portas e janelas');
   const tex = await new THREE.TextureLoader().loadAsync('data/ground.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const tick = () => new Promise(r => setTimeout(r, 0)); await tick();
   const { x0, z0, size, n: N } = T, CELL = size / N, hh = Float32Array.from(T.h, v => v / 50);
   limpa(T); preparaB5(T); preparaFabricas(T); preparaGarrancho(T); preparaJulius(T); preparaAvenida(T); preparaIberica(T); preparaCafetariaJ(T); preparaCamelo(T); preparaLar(T); preparaCoracao(T); preparaAlameda(T); preparaCultural(T); preparaParque(T); preparaMiranda(T); preparaZeca(T); preparaMuseus(T); preparaPorta(T); preparaConvento(T); preparaCantos(T); relevoPorta(hh, N, x0, z0, CELL); relevoMiranda(hh, N, x0, z0, CELL); relevoSebastiao(hh, N, x0, z0, CELL); relevoZeca(hh, N, x0, z0, CELL); const parque = relevoParque(hh, N, x0, z0, CELL), malha = relevo(hh, N, x0, z0, CELL); relevoFabricas(malha, N, x0, z0, CELL);
   // muros, portões e anexos entre casas (tapa.py): os espaços que o mapa deixava vazios
   for (const [k, ...c] of T.tapa || []) if (k === 'b') T.b.push([3, c[0], 0, '2000', c[1], [-1, 0, 0, 0]]); else (k === 'm' ? T.gw : T.gates).push(c);
-  T.shops.push(...T.novas || []); cafesPorNome(T);
-  const w = { T, x0, z0, size, names: T.names, group: new THREE.Group(), lamps: [], cull: [], roads: [], nodes: T.nodes.map(([x, z]) => ({ x: x / 10, z: z / 10, e: [] })), night: [] };
-  scene.add(w.group);
+  T.shops.push(...T.novas || []); cafesPorNome(T); preparaCaia(T);
+  const w = { T, x0, z0, size, names: T.names, group: new THREE.Group(), lamps: [], cull: [], roads: [], nodes: T.nodes.map(([x, z]) => ({ x: x / 10, z: z / 10, e: [] })), night: [], LEAF, leafGeo: VIS.tronco ? { uv: 2, aC: 3 } : { uv: 2 }, folhas: [] };
+  scene.add(w.group); ligaCaia(w);
   w.A = details(NIVEL.folha); await tick(); w.S = signs(small ? .6 : 1, T.names.map((n, i) => ['r' + i, n]), SHOPSIGN(T)); onp(.35, 'A assentar os cubos e a calçada'); await tick();
   U.pedra.value = await pavimentos(small, tick);
 
@@ -62,6 +64,7 @@ export async function loadWorld(scene, onp, small = false) {
   const pat = hh.slice(), recuo = 1.5, naEsc = (x, z) => (x - 384.1) * .812 - (z + 611.3) * .583 > 1.2 && (416.7 - x) * .6074 - (z + 556.3) * .7944 > recuo && (z + 712) * .9479 - (x - 464.4) * .3187 > recuo && (z + 681.1) * .8487 - (x - 556.3) * .5288 > recuo;
   for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = x0 + i * CELL, z = z0 + j * CELL; if (x < 400 || x > 590 || z < -700 || z > -545) continue; const f = clamp(((x - 384.1) * .812 - (z + 611.3) * .583 - 10) / 14, 0, 1), o = j * (N + 1) + i; pat[o] = Math.max(hh[o], lerp(hh[o], Math.min(59.86, 57.75 + .055 * Math.hypot(x - 416.7, z + 556.3)), f)); }
   const H = w.T0 = (x, z) => {
+    if (x < x0 && CAIA.on) return CAIA.alt(x, z);
     const hh = x > 162 && x < 210 && z > 128 && z < 205 && noBal(x, z) ? alto : x > 387.5 && x < 569 && z > -712.5 && z < -543 && naEsc(x, z) ? pat : noPatamar(x, z) ? parque : baixo; let u = clamp((x - x0) / CELL, 0, N - .001), v = clamp((z - z0) / CELL, 0, N - .001), i = u | 0, j = v | 0, o = j * (N + 1) + i; u -= i; v -= j;
     const a = hh[o], b = hh[o + 1], c = hh[o + N + 1], d = hh[o + N + 2];
     return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
@@ -72,7 +75,7 @@ export async function loadWorld(scene, onp, small = false) {
   w.pisoEm = (x, z) => { const i = (x - x0) | 0, j = (z - z0) | 0; return i >= 0 && j >= 0 && i < PR && j < PR && pav[j * PR + i] === 1 ? pk[j * PR + i] : 0; };      // de que é o passeio neste sítio
   // Degraus e patamares: pequenas zonas com altura própria, marcadas na mesma grelha dos passeios.
   const plat = w.plat = []; w.platform = (P, fn) => { if (plat.push(fn) > 250) return; const X = P.map(p => p[0]), Z = P.map(p => p[1]); for (let x = Math.floor(Math.min(...X) - x0); x <= Math.max(...X) - x0; x++) for (let z = Math.floor(Math.min(...Z) - z0); z <= Math.max(...Z) - z0; z++) pav[z * PR + x] = plat.length + 1; };
-  w.H = (x, z) => { const i = (x - x0) | 0, j = (z - z0) | 0, v = i >= 0 && j >= 0 && i < PR && j < PR ? pav[j * PR + i] : 0; if (v > 1) { const h = plat[v - 2](x, z); if (h !== null) return h; } return H(x, z) + (v ? LIFT.pav : LIFT.road); };
+  w.H = (x, z, y) => { if (x < x0 && CAIA.on) return CAIA.chao(x, z, y); const i = (x - x0) | 0, j = (z - z0) | 0, v = i >= 0 && j >= 0 && i < PR && j < PR ? pav[j * PR + i] : 0; if (v > 1) { const h = plat[v - 2](x, z); if (h !== null) return h; } return H(x, z) + (v ? LIFT.pav : LIFT.road); };
   const gm = groundMaterial(tex);
   const CH = 28;
   for (let cj = 0; cj < N; cj += CH) for (let ci = 0; ci < N; ci += CH) {
@@ -87,7 +90,7 @@ export async function loadWorld(scene, onp, small = false) {
     const m = new THREE.Mesh(g, gm); m.receiveShadow = true; m.renderOrder = 3; w.group.add(m);
   }
   // Planície até ao horizonte
-  { const g = new THREE.RingGeometry(size * .48, 6000, 48, 1).rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xa3945f })); m.position.set(x0 + size / 2, 6, z0 + size / 2); w.group.add(m); }
+  { const g = new THREE.RingGeometry(size * .48, 6000, 48, 1).rotateX(-Math.PI / 2); if (CAIA.on) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getX(i) < -1400) p.setX(i, -1400); } const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0xa3945f })); m.position.set(x0 + size / 2, 6, z0 + size / 2); w.group.add(m); }
 
   // --- colisões: grelha com as arestas dos edifícios e muros
   const HC = 10, grid = new Map(), key = (i, j) => i * 4096 + j, ids = v => Math.floor((v + 2000) / HC);
@@ -151,7 +154,7 @@ export async function loadWorld(scene, onp, small = false) {
   w.fac = M.wall; w.lam = M.plain; w.one = (() => { const r = w.A.r.one; return [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]; })();
   const BT = w.BT = new Tiles(170, () => new Geo(FX)), DT = w.DT = new Tiles(170, () => new Geo({ uv: 2 })), FT = w.FT = new Tiles(100, () => new Geo({ uv: 2 })), IT = w.IT = new Tiles(100, () => new Geo({ uv: 2 })), GT = w.GT = new Tiles(200, () => new Geo({ uv: 2 })), LT = w.LT = new Tiles(170, () => []);
   w.pb = { uv: w.one };                                              // atributos de uma peça lisa nas folhas DT e FT
-  const flush = (t, mat, o = {}) => { for (const g of t.values()) { if (g.empty) continue; const m = new THREE.Mesh(NIVEL.fachadas && mat === M.cut ? vaos(w, g.build()) : g.build(), mat); m.castShadow = !!o.cast; m.receiveShadow = !o.norec; if (o.order) m.renderOrder = o.order; if (o.far) { m.userData.far = o.far; w.cull.push(m); } w.group.add(m); } t.clear(); };
+  w.tiles = []; const flush = (t, mat, o = {}) => { for (const [ky, g] of t.m) { if (g.empty) continue; const m = new THREE.Mesh(NIVEL.fachadas && mat === M.cut ? vaos(w, g.build()) : g.build(), mat); m.castShadow = !!o.cast; m.receiveShadow = !o.norec; if (o.order) m.renderOrder = o.order; const [kx, kz] = ky.split(',').map(v => (+v + .5) * t.s), fr = o.far || kx < x0 && o.fora; if (fr) { m.userData.far = fr; w.cull.push(m); } else if (kx > x0) w.tiles.push({ m, x: kx, z: kz }); w.group.add(m); } t.clear(); };
 
   // --- ruas
   const COL = [0x827f7b, 0x8c8880, 0xb59a6c, 0xc8bba4, 0xb4aea2, 0x958c81, 0xcfcdc6, 0xb0a390].map(rgb);
@@ -203,21 +206,22 @@ export async function loadWorld(scene, onp, small = false) {
     }
   };
   const disc = (x, z, r, col, k, up = -.012) => { const g = RT.at(x, z), u = LIFT.road + up, P = q => [x + Math.cos(q) * r, z + Math.sin(q) * r], e = { aA: [r * .5, 0, r * 3, 0], aK: k }; assenta(g, Array.from({ length: 12 }, (_, i) => P(i / 12 * TAU)), () => u, col, () => e); };
-  T.roads.forEach(([a, b, cls, wd, sw, name, ow, P, surf, cor, sem, vis], i) => {
+  const rua = ([a, b, cls, wd, sw, name, ow, P, surf, cor, sem, vis], i, fora) => {
     wd /= 10; sw /= 10; const raw = []; for (let j = 0; j < P.length; j += 2) raw.push({ x: P[j] / 10, z: P[j + 1] / 10 });
     const pts = [raw[0]]; let len = 0; raw[0].s = 0;
     for (let j = 1; j < raw.length; j++) { const p = raw[j - 1], q = raw[j], l = Math.hypot(q.x - p.x, q.z - p.z), n = Math.ceil(l / 4); for (let k = 1; k <= n; k++) pts.push({ x: lerp(p.x, q.x, k / n), z: lerp(p.z, q.z, k / n), s: len + l * k / n }); len += l; }
     for (const p of pts) p.len = len;
     const mid = pts[pts.length >> 1], r = { i, a, b, cls, w: wd, sw, name, ow, pts, len, old: w.old(mid.x, mid.z), drive: DRIVE.has(cls), kind: surf ?? 0, cor: cor ? rgb(cor) : COL[surf ?? 0], sem: !!sem }; r.pk = ['residential', 'tertiary', 'unclassified'].includes(cls) && r.kind !== 2 ? ow ? wd >= 5.7 ? 2 : 0 : wd >= 8.2 ? 1 : 0 : 0; // 1: carros parados dos dois lados, 2: só à direita
-    w.roads.push(r); w.nodes[a].e.push(r); if (b !== a) w.nodes[b].e.push(r);
+    if (fora !== 1) { w.roads.push(r); w.nodes[a].e.push(r); if (b !== a) w.nodes[b].e.push(r); }
     let ver = pts; if (vis) { const [s0, s1] = vis.map(v => v / 10), em = s => { const j = Math.max(1, pts.findIndex(p => p.s >= s)), p = pts[j - 1], q = pts[j], t = (s - p.s) / (q.s - p.s || 1); return { x: lerp(p.x, q.x, t), z: lerp(p.z, q.z, t), s, len }; }; ver = s1 - s0 < .5 ? [] : [em(s0), ...pts.filter(p => p.s > s0 + .05 && p.s < s1 - .05), em(Math.min(s1, len - .001))]; } // um caminho só se vê fora da rua
-    r.ver = ver; r.sobe = [0, 0];
-  });
+    r.ver = ver; r.sobe = [0, 0]; return r;
+  }; T.roads.forEach(rua); const fora = estradas((r, i) => rua(r, i, 1));
   // onde se encontram pisos diferentes, a rua que segue em frente fica por cima e o piso da outra acaba na berma dela
   const PESO = { primary: 6, secondary: 5, tertiary: 4, unclassified: 3, residential: 2, service: 1 };
   w.nodes.forEach((n, ni) => { const G = new Map(); for (const e of n.e) { if (e.kind === 2) continue; const c = e.kind + ',' + e.cor; let q = G.get(c); if (!q) G.set(c, q = { L: [], v: 0 }); q.L.push(e); q.v = Math.max(q.v, (PESO[e.cls] || 0) * 10 + e.w); } if (G.size < 2) return;
     [...G.values()].sort((a, b) => (b.L.length > 1) - (a.L.length > 1) || b.v - a.v).forEach((q, i) => { const u = i > 1 ? 0 : i ? G.size > 2 ? .012 : 0 : .024; for (const e of q.L) { if (e.a === ni) e.sobe[0] = u; if (e.b === ni) e.sobe[1] = u; } if (!i && q.L.length > 1) { const e = q.L[0]; n.cotovelo = [Math.min(...q.L.map(e => e.w)) / 2, e.cor, e.kind]; } }); });
   for (const r of w.roads) { strip(r, r.ver); delete r.ver; }
+  for (const r of fora) { if (!r.ver.length) continue; strip(r, r.ver); delete r.ver; for (const p of [r.pts[0], r.pts.at(-1)]) disc(p.x, p.z, r.w / 2 + .15, r.cor, r.kind, r.kind === 2 ? -.03 : -.012); }
   for (const n of w.nodes) { const d = n.e.filter(e => e.drive && e.cls !== 'track'); if (!d.length) continue; const m = d.reduce((a, b) => a.w > b.w ? a : b); disc(n.x, n.z, m.w / 2, m.cor, m.kind === 7 ? 16 : m.kind); if (n.cotovelo) { const [r, c, k] = n.cotovelo; disc(n.x, n.z, r, c, k === 7 ? 16 : k, .02); } }
 
   // --- passeios, praças e relvados: polígonos assentes sobre o relevo, cortados pelas células do terreno
@@ -253,7 +257,7 @@ export async function loadWorld(scene, onp, small = false) {
   { const c = rgb(0xf1efe8); w.crossings = []; for (const [cx, cz] of T.cross) { const x = cx / 10, z = cz / 10; let best = null, bd = 9; for (const r of w.roads) if (r.drive) for (let i = 0; i < r.pts.length; i++) { const p = r.pts[i], d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = [r, i]; } }
       if (!best || bd > 5) continue; const [r, i] = best, a = r.pts[Math.max(0, i - 1)], b = r.pts[Math.min(r.pts.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, tx = (b.x - a.x) / l, tz = (b.z - a.z) / l, g = RT.at(x, z); w.crossings.push({ x, z, tx, tz, r });
       for (let s = -r.w / 2 + .45; s < r.w / 2 - .3; s += 1) { const Q = (u, v) => [x + tx * v - tz * u, z + tz * v + tx * u, LIFT.road + .036, 0, 0, 1, 0]; quadra(g, [Q(s, -1.7), Q(s + .5, -1.7), Q(s + .5, 1.7), Q(s, 1.7)], c, r.kind === 1 || r.kind === 21 ? 27 : 4); if (Math.hypot(x - 421.9, z + 731.5) < 2 && s + 1 < r.w / 2) quadra(g, [Q(s + .5, -1.7), Q(s + 1, -1.7), Q(s + 1, 1.7), Q(s + .5, 1.7)], rgb(0x7c3a38), 4); } } }
-  flush(ST, roadMaterial(-1), { order: 2 }); flush(RT, roadMaterial(-2), { order: 1 }); flush(KT, roadMaterial(0), { far: 210 });      // de cima para baixo: cada ponto do ecrã só é pintado uma vez
+  flush(ST, roadMaterial(-1), { order: 2 }); flush(RT, roadMaterial(-2), { order: 1, fora: 520 }); flush(KT, roadMaterial(0), { far: 210 });      // de cima para baixo: cada ponto do ecrã só é pintado uma vez
   onp(.5, 'A caiar as casas'); await tick();
 
   // --- muros, sebes e vedações
@@ -308,7 +312,8 @@ export async function loadWorld(scene, onp, small = false) {
   // --- casas, edifícios próprios de Campo Maior e mobiliário das ruas
   await houses(w, tick, SPEC); onp(.68, 'A erguer o castelo e a Matriz'); await tick();
   mobilia(w); places(w); onp(.78, 'A pendurar placas e letreiros'); await tick();
-  street(w); acabaB5(); acabaFabricas(); acabaGarrancho(); acabaAvenida(); acabaCultural(); acabaParque(); acabaMiranda(); acabaSebastiao(); acabaZeca(); acabaPorta(); vidros(w); await tick();
+  street(w); acabaB5(); acabaFabricas(); acabaGarrancho(); acabaAvenida(); acabaCultural(); acabaParque(); acabaMiranda(); acabaSebastiao(); acabaZeca(); acabaPorta(); await tick();
+  if (CAIA.on) { w.CT = new Tiles(350, () => new Geo({ aA: 4, aK: 1 })); terreno(); w.mata = new Mata(treeGeo); barragem(w); fechaAgua(); flush(w.CT, roadMaterial(-2), { order: 1, fora: 900 }); } vidros(w);
   flush(BT, M.wall, { cast: true }); flush(DT, M.cut, { far: 430 }); flush(FT, M.cut, { far: 150 }); flush(IT, M.dentro, { far: 130 }); flush(GT, M.sign, { far: 380, norec: true });
   for (const a of LT.values()) { if (!a.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(a), 3)); g.computeBoundingSphere(); const m = new THREE.LineSegments(g, M.line); m.userData.far = 190; w.cull.push(m); w.group.add(m); } LT.clear();
   onp(.88, 'A plantar plátanos e laranjeiras'); await tick();
@@ -335,7 +340,7 @@ export async function loadWorld(scene, onp, small = false) {
   // --- água
   { const g = new Geo(); for (const [pl, ...a] of T.water) { const P = []; for (let i = 0; i < a.length; i += 2) P.push([a[i] / 10, a[i + 1] / 10]); const y = Math.max(...P.map(p => H(p[0], p[1]))) + (pl ? .17 : .12) + (P.some(p => w.onPav(p[0], p[1])) ? .2 : 0), c = pl ? rgb(0x3fb8d8) : rgb(0x5b7d78); for (const t of ear(P)) g.tri(...t.map(i => [P[i][0], y, P[i][1]]), c, {}, {}, {}, UP); }
     if (!g.empty) { const m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 120, specular: 0x99aabb, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); m.onBeforeCompile = s => { s.uniforms.uTime = U.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position.xz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vP; uniform float uTime;').replace('#include <color_fragment>', `#include <color_fragment>\nvec2 q=vP*1.6; float c1=sin(q.x+sin(q.y*1.3+uTime)*1.2)+sin(q.y*1.1+sin(q.x*.9-uTime*.8)*1.3); diffuseColor.rgb*=.86+.34*smoothstep(.2,1.6,abs(c1));`); }; const mesh = new THREE.Mesh(g.build(), m); mesh.receiveShadow = true; w.group.add(mesh); } }
-  pisoDuplo(w); buildGraph(w); return w;
+  CAIA.perto = w.tiles; CAIA.fecha?.(); pisoDuplo(w); buildGraph(w); return w;
 }
 
 // ---------- árvores: tronco, copa escura por dentro e folhas recortadas por fora
@@ -356,7 +361,8 @@ const LEAF = [ // [folha, altura, tronco, copas [x, y, z, rx, ry, n], cor do tro
   ['lfSm', .1, .04, [[0, .78, 0, .98, .92, 20]], 0x6b5c46, 0x5d7a45, .85],                                    // 20: arbusto escuro
   ['lfTip', 2.7, .27, [[0, 6.7, 0, 3.2, 1.25, 38], [2.7, 6, 1.1, 2.2, .95, 18], [-2.5, 6.2, -1.4, 2.2, .95, 18], [.5, 5.9, -2.8, 2, .9, 14]], 0x83796a, 0xb4c491, 1.75],   // 21: tipuana, copa larga
   ['lfOl', .1, .04, [[0, .7, 0, 1.15, .8, 22]], 0x6b5c46, 0xb9bd62, .9],   // 22: arbusto baixo e claro, das floreiras
-  ['lfSm', 1.3, .15, [[0, 3.4, 0, 2.1, 1.35, 30], [1.5, 2.9, .8, 1.35, .95, 10], [-1.4, 3, -.9, 1.35, .95, 10]], 0x57493c, 0xb8945a, 1.35]];   // 23: copa larga já com as cores do outono
+  ['lfSm', 1.3, .15, [[0, 3.4, 0, 2.1, 1.35, 30], [1.5, 2.9, .8, 1.35, .95, 10], [-1.4, 3, -.9, 1.35, .95, 10]], 0x57493c, 0xb8945a, 1.35],   // 23: copa larga já com as cores do outono
+  ['lfOl', 6, .26, [[0, 8.2, 0, 1.7, 1.5, 16], [1.5, 10.4, .7, 1.75, 1.7, 20], [-1.3, 12.2, -.8, 1.8, 1.8, 20], [.3, 14.6, .2, 1.6, 1.6, 18]], 0xc9bda6, 0x9fb08a, 1.7]];   // 24: eucalipto
 export function treeGeo(w, k, lo) {
   const g = new Geo(VIS.tronco ? { uv: 2, aC: 3 } : { uv: 2 }), one = { uv: w.one }, A = w.A.r, rc = (r, i, j) => ({ uv: [i ? r[2] : r[0], j ? r[3] : r[1]] });
   if (k === 4) { g.lathe(0, -.3, 0, [[.36, 0], [.26, .8], [.21, 3], [.2, 7.2], [.34, 7.6], [.2, 8]], lo ? 5 : 8, rgb(0x857056), one); const r = A.lfPalm, nf = lo ? 11 : 17; for (let i = 0; i < nf; i++) { const a = i * 2.4, up = 1 - i / nf, c = Math.cos(a), s = Math.sin(a); let R0 = .1, y0 = 7.7, px = [], th = .25 + up * 1.05; for (let j = 0; j <= 3; j++) { px.push([R0, y0, j / 3]); R0 += Math.cos(th) * .95; y0 += Math.sin(th) * .95; th -= .75; } for (let j = 0; j < 3; j++) { const [ra, ya, ta] = px[j], [rb, yb, tb] = px[j + 1], W = .42, P = (R, y, o) => [c * R - s * o, y, s * R + c * o], v = t => lerp(r[1], r[3], t), l = [...rgb(up > .4 ? 0xb4cc86 : 0x93a566), .9]; g.quad(P(ra, ya, -W), P(ra, ya, W), P(rb, yb, W), P(rb, yb, -W), l, { uv: [r[0], v(ta)] }, { uv: [r[2], v(ta)] }, { uv: [r[2], v(tb)] }, { uv: [r[0], v(tb)] }, [c * .4, .9, s * .4]); } } return g.build(); }

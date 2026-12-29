@@ -14,6 +14,8 @@ export class Sound {
     const s = this.sir = { o: c.createOscillator(), g: c.createGain() }; s.o.type = 'triangle'; s.g.gain.value = 0; s.o.connect(s.g); s.g.connect(this.out); s.o.start();
     const n = this.wind = { s: c.createBufferSource(), f: c.createBiquadFilter(), g: c.createGain() }; n.s.buffer = b; n.s.loop = true; n.f.type = 'bandpass'; n.f.frequency.value = 500; n.g.gain.value = 0; n.s.connect(n.f); n.f.connect(n.g); n.g.connect(this.out); n.s.start();
     this.rg = c.createGain(); this.rg.gain.value = 0; this.rg.connect(this.out); this.next = c.currentTime; this.i = 0; }
+  // debaixo de água só passam os graves
+  abafa(s) { if (!this.c) return; if (!this.aq) { const f = this.aq = this.c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 20000; this.out.disconnect(); this.out.connect(f); const k = this.c.createDynamicsCompressor(); f.connect(k); k.connect(this.c.destination); } this.aq.frequency.setTargetAtTime(s ? 420 : 20000, this.c.currentTime, .08); }
   volMusica(v) { this.vm = v; }   // a música tem volume próprio, por baixo do geral
   // ouvidos a zumbir: o som todo baixa e volta aos poucos
   zumbe(s) { if (!this.c) return; const g = this.out.gain, t = this.c.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(this.vol * .16, t + .12); g.setValueAtTime(this.vol * .16, t + s * .6); g.linearRampToValueAtTime(this.vol, t + s); const o = this.c.createOscillator(), a = this.c.createGain(); o.frequency.value = 3150; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.05 * this.vol, t + .1); a.gain.exponentialRampToValueAtTime(.0004, t + s); o.connect(a); a.connect(this.c.destination); o.start(t); o.stop(t + s); }

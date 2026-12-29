@@ -1104,7 +1104,7 @@ export class Telemovel {
     const t = texto(d.t || '', 240);
     let loc = null;
     if (Array.isArray(d.loc) && num(d.loc[0]) && num(d.loc[1])) {
-      loc = [clamp(Math.round(d.loc[0]), -1500, 1500), clamp(Math.round(d.loc[1]), -1700, 1300), texto(d.loc[2] || 'Localização', 48) || 'Localização'];
+      loc = [clamp(Math.round(d.loc[0]), -7800, 3400), clamp(Math.round(d.loc[1]), -4800, 2300), texto(d.loc[2] || 'Localização', 48) || 'Localização'];
     }
     if (!t && !loc) return;
 

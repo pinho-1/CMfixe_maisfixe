@@ -587,6 +587,7 @@ body.tel-on #street { right: 358px; }
 .tel-ic.ic-con { background: linear-gradient(180deg, #98989f 0%, #5c5c63 100%); }
 .tel-ic.ic-enc { background: linear-gradient(180deg, #34c759 0%, #0d9488 100%); }
 .tel-ic.ic-gps { background: linear-gradient(180deg, #32ade6 0%, #0a84ff 100%); }
+.tel-ic.ic-gar { background: linear-gradient(180deg, #ffb340 0%, #e07a00 100%); }
 .tel-ic.ic-rad { background: linear-gradient(180deg, #ff5e7e 0%, #fa233b 100%); }
 .tel-ic.ic-per { background: linear-gradient(180deg, #2c2c2e 0%, #161618 100%); border: 1px solid #ffffff26; }
 .tel-ic.ic-def { background: linear-gradient(180deg, #aeaeb2 0%, #636366 100%); }

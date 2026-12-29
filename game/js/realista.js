@@ -30,6 +30,7 @@ const rodaX = (v, a) => [v[0], v[1] * Math.cos(a) - v[2] * Math.sin(a), v[1] * M
 const barra = (s, a) => { const d = V(s * .17, -.019, -.075).normalize(), z = d.clone().negate(), y = V(0, Math.sin(a), -Math.cos(a)); y.addScaledVector(z, -y.dot(z)).normalize(); const x = y.clone().cross(z); return [x.toArray(), y.toArray()]; };
 export const PEGAS = {
   1: { '-1': [2, [0, -.040, -.012], .016, ...punho(.28)], 1: [5, [.012, -.052, .012], .034, ...punho(.12)] },
+  esq: { '-1': [2, [0, -.040, -.012], .016, ...punho(.28)], 1: [2, [0, -.040, -.012], .016, ...punho(.28)] },   // a mesma pistola, na mão esquerda
   2: { '-1': [2, [0, .004, -.060], .019, ...punho(.80)], 1: [3, [0, .040, .355], .026, ...fuste(-.45)] },
   3: { '-1': [2, [0, -.006, -.056], .020, ...punho(.80)], 1: [3, [0, .020, .30], .024, ...fuste(-.45)] },
   muro: { 1: [6, [0, 0, 0], .004, [0, 1, 0], [0, 0, -1]], '-1': [6, [0, 0, 0], .004, [0, -1, 0], [0, 0, -1]] },
@@ -42,7 +43,7 @@ const POR = {
   nelo: [['h2', 'h2'], ['h9', 'h2'], ['h1', 'h9']], homem: [['h1', 'h1'], ['h3', 'h3'], ['h4', 'h4'], ['h5', 'h5'], ['h1', 'h4'], ['h3', 'h5'], ['h9', 'h9']],
   rapaz: [['h7', 'h9'], ['h9', 'h9'], ['h2', 'h9'], ['h7', 'h5'], ['h9', 'h5']], mecanico: [['h11', 'h10'], ['h12', 'h12'], ['h11', 'h4']], esguio: [['h5', 'h5'], ['h2', 'h1'], ['h3', 'h1']],
   velhote: [['h8', 'h8'], ['h4', 'h8'], ['h3', 'h6'], ['h1', 'h8']], mulher: [['m2', 'm2'], ['m4', 'm4'], ['m1', 'm1'], ['m5', 'm5']], lidia: [['m1', 'm1'], ['m5', 'm5'], ['m4', 'm4']],
-  vizinha: [['m3', 'm3'], ['m2', 'm3']], avo: [['m3', 'm3'], ['m2', 'm3']], gnr: [['h13', 'h13'], ['h13', 'h1'], ['h13', 'h3']], largo: [['h7', 'h10']], dono: [['h6', 'h6']]
+  vizinha: [['m3', 'm3'], ['m2', 'm3']], avo: [['m3', 'm3'], ['m2', 'm3']], gnr: [['h13', 'h13'], ['h13', 'h1'], ['h13', 'h3']], largo: [['h7', 'h10']], dono: [['h6', 'h6']], vendedor: [['h3', 'h3']]
 };
 // roupas de quem joga, pela ordem de OUTFITS: [corpo, tingir com as cores da roupa?]
 const ROUPA = { nelo: [['h2', 0], ['h7', 1], ['h9', 1], ['h3', 0], ['h1', 1], ['h1', 0], ['h6', 0]], lidia: [['m1', 0], ['m1', 1], ['m1', 1], ['m1', 1], ['m1', 1], ['m1', 1], ['m1', 1]] };

@@ -9,6 +9,8 @@ import { START } from './missions.js';
 import { texto, naPagina } from './rede.js';
 import { VERSAO, versao } from './versao.js';
 import { clamp, dist } from './util.js';
+import { TYPES } from './vehicles.js';
+import { manda, naRua, arranjo } from './garagem.js';
 
 const STORAGE = 'cmfixe-tel';
 const NUM_STORAGE = 'cmfixe-num';
@@ -53,6 +55,7 @@ const IC = {
   msg: '<svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.8 8.8 0 0 1-3.8-.9L3 21l1.9-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>',
   con: '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
   enc: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+  car: '<svg viewBox="0 0 24 24"><path d="M4 16.500v-4l2-5.200A2 2 0 0 1 7.900 6h8.200a2 2 0 0 1 1.900 1.300l2 5.200v4zM4 12.500h16M5.500 16.500V19M18.500 16.500V19"/><path d="M7.500 14.500h.01M16.500 14.500h.01"/></svg>',
   gps: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 1 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
   seta: '<svg viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>',
   rad: '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
@@ -717,6 +720,7 @@ export class Telemovel {
   }
 
   abre() {
+    if (this.G.stand?.aberto || this.G.malas?.aberto) return;
     if (this.G.state !== 'play' || this.G.carta) return;
     if (this.aberto) return;
     this.aberto = true;
@@ -1397,6 +1401,7 @@ export class Telemovel {
     else if (this.ecra === 'contactos') this.desenhaContactos();
     else if (this.ecra === 'encontrar') this.desenhaEncontrar();
     else if (this.ecra === 'gps') this.desenhaGps();
+    else if (this.ecra === 'garagem') this.desenhaGaragem();
     else if (this.ecra === 'radio') this.desenhaRadio();
     else if (this.ecra === 'perfil') this.desenhaPerfil();
     else if (this.ecra === 'definicoes') this.desenhaDefinicoes();
@@ -1493,6 +1498,7 @@ export class Telemovel {
       ['contactos', 'Contactos', 'ic-con', IC.con, dropN > 0 ? String(dropN) : '', 'azul'],
       ['encontrar', 'Encontrar', 'ic-enc', IC.enc, locN > 0 ? String(locN) : '', 'verde'],
       ['gps', 'Mapas', 'ic-gps', IC.gps, '', ''],
+      ['garagem', 'Garagem', 'ic-gar', IC.car, '', ''],
       ['radio', 'Música', 'ic-rad', IC.rad, '', ''],
       ['perfil', 'Carteira', 'ic-per', IC.per, '', ''],
       ['definicoes', 'Definições', 'ic-def', IC.def, '', ''],
@@ -2474,6 +2480,24 @@ export class Telemovel {
   }
 
   // ---------- 7. Música / Rádio
+// os carros comprados: onde estão, e pedir que os tragam (garagem.js)
+  desenhaGaragem() {
+    const G = this.G, view = el('div', 'tel-app-view'), sc = el('div', 'tel-scroll'), pad = el('div', 'tel-pad');
+    view.append(this.cabecalho('Garagem', G.garagem.length ? `${G.garagem.length} em teu nome` : 'Nenhum carro em teu nome'));
+    if (!G.garagem.length) pad.append(el('div', 'tel-vazio', 'Ainda não compraste nenhum carro. O stand é na MirandaCar, na estrada N373.'));
+    for (const q of G.garagem) {
+      const v = naRua(G, q), card = el('div', 'tel-card'), r = el('div', 'tel-row'), rc = el('div', 'tel-row-c'), acts = el('div', 'tel-acts'), cor = el('div', 'tel-av sm');
+      cor.style.background = '#' + (v ? v.col.getHex() : q.c).toString(16).padStart(6, '0');
+      const b = (t, cls, fn) => { const e = el('button', cls, t); e.type = 'button'; e.addEventListener('click', fn); acts.append(e); };
+      rc.append(el('b', '', TYPES[q.t].name), el('small', '', `${q.p} · ${q.av ? 'para arranjar' : v ? v === G.dentro ? 'vais nele' : `a ${Math.round(dist(v, G.focus()))} m` : 'guardado'}`));
+      if (v && v !== G.dentro) b('GPS', 'tel-act', () => this.marcaGps(v.x, v.z, TYPES[q.t].name));
+      if (v !== G.dentro || !v) b(q.av ? `Arranjar, ${arranjo(q)} €` : 'Trazer', 'tel-act pri', () => { const t = manda(G, q); if (t) G.hud.toast(t); this.som('telTap'); this.desenha(); });
+      r.append(cor, rc, acts); card.append(r); pad.append(card);
+    }
+    if (!G.garagem.length) { const s = G.shops.find(s => /miranda/i.test(s.name)); if (s) { const b = el('button', 'tel-act pri', 'Marcar o stand no GPS'); b.type = 'button'; b.addEventListener('click', () => this.marcaGps(s.x, s.z, 'MirandaCar')); pad.append(b); } }
+    sc.append(pad); view.append(sc); this.elCorpo.append(view);
+  }
+
   desenhaRadio() {
     const G = this.G;
     const view = el('div', 'tel-app-view');

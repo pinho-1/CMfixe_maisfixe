@@ -8,11 +8,12 @@ import { PR, marcaLeve, marcaRealce, realceMax } from './nivel.js';
 import { Ricochete, junta } from './ricochete.js';
 import { passosCeu, tinge } from './ceu.js';
 import { PV, quer, realca } from './realce.js';
+import { VIS } from './aspeto.js';
 
-export const LIGA = { cor: 1, cantos: 0, luz: 0, relevo: 0, vidros: 0, verde: 0, relva: 0, gente: 0 };
+export const LIGA = { cor: 1, cantos: 0, luz: 0, relevo: 0, vidros: 0, verde: 0, relva: 0, gente: 0, foto: 0, raios: 0 };
 // p: as partes da qualidade escolhida (nivel.js), cada uma de 0 a 2
 export const niveis = p => {
-  const L = p.luz, T = p.tex; Object.assign(LIGA, { cor: 1, cantos: +(L > 0), luz: +(L > 0), relevo: +(T > 0), vidros: +(T > 0), verde: +(p.veg > 0), relva: +(p.veg > 1), gente: +(T > 0) });
+  const L = p.luz, T = p.tex; Object.assign(LIGA, { cor: 1, cantos: +(L > 0), luz: +(L > 0), relevo: +(T > 0), vidros: +(T > 0), verde: +(p.veg > 0), relva: +(p.veg > 1), gente: +(T > 0), foto: +(T > 1), raios: +(L > 1) });
   Object.assign(quer, { ao: +(L > 0), contacto: +(L > 1), luz: +(L > 1), som: p.som, normais: +(T > 1), rug: +(T > 1), var: +(T > 1) }); passosCeu.value = L ? 20 : 8;
 };
 // quando a automática vê o jogo lento, tira primeiro o que mais pesa, a começar pela luz e pelos materiais (se teve de os tirar todos, da próxima vez abre já com menos). Devolve se ainda havia o que tirar
@@ -57,6 +58,11 @@ class Passes {
       c*=mix(vec3(1.),mix(vec3(.50,.55,.64),vec3(.8),n),1.-k.x); c+=texture2D(tB,v).rgb*mix(.35,.38,n)*(1.-c*.7); gl_FragColor=vec4(c,1.); }`, { tC: { value: null }, tA: { value: null }, tB: { value: null }, tK: { value: null }, px: this.u.px, n: U.night, uA: { value: 0 }, uK: { value: 0 } });
   }
   contacto(G, cam) { const S = this.uS, s = G.sun.shadow, L = S.Lw.value.copy(G.sun.position).sub(G.sun.target.position).normalize(); S.sm.value = s.map?.texture || null; S.sOn.value = s.map ? 1 : 0; S.sM.value.copy(s.matrix); S.cW.value.copy(cam.matrixWorld); S.Lv.value.copy(L).transformDirection(cam.matrixWorldInverse); this.K ||= new THREE.WebGLRenderTarget(this.W, this.H, { depthBuffer: false }); if (this.K.width !== this.W || this.K.height !== this.H) this.K.setSize(this.W, this.H); this.faz(this.mK, this.K); }
+  // raios de sol ao fim da tarde: o céu claro à volta do sol, arrastado para fora; as árvores e as casas cortam-no
+  raios(cam) { const d = U.sol.value, k = U.night.value > .02 ? 0 : this.ouro || 0; if (k < .05) return; const p = this._p ||= new THREE.Vector3(), f = this._f ||= new THREE.Vector3(); cam.getWorldDirection(f); const fr = f.dot(d); if (fr < .12) return; p.copy(d).multiplyScalar(500).add(cam.position).project(cam);
+    this.mR ||= tela(PROF + `uniform sampler2D tC; uniform vec2 s; uniform float a; void main(){ vec2 d=(s-v)*.92/28.; float g=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); vec2 u=v+d*g; float o=0.,w=1.,W=0.; for(int i=0;i<28;i++){ vec2 q=clamp(u,vec2(.002),vec2(.998)); float z=zv(q); vec2 e=(q-s)*vec2(a,1.); o+=w*smoothstep(150.,300.,z)*exp(-dot(e,e)*5.); W+=w; w*=.955; u+=d; } gl_FragColor=vec4(o/W); }`, { ...this.u, tC: { value: null }, s: { value: new THREE.Vector2() }, a: { value: 1 } });
+    this.mR2 ||= (() => { const m = tela(`uniform sampler2D tR; uniform vec2 px; uniform float k; void main(){ float r=0.; for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++) r+=texture2D(tR,v+vec2(i,j)*px*3.).x; r/=9.; r=r*.55+r*r*.6; gl_FragColor=vec4(vec3(1.,.70,.36)*r*k,1.); }`, { tR: { value: null }, px: this.u.px, k: { value: 0 } }); m.blending = THREE.CustomBlending; m.blendEquation = THREE.AddEquation; m.blendSrc = THREE.OneMinusDstColorFactor; m.blendDst = THREE.OneFactor; m.transparent = true; return m; })();
+    if (!this.R || this.R.width !== this.W >> 1) { this.R?.dispose(); this.R = new THREE.WebGLRenderTarget(this.W >> 1, this.H >> 1, { depthBuffer: false }); } this.mR.uniforms.s.value.set(p.x * .5 + .5, p.y * .5 + .5); this.mR.uniforms.a.value = this.W / this.H; this.faz(this.mR, this.R); const ac = this.ren.autoClear; this.ren.autoClear = false; this.mR2.uniforms.tR.value = this.R.texture; this.mR2.uniforms.k.value = k * .95 * Math.min(1, (fr - .12) * 2.2); this.faz(this.mR2, null); this.ren.autoClear = ac; }
   larga() { for (const k of ['A', 'M', 'N', 'O', 'Q']) this[k]?.dispose(); this.W = 0; }
   mede() { const s = this.ren.getDrawingBufferSize(new THREE.Vector2()), w = s.x, h = s.y; if (this.W === w && this.H === h) return; this.W = w; this.H = h; this.larga(); this.W = w;
     const t = new THREE.DepthTexture(w, h, THREE.UnsignedIntType), A = this.A = new THREE.WebGLRenderTarget(w, h, { samples: 4, depthTexture: t }); A.isXRRenderTarget = true; A.texture.colorSpace = THREE.SRGBColorSpace; A.texture.internalFormat = 'RGBA8';   // mesmas cores do ecrã, já com o tratamento de cor
@@ -67,7 +73,7 @@ class Passes {
     u.tD.value = this.A.depthTexture; u.px.value.set(1 / this.W, 1 / this.H); u.P.value.set(e[14], e[10], 1 / e[0], 1 / e[5]);
     if (PV.ao || PV.contacto) this.uS || this.novas(); this.faz(PV.ao ? this.mA2 : this.mA, this.M); if (PV.contacto) this.contacto(G, cam); this.mB.uniforms.tA.value = this.M.texture; this.faz(this.mB, this.N);
     this.mC.uniforms.tC.value = this.A.texture; this.faz(this.mC, this.O); this.mG.uniforms.tC.value = this.O.texture; this.mG.uniforms.d.value.set(1.6 / this.O.width, 0); this.faz(this.mG, this.Q); this.mG.uniforms.tC.value = this.Q.texture; this.mG.uniforms.d.value.set(0, 1.6 / this.O.height); this.faz(this.mG, this.O);
-    const mf = PV.ao || PV.contacto ? this.mF2 : this.mF, F = mf.uniforms; if (mf === this.mF2) { F.uA.value = PV.ao; F.uK.value = PV.contacto; F.tK.value = this.K?.texture || null; } F.tC.value = this.A.texture; F.tA.value = this.N.texture; F.tB.value = this.O.texture; this.faz(mf, null); r.shadowMap.needsUpdate = sh;
+    const mf = PV.ao || PV.contacto ? this.mF2 : this.mF, F = mf.uniforms; if (mf === this.mF2) { F.uA.value = PV.ao; F.uK.value = PV.contacto; F.tK.value = this.K?.texture || null; } F.tC.value = this.A.texture; F.tA.value = this.N.texture; F.tB.value = this.O.texture; this.faz(mf, null); if (VIS.ouro && LIGA.raios && LIGA.luz) { this.ouro = G._ouro; this.raios(cam); } r.shadowMap.needsUpdate = sh;
   }
 }
 
@@ -108,21 +114,28 @@ const relva = G => { if (!G._relva) { G._relva = new Relva(G.w, G.scene); if (G.
 const acesa = G => { if (!G._ric && (LIGA.luz || quer.luz || quer.normais || quer.rug || quer.var)) G._ric = new Ricochete(G, G._relva ? [G._relva.mat] : []); };
 export const acende = async G => { await realca(G); acesa(G); };
 export function pinta(G) {
-  realca(G); acesa(G); const L = LIGA; U.fx.value.set(L.relevo, L.vidros, L.verde, L.gente);
+  realca(G); acesa(G); fotos(); U.vNo.value = VIS.noite && LIGA.luz ? 1 : 0; U.vPa.value = VIS.parede && LIGA.relevo ? 1 : 0; U.vCh.value = VIS.chao && U.fA.value && U.fN.value && LIGA.foto ? 1 : 0; const L = LIGA; U.fx.value.set(L.relevo, L.vidros, L.verde, L.gente);
   if (G._ric) { if (L.luz) { G.w.poolMat.color.setScalar(U.night.value * .07); G._ric.passo(); } else G._ric.apaga(); }
   if (L.relva) { const p = G.cam.position; relva(G).grupo.visible = true; G._relva.passo(p.x, p.z); } else if (G._relva) G._relva.grupo.visible = false;
   if (L.cantos) { (G._pas ||= new Passes(G.ren)).pinta(G.scene, G.cam, G); return; } if (G._pas) { G._pas.larga(); G._pas = null; }
   G.ren.render(G.scene, G.cam);
 }
 
+// fotografias do chão (Poly Haven e ambientCG, CC0): alcatrão, pedra e terra. Se não chegarem, o chão fica como estava
+let pedidas = false; const vazia = () => { const t = new THREE.DataArrayTexture(new Uint8Array(4).fill(128), 1, 1, 1); t.needsUpdate = true; return t; };
+const folha = async f => { const im = await createImageBitmap(await (await fetch(new URL('../data/' + f, import.meta.url))).blob()), S = im.width, n = im.height / S, c = document.createElement('canvas'); c.width = S; c.height = S * n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const t = new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0, 0, S, S * n).data.buffer), S, S, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; };
+const fotos = () => { if (!VIS.chao || !LIGA.foto || pedidas) return; pedidas = true; Promise.all([folha('chao-cor.jpg'), folha('chao-rel.jpg')]).then(([a, b]) => { U.fA.value = a; U.fN.value = b; }).catch(() => { }); };
+
 const CLARO = new THREE.Color(0xe9f1f7);
 // luz do dia: sol mais quente, sombras puxadas ao azul do céu, céu mais fundo. gold vai de 0 a 1 ao fim da tarde
 const T = { sol: 0xffd08c, tarde: 0xff8a3a, ceu: 0xb0ceff, chao: 0xd2c0a2, topo: 0x1f62ae, hor: 0xe6dcc6, hor2: 0xf2a45c, lua: 0x8ea6dc, noite: 0x56689a }; for (const k in T) T[k] = new THREE.Color(T[k]);
+const OU = { sol: 0xffa23c, sombra: 0xa8b4cc, chao: 0xe0a868, hor: 0xffc474, topo: 0x3f78b4 }; for (const k in OU) OU[k] = new THREE.Color(OU[k]);
 export function afina(G, k, gold) {
   const S = G.skyU, n = 1 - k; G.sun.shadow.normalBias = .3;
   if (n > .5) G.sun.color.copy(T.lua); G.sun.intensity *= 1 + .30 * k; G.sun.color.lerp(gold > .4 ? T.tarde : T.sol, (.55 - .1 * gold) * k); G.hemi.intensity *= 1 - .06 * k; G.hemi.color.lerp(T.ceu, .4 * k * (1 - gold * .5)); G.hemi.groundColor.lerp(T.chao, .6 * k); if (n > .5) G.hemi.color.lerp(T.noite, .3 * n);
   if (PV.luz) { G.sun.intensity *= 1 + .30 * k; G.hemi.intensity *= 1 - .20 * k; S.hor.value.lerp(CLARO, .16 * k * (1 - gold)); }
   if (LIGA.luz) G.hemi.intensity *= 1 - .22 * k * (1 - gold) + .16 * gold;
   S.top.value.lerp(T.topo, .75 * k * (1 - gold)); S.hor.value.lerp(T.hor, .45 * k * (1 - gold)).lerp(T.hor2, .35 * gold);
+  G._ouro = 0; if (VIS.ouro) { const o = G._ouro = Math.min(1, gold * 1.15); G.sun.color.lerp(OU.sol, .80 * o); G.sun.intensity *= 1 + .38 * o; G.hemi.color.lerp(OU.sombra, .55 * o); G.hemi.groundColor.lerp(OU.chao, .5 * o); S.hor.value.lerp(OU.hor, .62 * o); S.top.value.lerp(OU.topo, .6 * o); }
   tinge(G, k, gold);
 }

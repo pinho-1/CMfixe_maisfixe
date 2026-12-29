@@ -1,0 +1,25 @@
+/* Catálogo da MirandaCar: ficha à esquerda, categorias e modelos à direita, e o carro a rodar ao meio */
+body.cat #hud>:not(#catalogo):not(#toasts){visibility:hidden}
+#catalogo{position:fixed;inset:0;z-index:5;pointer-events:none;color:var(--cal);text-shadow:none}
+#catalogo button{pointer-events:auto;touch-action:manipulation}
+#catalogo::before{content:"";position:absolute;inset:0;background:linear-gradient(#0009,#0000 34%),linear-gradient(0deg,#000b,#0000 38%)}
+.ct-esq{position:absolute;left:clamp(16px,3.4vw,52px);top:clamp(12px,3.6vh,38px);width:min(420px,50vw);text-shadow:0 1px 5px #000b}
+.ct-esq.ct-baixo{top:auto;bottom:clamp(12px,3.6vh,38px);width:min(600px,50vw)}
+.ct-cat{font-size:20px;font-weight:700;color:var(--ocre)}
+.ct-nome{font-size:clamp(34px,5.4vw,66px);line-height:.94;margin:2px 0 6px}
+.ct-preco{font:700 clamp(24px,3vw,36px)/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.ct-barras{display:grid;grid-template-columns:1fr 1fr;gap:9px 22px;margin:0 0 16px}
+.ct-b{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:4px 10px;font-size:18px;font-weight:600}
+.ct-b i{height:7px;background:#0009;border-radius:2px;overflow:hidden}.ct-b u{display:block;height:100%;background:var(--cal);transition:width .35s}.ct-b{position:relative}.ct-b b{position:absolute;right:0;bottom:calc(50% + 5px);font-size:15px;line-height:1}
+.ct-cores{display:flex;gap:10px;flex-wrap:wrap}.ct-cores button{width:44px;height:44px;min-height:0;padding:0;border-radius:50%;border:2px solid #ffffff59}.ct-cores button.on{border-color:#fff;box-shadow:0 0 0 3px #14171a,0 0 0 5px var(--ocre)}
+.ct-dir{position:absolute;right:0;top:0;bottom:0;width:min(390px,44vw);background:#14171af2;display:flex;flex-direction:column;padding:clamp(12px,2.6vh,24px) clamp(12px,1.6vw,22px);gap:clamp(8px,1.8vh,16px);pointer-events:auto}
+.ct-topo{display:flex;align-items:center;gap:12px}.ct-topo>b{font:700 30px/1 "Barlow Condensed","Arial Narrow",sans-serif}.ct-topo span{margin-left:auto;white-space:nowrap;font-size:20px;font-weight:700}.ct-topo .falta,.ct-lista .falta{color:#ff8a7d}
+.ct-x{width:44px;height:44px;min-height:0;padding:0;font-size:20px;background:none;border:0}
+.ct-cats{display:flex;flex-wrap:wrap;gap:6px}.ct-cats button{min-height:40px;padding:0 12px;font-size:18px;background:#ffffff12;border:0}.ct-cats button.on{background:var(--cal);color:var(--ink)}
+.ct-lista{flex:1;min-height:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column}
+.ct-lista button{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;min-height:60px;border:0;border-bottom:1px solid #ffffff1a;border-radius:0;background:none;flex:none}.ct-lista span{display:grid;gap:4px;flex:1;min-width:0}.ct-lista b{font-size:22px}.ct-lista small{font-size:16px;color:#ffffffa6}.ct-lista i{font-style:normal;font-size:20px;font-weight:700;white-space:nowrap}
+.ct-lista button.on{background:#ffffff1f;box-shadow:inset 4px 0 var(--ocre)}
+#catalogo .ct-compra{width:100%;font-size:24px;min-height:54px;text-transform:none;letter-spacing:0}#catalogo .ct-compra.certo{background:#7ddc7d}#catalogo .ct-compra:disabled{background:#33393e;color:#ffffffb3;opacity:1}
+.ct-nota{font-size:16px;color:#ffffff99}.touch .ct-nota{display:none}
+@media(max-height:460px){.ct-cat{font-size:16px}.ct-barras{gap:6px 14px;margin:0 0 9px}.ct-b{font-size:15px;grid-template-columns:78px 1fr}.ct-b b{font-size:13px;bottom:calc(50% + 4px)}.ct-cores button{width:36px;height:36px}.ct-topo>b{font-size:24px}.ct-topo span{font-size:17px}.ct-cats button{min-height:36px;padding:0 9px;font-size:16px}.ct-lista button{min-height:46px;padding:5px 10px}.ct-lista b{font-size:19px}.ct-lista small{font-size:14px}#catalogo .ct-compra{min-height:44px;font-size:20px}}
+@media(max-aspect-ratio:1/1){.ct-dir{left:0;top:auto;width:auto;height:52vh}.ct-esq{width:calc(100vw - 32px)}.ct-esq.ct-baixo{bottom:calc(52vh + 12px);width:calc(100vw - 32px)}.ct-nome{font-size:38px}.ct-cats{flex-wrap:nowrap;overflow-x:auto;flex:none}.ct-cats button{flex:none}}

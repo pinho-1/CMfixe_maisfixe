@@ -21,6 +21,9 @@ Visto nas três fotografias do Ivan, numa vista a 360 graus de maio de 2021, nas
 - Mega dos Cachorros, na ponta do triângulo de alcatrão, com duas mesas corridas e quatro bancos de madeira. Come-se lá (E). As letras são as do jogo; o emblema redondo do telhado não foi copiado, há uma tabuleta simples com o nome.
 - O parque de campismo não tem rede do lado do santuário: fecham-no as paredes da ermida e da praça (indicação do Ivan).
 
+## Barraca das farturas (fotografia do Ivan, 29/12/2026)
+- Farturas Galhetas, encostada ao muro do banco corrido, entre a pérgola e o monumento. Letras do jogo e espirais desenhadas por nós; os painéis de dentro são simplificados.
+
 ## Parque de campismo (indicações do Ivan, 29/12/2026)
 - Alargado 15 m para nordeste. Segundo portão, virado para o lado da quinta, com um caminho de terra batida por trás da ermida e rente à casa até ao estacionamento; o murete em curva acaba antes da casa para se passar.
 - Um caminho por dentro liga os dois portões. As tendas (14, de quatro feitios) e os candeeiros estão em TENDAS e POSTES, em `enxara.js`; os sítios são escolhidos por nós.

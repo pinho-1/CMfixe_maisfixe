@@ -7,7 +7,7 @@ import { conduz } from './garagem.js';
 import { clamp, damp } from './util.js';
 import { virado } from './pneus.js';
 
-const CABEM = { z350: 4, impreza: 7, evo: 7, rx7: 4, mustang: 7, skyline: 7, m4: 7, supra: 5, grilo: 4, sardinha: 6, lebre: 6, falcao: 4, aguia: 3, raposa: 8, taxi: 8, guarda: 8, lobo: 10, cegonha: 10, javali: 12, ceifeira: 12, carrinha: 16, bm118: 7, panda: 6, corsa: 6, classea: 7, serie3: 8, a4: 9, gtr: 5, porsche: 3, urus: 12, ferrari: 3, mclaren: 3, lambo: 2, f40: 2, bugatti: 1, p206: 6, punto: 6, golf4: 7, saxo: 5, ibiza: 6, fiesta: 6, c2cv: 5, uno: 5, classec: 9, passat: 11, serie5: 10, a6: 10, golf7: 7, focus: 7, octavia: 11 };
+const CABEM = { wrangler: 6, landcruiser: 14, x6: 11, range: 13, cayenne: 13, g63: 13, z350: 4, impreza: 7, evo: 7, rx7: 4, mustang: 7, skyline: 7, m4: 7, supra: 5, grilo: 4, sardinha: 6, lebre: 6, falcao: 4, aguia: 3, raposa: 8, taxi: 8, guarda: 8, lobo: 10, cegonha: 10, javali: 12, ceifeira: 12, carrinha: 16, bm118: 7, panda: 6, corsa: 6, classea: 7, serie3: 8, a4: 9, gtr: 5, porsche: 3, urus: 12, ferrari: 3, mclaren: 3, lambo: 2, f40: 2, bugatti: 1, p206: 6, punto: 6, golf4: 7, saxo: 5, ibiza: 6, fiesta: 6, c2cv: 5, uno: 5, classec: 9, passat: 11, serie5: 10, a6: 10, golf7: 7, focus: 7, octavia: 11 };
 export const espaco = t => CABEM[t] || 0;
 export const abreMala = (t, L) => Array.from({ length: espaco(t) }, (_, i) => { const q = Array.isArray(L) ? L[i] : null; return Array.isArray(q) && Object.hasOwn(ITENS, q[0]) && q[1] >= 1 ? [q[0], Math.min(cheio(q[0]), q[1] | 0)] : null; });
 export const temCoisas = v => !!v?.ml?.some(Boolean);

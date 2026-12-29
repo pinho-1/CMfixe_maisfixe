@@ -4,9 +4,9 @@ import { PRETO, BR, LAR, ret, circ, arred, espelhoLat } from './carrocaria.js';
 import { MARCAS as M, EMB, BOR, LUZ, TRASC, CR, chapa, poli, aro, traco, emb, nome, vidros, linha, farol, puxador, escape, escovas, escovaT, portas, grelha, aba, antena, nevoeiro, single } from './marcas.js';
 
 const NEGRO = [.02, .02, .022], CH = [.62, .62, .62], PRATA = [.55, .56, .58], VERM = [.72, .012, .018], LED = [.95, .07, .06], smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const caixa = (c, y0, y1, x = .34) => c.cola('t', arred([[-x, y0], [x, y0], [x, y1], [-x, y1]], .02), CH, 1);
+export const caixa = (c, y0, y1, x = .34) => c.cola('t', arred([[-x, y0], [x, y0], [x, y1], [-x, y1]], .02), CH, 1);
 // ponteira em trapézio ou oval, só o recorte escuro com moldura
-const ponteira = (c, P) => { c.cola('t', arred(P, .02), CR, -1, { n: 2 }); const X = P.reduce((s, p) => s + p[0], 0) / P.length, Y = P.reduce((s, p) => s + p[1], 0) / P.length; c.cola('t', arred(P.map(([x, y]) => [X + (x - X) * .84, Y + (y - Y) * .72]), .016), [.012, .012, .012], 0, { n: 3 }); };
+export const ponteira = (c, P) => { c.cola('t', arred(P, .02), CR, -1, { n: 2 }); const X = P.reduce((s, p) => s + p[0], 0) / P.length, Y = P.reduce((s, p) => s + p[1], 0) / P.length; c.cola('t', arred(P.map(([x, y]) => [X + (x - X) * .84, Y + (y - Y) * .72]), .016), [.012, .012, .012], 0, { n: 3 }); };
 // ---------- Škoda: a seta com asa dentro do círculo
 EMB.skoda = (g, o, r) => { const C = chapa(g, o, r); poli(g, C, circ(0, 0, 1, 22), [.03, .035, .035], 0, 0); aro(g, C, .84, 1, CR, -1, .001, 22); poli(g, C, [[-.12, -.66], [.12, -.66], [.12, .10], [.36, .10], [0, .62], [-.36, .10], [-.12, .10]], CR, -1, .002); for (const y of [.02, -.22, -.46]) poli(g, C, [[.16, y - .08], [.60 + y * .25, y + .02], [.62 + y * .25, y + .12], [.16, y + .06]], CR, -1, .002); };
 
@@ -42,7 +42,7 @@ M.passat = { L: 4.769, W: 1.82, H: 1.47, r: .325, df: .91, dt: 3.622, aresta: .0
   } };
 
 // ---------- BMW Série 5 F10 (2010 a 2017): 4899 x 1860 x 1464, entre-eixos 2968
-const rinsL = (c, x0, x1, y0, y1, n = 8) => { const rim = arred([[x0, y0 + .02], [x1 - .05, y0], [x1, y0 + (y1 - y0) * .55], [x1 - .025, y1 - .006], [x0, y1]], [.03, .05, .06, .04, .03]); grelha(c, rim, { v: n, moldura: .015, cor: [.16, .16, .165], larg: .008, fundo: [.02, .02, .022] }); };
+export const rinsL = (c, x0, x1, y0, y1, n = 8) => { const rim = arred([[x0, y0 + .02], [x1 - .05, y0], [x1, y0 + (y1 - y0) * .55], [x1 - .025, y1 - .006], [x0, y1]], [.03, .05, .06, .04, .03]); grelha(c, rim, { v: n, moldura: .015, cor: [.16, .16, .165], larg: .008, fundo: [.02, .02, .022] }); };
 M.serie5 = { L: 4.899, W: 1.86, H: 1.464, r: .337, df: .83, dt: 3.798, aresta: .045, coroa: 2.4, porta: [1.56, 2.80], roda: 'bmw', pneu: .12, era: 'cd', chapa: [.38, .755], tampa: [.68, .56], bancos: rgb(0x4a3526),
   ombro: [[.42, .75], [.85, .84], [1.55, .915], [2.9, .96], [3.9, .99], [4.6, .985], [4.899, .965]], dorso: [[0, .725], [.1, .75], [.3, .82], [.7, .895], [1.3, .958], [1.6, .985], [2.9, .99], [4.0, 1.02], [4.5, 1.035], [4.8, 1.04], [4.899, 1.025]],
   fr: [[.16, .15], [.25, .05], [.38, .004], [.5, 0], [.62, .018], [.74, .06]], tr: [[.22, .14], [.33, .03], [.47, 0], [.58, .008], [.64, .045], [.82, .05], [1.02, .02]], flanco: [[.17, .075], [.28, .026], [.40, .016], [.54, .022], [.68, .010], [.79, 0], [.9, .022], [1.04, .055]], capo: (x, d) => d < 1.6 ? .012 * smooth(.40, .24, Math.abs(x)) * smooth(1.6, 1.3, d) : 0,

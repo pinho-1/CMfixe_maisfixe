@@ -13,10 +13,11 @@ Visto nas três fotografias do Ivan, numa vista a 360 graus de maio de 2021, nas
 - Praça redonda a sul da ermida, com arena de terra, trincheira, bancadas e muro alto com um azulejo hexagonal.
 - Estacionamento de alcatrão velho, placa redonda com candeeiro de dois braços, muro caiado com banco corrido, monumento de pedra em forma de sino na ponta, murete baixo em curva com plátanos.
 - Pérgola (azul nas fotografias recentes, branca em 2021) com Cristo de braços abertos, dois quadros pretos, guardas de tijolo e escada para o parque.
-- Parque de plátanos sobre terra, entre o muro e o rio; pomar em linhas atrás; Monte da Enxara a norte.
+- Parque de plátanos sobre terra, entre o muro e o rio, com freixos, choupos, amieiros, salgueiros e loendros (contorno marcado pelo Ivan); atrás da ermida, o parque de campismo com árvores em linhas (indicação do Ivan), que leva rede a toda a volta e entrada ao pé da praça redonda, virada a poente; Monte da Enxara a norte.
 - Ponte baixa de betão com marcos de pedra dos dois lados e vegetação até à beira.
 - N 373: linhas brancas, sebes do lado poente, azinheiras e vedações de rede; olival dos dois lados na CM 1109.
 
 ## O que não se conseguiu ver
 - O chão do parque por baixo das árvores: não há mesas, grelhadores nem outro mobiliário no jogo, porque não se confirmou que existam.
+- A vedação do parque de campismo e o portão foram pedidos pelo Ivan: o tipo de rede e os pilares são à escolha, não copiados.
 - As traseiras da ermida, a divisão das bancadas e a cor dos armazéns da quinta são aproximadas. Ouguela não está feita.

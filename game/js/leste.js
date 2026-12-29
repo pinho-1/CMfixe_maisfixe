@@ -33,9 +33,13 @@ export function estradasLeste(rua) {
 }
 // a mais de 1 m de qualquer estrada ou dos sítios limpos
 const limpo = []; export const semMatoE = Q => { const X = Q.map(p => p[0]), Z = Q.map(p => p[1]); limpo.push([Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z), Q]); };
-let vias = null; E.seco = (x, z, m = 0) => {
+// a menos de m metros da berma de uma estrada ou caminho
+let vias = null; E.via = (x, z, m = 0) => {
   if (!E.on || !fina(x, z)) return false; if (!vias) { vias = new Map(); for (const r of J.ruas) for (let i = 0; i + 3 < r.p.length; i += 2) { const [a, b, c, d] = r.p.slice(i, i + 4).map(v => v / 10), n = Math.ceil(Math.hypot(c - a, d - b) / 25), t = [a, b, c, d, r.w / 2 + .4], ks = new Set(); for (let k = 0; k <= n; k++) for (const e of [-10, 10]) for (const f of [-10, 10]) ks.add(Math.floor((lerp(a, c, k / n) + e) / 50) + ',' + Math.floor((lerp(b, d, k / n) + f) / 50)); for (const k of ks) { let l = vias.get(k); if (!l) vias.set(k, l = []); l.push(t); } } }
-  for (const [a, b, c, d, h] of vias.get(Math.floor(x / 50) + ',' + Math.floor(z / 50)) || []) { const dx = c - a, dz = d - b, t = clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(x - a - dx * t, z - b - dz * t) < h + m) return true; }
+  for (const [a, b, c, d, h] of vias.get(Math.floor(x / 50) + ',' + Math.floor(z / 50)) || []) { const dx = c - a, dz = d - b, t = clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(x - a - dx * t, z - b - dz * t) < h + m) return true; } return false;
+};
+E.seco = (x, z, m = 0) => {
+  if (!E.on || !fina(x, z)) return false; if (E.via(x, z, m)) return true;
   for (const q of limpo) if (x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m && w.inPoly(x, z, q[4])) return true; return E.agua(x, z) !== null;
 };
 

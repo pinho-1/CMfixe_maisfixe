@@ -2455,6 +2455,7 @@ export class Telemovel {
       ...(G.w.hutchTrabalho ? [['Hutchinson', G.w.hutchTrabalho.entrada[0], G.w.hutchTrabalho.entrada[1], 'Trabalho na fábrica']] : []),
       ['Posto da GNR', G.post.x, G.post.z, 'Guarda'],
       ['Centro de saúde', G.hosp.x, G.hosp.z, 'Tratamentos'],
+      ...(G.w.enxara ? [['Santuário da Enxara', G.w.enxara.x, G.w.enxara.z, 'Ermida, praça e parque junto ao Xévora']] : []),
       ...G.marcos.slice(0, 6).map(m => [m.n, m.x, m.z, 'Marco da vila']),
     ];
     const vistos = new Set();

@@ -1,0 +1,22 @@
+# Santuário da Senhora da Enxara (29/12/2026)
+Visto nas três fotografias do Ivan, numa vista a 360 graus de maio de 2021, nas fotografias dos visitantes e na vista de cima do Google Maps. Nada foi copiado: nem imagens nem texturas. O traçado da estrada é do OpenStreetMap e o relevo é o SRTM.
+
+## Distância
+- Da Rua Major Talaya ao santuário são 9626 m de estrada; no jogo são 6064 m, menos 37 % (pedido do Ivan). A vila já está à escala verdadeira, por isso é a estrada cá fora que encolhe (para 49 %), com o mesmo feitio. Ponte, parque e santuário estão à escala 1:1. Para mudar: ESCALA em `ferramentas/enxara.py`, e correr `python3 ferramentas/enxara.py`.
+- `leste.js` tem o terreno, a estrada, o rio e o arvoredo; `enxara.js` tem o santuário. O campo de Caia continua em `caia.js`, que chama o de nascente por `C.leste`.
+
+## O que se viu
+- Ermida branca com barra azul, alpendre de três arcos (mais um de cada lado), brasão ao meio, óculo, janela do coro com grade branca, empena recortada com cruz, duas imagens, sino à esquerda e pináculo à direita sobre mísulas de telha. Oratório azul encostado à esquerda, portão de ferro em arco à direita.
+- Por dentro: nave branca com abóbada e frisos azul-claros, chão de tijoleira, bancos corridos de madeira, altares laterais em arco, retábulo branco com colunas de mármore cinzento e a imagem num nicho escuro.
+- Casa do santuário com o nome na empena, janelas com moldura azul e portadas castanhas, chaminé branca larga.
+- Largo de calçada com bancos de ripas, candeeiros de ferro, abrunheiro de folha roxa, cruzeiro preto e branco sobre degraus brancos, rampa amarela com quatro pilaretes.
+- Praça redonda a sul da ermida, com arena de terra, trincheira, bancadas e muro alto com um azulejo hexagonal.
+- Estacionamento de alcatrão velho, placa redonda com candeeiro de dois braços, muro caiado com banco corrido, monumento de pedra em forma de sino na ponta, murete baixo em curva com plátanos.
+- Pérgola (azul nas fotografias recentes, branca em 2021) com Cristo de braços abertos, dois quadros pretos, guardas de tijolo e escada para o parque.
+- Parque de plátanos sobre terra, entre o muro e o rio; pomar em linhas atrás; Monte da Enxara a norte.
+- Ponte baixa de betão com marcos de pedra dos dois lados e vegetação até à beira.
+- N 373: linhas brancas, sebes do lado poente, azinheiras e vedações de rede; olival dos dois lados na CM 1109.
+
+## O que não se conseguiu ver
+- O chão do parque por baixo das árvores: não há mesas, grelhadores nem outro mobiliário no jogo, porque não se confirmou que existam.
+- As traseiras da ermida, a divisão das bancadas e a cor dos armazéns da quinta são aproximadas. Ouguela não está feita.

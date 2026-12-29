@@ -1,0 +1,81 @@
+// O campo a nascente e a norte da vila, até ao Santuário da Senhora da Enxara: relevo, estrada, rio Xévora e arvoredo. Os dados vêm de ferramentas/enxara.py; o santuário está em enxara.js.
+// A estrada tem 63 % do comprimento verdadeiro (9,6 km passam a 6,1 km), com o mesmo feitio. A ponte, o parque e o santuário estão à escala.
+import { THREE, clamp, lerp, hash, rgb, Geo } from './util.js';
+import { groundMaterial } from './mats.js';
+import { C as CA, aguaMat } from './caia.js';
+
+export const E = CA.leste = { on: false }; let J, F, L, cls, dens, ang, w, X0, Z0, X1, Z1, NX, NZ, CE, FX0, FZ0, FN, FM, FC, tex, XV = 1400, ZV = -1600;
+const de64 = (t, K) => { const s = atob(t), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new K(a.buffer); };
+export async function leLeste() {
+  try {
+    [J, tex] = await Promise.all([fetch('data/enxara.json').then(r => { if (!r.ok) throw 0; return r.json(); }), new THREE.TextureLoader().loadAsync('data/enxara.jpg')]);
+    ({ x0: X0, z0: Z0, nx: NX, nz: NZ, c: CE, fx0: FX0, fz0: FZ0, fn: FN, fm: FM, f: FC } = J); X1 = X0 + NX * CE; Z1 = Z0 + NZ * CE; F = Float32Array.from(de64(J.h, Int16Array), v => v / 50); L = Float32Array.from(de64(J.fh, Int16Array), v => v / 50); cls = de64(J.cls, Uint8Array); dens = de64(J.dens, Uint8Array); ang = de64(J.ang, Uint8Array);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; E.o = J.o; E.J = J; E.on = true;
+  } catch (e) { console.warn('sem Enxara', e); }
+}
+export const ligaLeste = W => { w = W; };
+const malha = (H, x0, z0, n, m, c, x, z) => { let u = clamp((x - x0) / c, 0, n - .001), v = clamp((z - z0) / c, 0, m - .001); const i = u | 0, j = v | 0, o = j * (n + 1) + i; u -= i; v -= j; const a = H[o], b = H[o + 1], d = H[o + n + 1], e = H[o + n + 2]; return u + v < 1 ? a + (b - a) * u + (d - a) * v : e + (d - e) * (1 - u) + (b - e) * (1 - v); };
+const fina = (x, z) => x >= X0 && x <= X1 && z >= Z0 && z <= Z1;
+E.em = (x, z) => E.on && (x >= XV || z < ZV) && x > -XV;
+E.alt = (x, z) => fina(x, z) ? malha(F, X0, Z0, NX, NZ, CE, x, z) : malha(L, FX0, FZ0, FN, FM, FC, x, z);
+// pisos com altura própria: a ponte, a igreja, os degraus. min: só para quem está acima dessa altura
+const pisos = []; export const pisoE = (Q, y, min = -1e9) => { const X = Q.map(p => p[0]), Z = Q.map(p => p[1]); pisos.push({ Q, y, min, a: Math.min(...X), b: Math.max(...X), c: Math.min(...Z), d: Math.max(...Z) }); };
+E.chao = (x, z, y = 1e9) => { let h = null; if (x > X0 + 900) for (const p of pisos) if (x > p.a && x < p.b && z > p.c && z < p.d && y > p.min && w.inPoly(x, z, p.Q)) { const q = typeof p.y === 'function' ? p.y(x, z) : p.y; if (q !== null && (h === null || q > h)) h = q; } return h ?? E.alt(x, z) + .07; };
+E.agua = (x, z) => { if (!fina(x, z)) return null; const h = E.alt(x, z); return h < J.agua - .05 ? { y: J.agua, fundo: h } : null; };
+// limites: deste lado da vila só se passa pelo corredor da estrada
+E.limita = (q, m, W) => { if (!E.on) return false; const b = W.x0 + W.size; if (q.x < b - m) return false; const a0 = Z0 + 40 + m, a1 = Z1 - 40 - m; if (q.x <= b && (q.z < a0 || q.z > a1)) { q.x = b - m; q.z = clamp(q.z, W.z0 + m, W.z0 + W.size - m); return true; } q.x = Math.min(q.x, X1 - 40 - m); q.z = clamp(q.z, a0, a1); return true; };
+
+// ---------- estradas
+export function estradasLeste(rua) {
+  if (!E.on) return []; const n0 = w.nodes.length + (CA.on ? CA.J.nos.length : 0), N = J.nos.map(([x, z]) => ({ x: x / 10, z: z / 10, e: [] })), R = [], T = w.T, TAR = 8552315, VEL = 9800833; T.names.push('Estrada de Ouguela (N 373)', 'Estrada da Senhora da Enxara (CM 1109)', 'Senhora da Enxara'); const nm = T.names.length - 3, no = i => i < 0 ? w.nodes[-1 - i] : N[i], id = i => i < 0 ? -1 - i : n0 + i;
+  J.ruas.forEach((r, i) => { const t = r.c === 'track', q = rua([id(r.a), id(r.b), r.c, r.w * 10, 0, t ? -1 : i === 0 ? nm : i < 3 ? nm + 1 : nm + 2, 0, r.p, t ? 2 : i === 0 ? 0 : 5, t ? 0xa8916c : i === 0 ? TAR : i === 1 ? VEL : i === 2 ? 0xb5aa97 : 0x8f8c88, 0, r.vis || null], 2e5 + i); R.push(q); no(r.a).cx = 1; });
+  E.fecha = () => { w.nodes.push(...N); for (const r of R) { w.roads.push(r); w.nodes[r.a].e.push(r); if (r.b !== r.a) w.nodes[r.b].e.push(r); } }; return R;
+}
+// a mais de 1 m de qualquer estrada ou dos sítios limpos
+const limpo = []; export const semMatoE = Q => { const X = Q.map(p => p[0]), Z = Q.map(p => p[1]); limpo.push([Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z), Q]); };
+let vias = null; E.seco = (x, z, m = 0) => {
+  if (!E.on || !fina(x, z)) return false; if (!vias) { vias = new Map(); for (const r of J.ruas) for (let i = 0; i + 3 < r.p.length; i += 2) { const [a, b, c, d] = r.p.slice(i, i + 4).map(v => v / 10), n = Math.ceil(Math.hypot(c - a, d - b) / 25), t = [a, b, c, d, r.w / 2 + .4], ks = new Set(); for (let k = 0; k <= n; k++) for (const e of [-10, 10]) for (const f of [-10, 10]) ks.add(Math.floor((lerp(a, c, k / n) + e) / 50) + ',' + Math.floor((lerp(b, d, k / n) + f) / 50)); for (const k of ks) { let l = vias.get(k); if (!l) vias.set(k, l = []); l.push(t); } } }
+  for (const [a, b, c, d, h] of vias.get(Math.floor(x / 50) + ',' + Math.floor(z / 50)) || []) { const dx = c - a, dz = d - b, t = clamp(((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(x - a - dx * t, z - b - dz * t) < h + m) return true; }
+  for (const q of limpo) if (x > q[0] - m && x < q[1] + m && z > q[2] - m && z < q[3] + m && w.inPoly(x, z, q[4])) return true; return E.agua(x, z) !== null;
+};
+
+// ---------- terreno e rio
+export function terrenoLeste() {
+  if (!E.on) return; const g0 = groundMaterial(tex), gl = new THREE.MeshLambertMaterial({ color: 0xa3945f }), P = E.pedacos = [];
+  const faz = (H, x0, z0, n, m, c, ci, cj, cx, cz, mat, lods, salta) => {
+    const pos = [], nor = [], uv = [], h = (a, b) => H[clamp(b, 0, m) * (n + 1) + clamp(a, 0, n)], W = cx + 1, V = (i, j, d) => { pos.push(x0 + i * c, h(i, j) - d, z0 + j * c); uv.push(i / n, 1 - j / m); const nx = h(i - 1, j) - h(i + 1, j), nz = h(i, j - 1) - h(i, j + 1), l = Math.hypot(nx, 2 * c, nz); nor.push(nx / l, 2 * c / l, nz / l); };
+    for (let j = 0; j <= cz; j++) for (let i = 0; i <= cx; i++) V(ci + i, cj + j, 0); const O = []; for (let i = 0; i < cx; i++) O.push([i, 0]); for (let j = 0; j < cz; j++) O.push([cx, j]); for (let i = cx; i > 0; i--) O.push([i, cz]); for (let j = cz; j > 0; j--) O.push([0, j]); const base = pos.length / 3; for (const [i, j] of O) V(ci + i, cj + j, c * .4);
+    const A = [new THREE.Float32BufferAttribute(pos, 3), new THREE.Float32BufferAttribute(nor, 3), new THREE.Float32BufferAttribute(uv, 2)], out = [];
+    for (const p of lods) { const I = []; for (let j = 0; j < cz; j += p) for (let i = 0; i < cx; i += p) { if (salta?.(ci + i, cj + j)) continue; const o = j * W + i; I.push(o, o + W * p, o + p, o + (W + 1) * p, o + p, o + W * p); } if (!salta) for (let k = 0; k < O.length; k += p) { const a = O[k], b = O[(k + p) % O.length], ia = a[1] * W + a[0], ib = b[1] * W + b[0], sa = base + k, sb = base + (k + p) % O.length; I.push(ia, ib, sa, ib, sb, sa); }
+      if (!I.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', A[0]); g.setAttribute('normal', A[1]); g.setAttribute('uv', A[2]); g.setIndex(I); g.computeBoundingSphere(); const q = new THREE.Mesh(g, mat); q.receiveShadow = p === 1 && mat === g0; q.renderOrder = 3; q.visible = false; w.group.add(q); out.push(q); } if (out.length) P.push(out); };
+  for (let j = 0; j < NZ; j += 32) for (let i = 0; i < NX; i += 32) faz(F, X0, Z0, NX, NZ, CE, i, j, 32, 32, g0, [1, 2]);
+  const dentro = (i, j) => { const x = FX0 + (i + .5) * FC, z = FZ0 + (j + .5) * FC; return x > X0 && x < X1 && z > Z0 && z < Z1 || Math.abs(x) < 1300 && z > -1500 && z < 1100; }; for (let j = 0; j < FM; j += 30) for (let i = 0; i < FN; i += 28) faz(L, FX0, FZ0, FN, FM, FC, i, j, 28, 30, gl, [1], dentro);
+  // o Xévora: uma fita de água parada entre as margens
+  const g = new Geo({ aD: 1 }), p = []; for (let i = 0; i < J.rio.length; i += 2) p.push([J.rio[i] / 10, J.rio[i + 1] / 10]); const q = []; for (let i = 0; i + 1 < p.length; i++) { const n = Math.ceil(Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]) / 12); for (let k = 0; k < n; k++) q.push([lerp(p[i][0], p[i + 1][0], k / n), lerp(p[i][1], p[i + 1][1], k / n)]); }
+  const lado = q.map((c, i) => { const a = q[Math.max(0, i - 2)], b = q[Math.min(q.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; return [-24, -7, 7, 24].map(d => [c[0] + nx * d, J.agua, c[1] + nz * d]); }), D = [.05, 1.7, 1.7, .05];
+  for (let i = 0; i + 1 < lado.length; i++) for (let k = 0; k < 3; k++) { const [a, b, c, d] = [lado[i][k], lado[i][k + 1], lado[i + 1][k + 1], lado[i + 1][k]]; for (const [t, s] of [[[a, b, c], [k, k + 1, k + 1]], [[a, c, d], [k, k + 1, k]]]) g.tri(...t, [1, 1, 1], ...s.map(v => ({ aD: D[v] })), [0, 1, 0]); }
+  const m = E.rio = new THREE.Mesh(g.build(), aguaMat()); m.renderOrder = 5; m.visible = false; w.group.add(m);
+}
+E.longe = p => E.on && (p.x > XV + 60 || p.z < ZV - 60);
+E.perto = (x, z, r) => E.on && x > XV - r && z < Z1 + r;
+E.quanto = p => E.on ? Math.max(clamp((p.x - XV + 100) / 700, 0, 1), clamp((ZV + 100 - p.z) / 700, 0, 1)) : 0;
+E.ve = (p, view) => { if (!E.on) return; const fora = p.x > XV - 700 || p.z < ZV + 700; for (const q of E.pedacos) { const s = q[0].geometry.boundingSphere, d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius, on = d < view * 1.15 && fora; q[0].visible = on && (q.length < 2 || d < 420); if (q[1]) q[1].visible = on && d >= 420; } E.rio.visible = p.x > X0 + 700; };
+
+// ---------- arvoredo de uma quadrícula: olival em linhas, montado, mata do rio e as sebes da estrada
+const cel = (x, z) => { const i = Math.floor((x - X0) / CE), j = Math.floor((z - Z0) / CE); return i < 0 || j < 0 || i >= NX || j >= NZ ? -1 : j * NX + i; };
+E.uso = (x, z) => { const k = cel(x, z); return k < 0 ? 0 : cls[k]; };
+let sebes = null;
+E.arvores = (O, x0, z0, T) => {
+  if (!E.on || x0 + T < X0 || x0 > X1 || z0 + T < Z0 || z0 > Z1) return; const c = (x, z) => { const o = cel(x, z); return o < 0 ? [0, 0, 0] : [cls[o], dens[o] / 255, ang[o] / 255 * Math.PI]; }, poe = (x, z, k, s, m = 1.4) => { if (x > X0 + 3 && !w.push(x, z, 1).n && !E.seco(x, z, m)) O.push([x, z, k, s]); };
+  const pom = new Set(); for (let a = 6; a < T; a += 12.5) for (let b = 6; b < T; b += 12.5) { const q = c(x0 + a, z0 + b); if (q[0] === 1) pom.add(q[2]); }
+  for (const an of pom) { const C1 = Math.cos(an), S = Math.sin(an), e = 8, p = 6.5, R = 72, cx = x0 + 50, cz = z0 + 50, u0 = cx * C1 + cz * S, v0 = -cx * S + cz * C1; for (let v = Math.ceil((v0 - R) / e) * e; v < v0 + R; v += e) for (let u = Math.ceil((u0 - R) / p) * p; u < u0 + R; u += p) { const h = hash(u * .37, v * .71), x = u * C1 - v * S + (h - .5) * .9, z = u * S + v * C1 + (hash(v, u) - .5) * .6; if (x < x0 || z < z0 || x >= x0 + T || z >= z0 + T || h < .05) continue; const q = c(x, z); if (q[0] === 1 && q[2] === an) poe(x, z, 0, .85 + hash(x, z) * .4, 2.6); } }
+  for (let a = 0; a < 8; a++) for (let b = 0; b < 8; b++) for (let n = 0; n < 2; n++) { const X = x0 + a * 12.5, Z = z0 + b * 12.5, h = hash(X * .31 + n * 7, Z * .17), g = hash(Z * .23 + n * 3, X * .41), x = X + h * 12.5, z = Z + g * 12.5, [k] = c(x, z), r = hash(X + n, Z * 1.3); if (k === 7) { if (!n && r < .012) poe(x, z, 1, 1.1 + h * .5); } else if (k === 3) { if (r < (n ? .05 : .16)) poe(x, z, g < .85 ? 1 : 0, 1 + h * .7); else if (n && r < .12) poe(x, z, 22, .5 + h * .8); } else if (k === 5) { if (r < (n ? .5 : .72)) poe(x, z, g < .5 ? 10 : g < .8 ? 9 : 20, .8 + h * .7); } }
+  // sebes e azinheiras à beira da N 373, mais cerradas do lado poente
+  if (!sebes) { sebes = []; for (const r of J.ruas.slice(0, 2)) { let s = 0; for (let i = 0; i + 3 < r.p.length; i += 2) { const [a, b, c1, d] = r.p.slice(i, i + 4).map(v => v / 10), l = Math.hypot(c1 - a, d - b), tx = (c1 - a) / l, tz = (d - b) / l; for (let u = 0; u < l; u += 2.6, s += 2.6) for (const f of [-1, 1]) { const h = hash(s, f), t = hash(Math.floor(s / 70), f * 3); if (t > (f > 0 ? .30 : .16) || h > .62) continue; const q = r.w / 2 + 3 + hash(f, s) * 3; sebes.push([a + tx * u - tz * f * q, b + tz * u + tx * f * q, h < .13 ? 1 : h < .2 ? 10 : 20, h < .2 ? .9 + h * 2 : .9 + h * 1.2]); } } } }
+  for (const [x, z, k, s] of sebes) if (x >= x0 && x < x0 + T && z >= z0 && z < z0 + T) poe(x, z, k, s, .6);
+};
+// planta para o mapa e o radar
+export function plantaLeste() {
+  if (!E.on) return []; const L = [], cam = a => { const p = new Path2D(); for (let i = 0; i < a.length; i += 2) i ? p.lineTo(a[i] / 10, a[i + 1] / 10) : p.moveTo(a[i] / 10, a[i + 1] / 10); return p; }, G = [[r => r.c === 'track', 5, 3, '#6a6452'], [r => r.c === 'unclassified', 7.5, 5.4, '#a3a7a6'], [r => r.c === 'secondary', 10, 7.4, '#c2a468']]; L.push([cam(J.rio), '#4f87a0', 15]);
+  for (const [q, l] of G) for (const r of J.ruas.filter(q)) L.push([cam(r.p), '#1c2122', l]); for (const [q, , l, c] of G) for (const r of J.ruas.filter(q)) L.push([cam(r.p), c, l]); for (const p of E.casas || []) { const a = new Path2D(); p.forEach(([x, z], i) => i ? a.lineTo(x, z) : a.moveTo(x, z)); a.closePath(); L.push([a, '#9a7038']); } return L;
+}

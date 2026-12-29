@@ -8,7 +8,7 @@ const COR = new THREE.Color(0x1b4a4d), FUNDA = new THREE.Color(0x0b2529), NOITE 
 export const onda = (x, z, t) => .038 * Math.sin(x * .7 + z * .5 - t * 1.5) + .022 * Math.sin(x * 1.3 - z * .9 + t * 1.1);
 // a água neste ponto: { y, fundo } ou null; nas piscinas não há fundo para onde mergulhar
 export function acha(w, x, z) {
-  const a = CAIA.on && x < w.x0 ? CAIA.agua(x, z) : null; if (a) return a;
+  const a = CAIA.on && (x < w.x0 || CAIA.leste.em(x, z)) ? CAIA.agua(x, z) : null; if (a) return a;
   const s = w.swim.find(s => Math.abs(s.P[0][0] - x) < 70 && Math.abs(s.P[0][1] - z) < 70 && w.inPoly(x, z, s.P)); return s ? { y: s.y, fundo: null } : null;
 }
 
@@ -65,16 +65,16 @@ export function trepaBorda(G, b) { const P = G.P; P.ica = { t: 0, x: P.x, y: P.y
 export function ica(G, dt) { const P = G.P, q = P.ica, b = q.b; q.t += dt / 1.05; const s = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, u = s(q.t / .72), v = s((q.t - .42) / .58); P.y = lerp(q.y, b.y, u); P.x = lerp(q.x, b.x, v); P.z = lerp(q.z, b.z, v); P.vx = P.vz = P.anim = 0; P.baixa = Math.sin(clamp(q.t, 0, 1) * Math.PI) * .9; if (Math.random() < dt * 22) G.smoke.emit({ x: P.x + rnd(-.2, .2), y: P.y + rnd(.2, 1.4), z: P.z + rnd(-.2, .2), vx: 0, vy: -.4, vz: 0, g: 8, life: .5, s: .05, r: .9, gg: .97, b: 1, a: .8 }); if (q.t >= 1) { P.ica = null; P.nada = P.sub = 0; P.air = 0; P.vy = 0; P.baixa = 0; P.y = b.y; } }
 
 // ---------- olhos: a câmara fica toda por cima ou toda por baixo da superfície
-export function olho(G, x, y, z) { const a = CAIA.on && x < G.w.x0 ? CAIA.agua(x, z) : null, P = G.P, dentro = P.sub || G.afunda; if (!a) return y; if (dentro) return Math.max(Math.min(y, a.y - .3), a.fundo + .35); return Math.max(y, a.y + .28); }
+export function olho(G, x, y, z) { const a = CAIA.on && (x < G.w.x0 || CAIA.leste.em(x, z)) ? CAIA.agua(x, z) : null, P = G.P, dentro = P.sub || G.afunda; if (!a) return y; if (dentro) return Math.max(Math.min(y, a.y - .3), a.fundo + .35); return Math.max(y, a.y + .28); }
 export function vista(G, dt) {
-  const c = G.cam, p = c.position, a = CAIA.on && p.x < G.w.x0 && p.y < -1 ? CAIA.agua(p.x, p.z) : null, s = a && p.y < a.y - .02 ? 1 : 0, F = G.fog, n = G.nite || 0; aneis(G).passo(dt, .25 + .75 * (1 - n));
+  const c = G.cam, p = c.position, a = CAIA.on && (p.x < G.w.x0 || CAIA.leste.em(p.x, p.z)) && p.y < -1 ? CAIA.agua(p.x, p.z) : null, s = a && p.y < a.y - .02 ? 1 : 0, F = G.fog, n = G.nite || 0; aneis(G).passo(dt, .25 + .75 * (1 - n));
   if (s !== G.sobA) { G.sobA = s; G.dome.visible = !s; G.ovA ||= document.body.appendChild(Object.assign(document.createElement('div'), { id: 'sobagua' })); G.ovA.classList.toggle('on', !!s); G.scene.background = s ? new THREE.Color() : null; if (G.snd.out && G.snd.abafa) G.snd.abafa(s); if (!s) { F.far = 1; } }
   if (!s) return; const f = clamp((a.y - p.y) / 9, 0, 1); F.color.copy(COR).lerp(FUNDA, f).lerp(NOITE, n * .85); G.scene.background.copy(F.color); F.near = .4; F.far = lerp(30, 17, f); if (c.far !== 60) { c.far = 60; c.updateProjectionMatrix(); }
 }
 
 // ---------- carros: boiam uns segundos com a frente a descer, o motor cala-se e vão ao fundo. Devolve a altura a que ficam, ou null se não há água que chegue
 export function boia(v, dt, w, chao) {
-  if (!CAIA.on || v.x > w.x0) return null; const a = CAIA.agua(v.x, v.z); if (!a || v.y > a.y + .15) { if (!a) v.agua = 0; return null; } const prof = a.y - chao; if (prof < .35) return null;
+  if (!CAIA.on || v.x > w.x0 && !CAIA.leste.em(v.x, v.z)) return null; const a = CAIA.agua(v.x, v.z); if (!a || v.y > a.y + .15) { if (!a) v.agua = 0; return null; } const prof = a.y - chao; if (prof < .35) return null;
   const k = Math.exp(-(prof > .9 ? 1.5 : .8) * dt); v.vx *= k; v.vz *= k; if (prof < .95) return null; if (!v.agua) { v.agua = .001; v.caiu = Math.max(0, -v.vy); } v.agua += dt; if (v.agua > 1.6) v.afogado = 1; const cheio = Math.max(0, v.agua - 5); return { y: Math.max(chao, a.y - .5 - cheio * .42 + onda(v.x, v.z, v.agua) * 1.4), nariz: clamp(v.agua * .035, 0, .2) * (cheio > 3 ? Math.max(0, 1 - (cheio - 3) * .2) : 1), fundo: a.y - chao, a };
 }
 // quem está dentro de um carro a afundar

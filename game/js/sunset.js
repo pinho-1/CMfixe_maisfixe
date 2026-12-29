@@ -61,7 +61,7 @@ function casa(F, q) {
   // chaminé do grelhador, exaustor e aparelho de ar condicionado atrás
   bloco(1.2, 1.9, 4.8, 5.4, T + .2, T + 1.7, ESC, 0); bloco(1.1, 2, 4.7, 5.5, T + 1.7, T + 1.8, PRETO); G[1].box(DT, 3.2, 4.1, Y + 1.15, Y + 1.75, .05, .4, rgb(0xe8e8e4)); disco(G[1], 3.52, Y + 1.45, .22, .405, rgb(0x55595c)); G[1].box(DT, 7, 7.9, Y - .02, Y + .95, .1, .7, rgb(0x5c6a5a)); G[1].box(DT, 7, 7.9, Y + .95, Y + 1.02, .08, .74, rgb(0x3f4b3e)); cerca([L - 7.9, D + .4], [L - 7, D + .4], Y + 1, .3);
   // letreiro do lado do parque e candeeiros de parede
-  letras(DT, G[0], 'SUNSET BAR', 3.35, 6.35, Y + 2.42, .36, .03, rgb(0xf0c27a), .12); letras(DT, G[1], 'SUNSET BAR', 2.9, 8.1, Y + 2.38, .44, .03, rgb(0xf0c27a), .12);
+  letras(DT, G[0], 'SUNSET BAR', 3.35, 6.35, Y + 2.42, .36, .03, rgb(0xf0c27a), .12); letras(DT, G[1], 'SUNSET BAR', 3.3, 7.7, Y + 2.27, .34, .03, rgb(0xf0c27a), .12);
   for (const [f, u] of [[F, 4.35], [F, 6.85], [G[0], 1.1], [G[0], 3.15], [G[1], 5.2]]) { f.box(DT, u - .05, u + .05, Y + 1.85, Y + 2.1, 0, .12, PRETO); f.box(DT, u - .035, u + .035, Y + 1.8, Y + 1.85, .03, .1, [1, .86, .6, 0], 'ftblr'); } q.tampa(0, L, 0, D, PE + .1);
 }
 

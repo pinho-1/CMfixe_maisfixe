@@ -164,8 +164,13 @@ Variante Poente a Campo Maior | fora da vila | 0/0
 Variante Zona Industrial | fora da vila | 0/0
 
 ## Lojas que não se conseguiu confirmar se ainda existem
-Cartório Notarial, Assembleia de Deus, Mini Mercado, Santa Casa, Bar dos Bombeiros, Junta. Encerradas temporariamente: Ibérica, Aperta.
+Assembleia de Deus e Bar dos Bombeiros. (O Rafael confirmou em 29/12/2026 que existem a Santa Casa, a Junta, o Mini Mercado e o Cartório.) Encerradas temporariamente: Ibérica, Aperta.
 
 ## Lojas que o Maps mostra e que não estão no jogo
 A frente não se vê como loja no Street View (out. 2024), por isso não entraram: Peixaria Luisa (Rua de Elvas), Mestre Valentim (Travessa dos Combatentes 8A, a porta diz "garagem"), Grupofernandescm (Rua Nova), OC Fitness (Alameda dos Bombeiros), Conceitos de Esquina (Travessa dos Combatentes 2), Móveis Gaminha (Rua de Olivença 3B).
-Postas em 2026-12-29: Talho Isabel Maria, K84 Barbearia, JR Barbearia, Novo Banco, Loja Chinesa, Little Katy Land, Pizaria Cardoso, Germano's Bar.
+Postas em 2026-12-29: Talho Isabel Maria, K84 Barbearia, JR Barbearia, Novo Banco, Loja Chinesa, Little Katy Land, Pizaria Cardoso, Germano's Bar. Na 0.24 entra-se no Novo Banco e na Loja Chinesa (interiores inventados).
+
+## Subidas das ruas, vistas a olho no Street View (29/12/2026)
+As percentagens estão em ferramentas/relevo.py (SUBIDAS). Mais inclinadas do que o jogo mostrava: Costanilha Alta, Aldeia de Pastor (com escadaria e corrimão), Vasco Romão (corrimão ao meio), General Rodrigues da Costa, do Poço, Lourenço Caiola, Major Talaya, de Ramires, Direita, Bocada da Praça, Conde D'Avila, Estrada Militar, 5 de Outubro.
+Menos inclinadas ou de nível: Vasco Sardinha, do Cavaleiro, Avenida dos Combatentes, Estrada Militar junto à Rua 13 de Dezembro.
+Já batiam certo: Ladeirinha de São João, de São João, de Santa Cruz, da Poterna, da Misericórdia, de Olivença, do Castelo, Alcoutinas, de São Francisco e as ruas novas a norte e a nascente.

@@ -4,8 +4,9 @@ import { U, groundMaterial, NOISE } from './mats.js';
 
 export const C = { on: false }, AG = -2;                                   // AG: nível da água, 233 m
 let J, F, L, cls, dens, ang, w, X0, Z0, NX, NZ, CE, FX0, FZ0, FN, FM, FC, tex, texL;
+// a viagem está encurtada: a barragem fica 2400 m mais perto da vila do que na realidade (ver caia.py)
 // eixo do paredão: s ao longo dele, a partir da ponta nordeste; o para jusante
-export const A0 = [-6118, 954.5], B0 = [-6734.9, 1694.9], LG = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]), UX = (B0[0] - A0[0]) / LG, UZ = (B0[1] - A0[1]) / LG, NOX = UZ, NOZ = -UX;
+export const A0 = [-3718, 604.5], B0 = [-4334.9, 1344.9], LG = Math.hypot(B0[0] - A0[0], B0[1] - A0[1]), UX = (B0[0] - A0[0]) / LG, UZ = (B0[1] - A0[1]) / LG, NOX = UZ, NOZ = -UX;
 export const P = (s, o = 0) => [A0[0] + UX * s + NOX * o, A0[1] + UZ * s + NOZ * o], so = (x, z) => [(x - A0[0]) * UX + (z - A0[1]) * UZ, (x - A0[0]) * NOX + (z - A0[1]) * NOZ];
 export const YC = .2, MEIO = 5.55, ES = 3.3, S1 = 441, VA = 662.4, VB = 689.5;      // cota do coroamento, meia largura, meia faixa de rodagem, onde acaba a terra e começa o betão, descarregador
 
@@ -16,9 +17,9 @@ export async function leCaia(small) {
     F = Float32Array.from(pega(Int16Array, (NX + 1) * (NZ + 1)), v => v / 50); L = Float32Array.from(pega(Int16Array, (FN + 1) * (FM + 1)), v => v / 50); cls = pega(Uint8Array, NX * NZ); dens = pega(Uint8Array, NX * NZ); ang = pega(Uint8Array, NX * NZ);
     for (const t of [tex, texL]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
     // a bacia ao pé do descarregador: o fundo abre-se entre os muros
-    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const x = X0 + i * CE, z = Z0 + j * CE; if (x > -6400) break; const [s, o] = so(x, z); if (s > 648 && s < 728 && o > 24 && o < 122) F[j * (NX + 1) + i] = Math.min(F[j * (NX + 1) + i], s > 660 && s < 716 ? -47.5 : -46); }
+    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const x = X0 + i * CE, z = Z0 + j * CE; if (x > -4000) break; const [s, o] = so(x, z); if (s > 648 && s < 728 && o > 24 && o < 122) F[j * (NX + 1) + i] = Math.min(F[j * (NX + 1) + i], s > 660 && s < 716 ? -47.5 : -46); }
     // as duas pontas do paredão: a encosta desce até ao coroamento, senão tapava a estrada
-    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const x = X0 + i * CE, z = Z0 + j * CE; if (x > -6040 || x < -6860 || z < 880 || z > 1780) continue; const [s, o] = so(x, z), d = Math.max(0, Math.abs(o) - 7 - CE), e = Math.max(0, -s - 2 - CE, s - LG - 2 - CE); if (e > 90 || d > 40) continue; const k = j * (NX + 1) + i; F[k] = Math.min(F[k], YC - .06 + e * .045 + d * .16); if (s > LG - 16) F[k] = Math.max(F[k], YC - .1 - Math.max(0, s - LG - 20) * .05 - Math.max(0, Math.abs(o) - 13) * .3); }
+    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const x = X0 + i * CE, z = Z0 + j * CE; if (x > -3640 || x < -4460 || z < 530 || z > 1430) continue; const [s, o] = so(x, z), d = Math.max(0, Math.abs(o) - 7 - CE), e = Math.max(0, -s - 2 - CE, s - LG - 2 - CE); if (e > 90 || d > 40) continue; const k = j * (NX + 1) + i; F[k] = Math.min(F[k], YC - .06 + e * .045 + d * .16); if (s > LG - 16) F[k] = Math.max(F[k], YC - .1 - Math.max(0, s - LG - 20) * .05 - Math.max(0, Math.abs(o) - 13) * .3); }
     C.on = true; C.J = J;
   } catch (e) { console.warn('sem barragem', e); }
 }
@@ -29,7 +30,7 @@ export const uso = (x, z) => { const k = cel(x, z); return k < 0 ? 0 : cls[k]; }
 // a obra: coroamento, taludes de terra, contrafortes de betão e a rampa do descarregador. Devolve null fora dela
 export const rampa = o => o < 3 ? -9.2 : o < 34 ? Math.max(-44.6, -9.2 - .020 * (o - 3) ** 2 - .52 * (o - 3)) : -44.6;
 export function obra(x, z) {
-  if (x > -6040 || x < -6860 || z < 900 || z > 1760) return null; const [s, o] = so(x, z); if (s < -1.5 || s > LG + 1.5 || o < -60 || o > 75) return null; const a = Math.abs(o);
+  if (x > -3640 || x < -4460 || z < 550 || z > 1410) return null; const [s, o] = so(x, z); if (s < -1.5 || s > LG + 1.5 || o < -60 || o > 75) return null; const a = Math.abs(o);
   if (a <= MEIO + .25) return YC; if (s < S1) return YC - (a - MEIO) / 2.1;
   if (s > VA && s < VB && o > 0) return rampa(o); return null;
 }
@@ -43,8 +44,8 @@ function chaoC(x, z, y = 1e9) {
 // água por baixo deste ponto: { y, fundo } ou null
 export const POCO = { y: -43.6, em: (s, o) => s > 663 && s < 713 && o > 30 && o < 118 };
 C.agua = (x, z) => {
-  if (!C.on || x > -1400) return null; const h = terra(x, z); if (h < AG) { const k = cel(x, z); if (k < 0) return null; const [s, o] = x < -6000 ? so(x, z) : [-99, 0]; if (o < -5.6 && s > -40 || s <= -40 || s > LG + 40) for (const d of [0, 1, -1, NX, -NX, NX + 1, NX - 1, 1 - NX, -1 - NX]) if (cls[k + d] === 8) return { y: AG, fundo: h, lago: 1 }; }
-  if (x < -6400 && h < -40) { const [s, o] = so(x, z); if (POCO.em(s, o) && altura(x, z) < POCO.y) return { y: POCO.y, fundo: altura(x, z) }; } return null;
+  if (!C.on || x > -1400) return null; const h = terra(x, z); if (h < AG) { const k = cel(x, z); if (k < 0) return null; const [s, o] = x < -3600 ? so(x, z) : [-99, 0]; if (o < -5.6 && s > -40 || s <= -40 || s > LG + 40) for (const d of [0, 1, -1, NX, -NX, NX + 1, NX - 1, 1 - NX, -1 - NX]) if (cls[k + d] === 8) return { y: AG, fundo: h, lago: 1 }; }
+  if (x < -4000 && h < -40) { const [s, o] = so(x, z); if (POCO.em(s, o) && altura(x, z) < POCO.y) return { y: POCO.y, fundo: altura(x, z) }; } return null;
 };
 // limites do mundo: a vila e, a poente, o corredor até à barragem
 C.limita = (q, m, W) => {
@@ -75,7 +76,7 @@ export function estradas(rua) {
 export const tapete = (Q, k, col, lift = .06, at) => w.drape(w.CT.at(Q[0][0], Q[0][1]), [Q], lift, col, at || (p => ({ aA: [p[0] + 7e3, p[1] + 7e3, 99, 0], aK: k })));
 // ---------- terreno
 export function terreno() {
-  if (!C.on) return; const g0 = groundMaterial(tex), gl = groundMaterial(texL), CX = 32, CZ = 30, peq = C.pedacos = []; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  if (!C.on) return; const g0 = groundMaterial(tex), gl = groundMaterial(texL), CX = 32, CZ = 34, peq = C.pedacos = []; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
   const faz = (H, x0, z0, n, m, c, ci, cj, cx, cz, mat, lods, salta) => {
     const pos = [], nor = [], uv = [], h = (a, b) => H[clamp(b, 0, m) * (n + 1) + clamp(a, 0, n)], W = cx + 1, V = (gi, gj, d) => { pos.push(x0 + gi * c, h(gi, gj) - d, z0 + gj * c); uv.push(gi / n, 1 - gj / m); const nx = h(gi - 1, gj) - h(gi + 1, gj), nz = h(gi, gj - 1) - h(gi, gj + 1), l = Math.hypot(nx, 2 * c, nz); nor.push(nx / l, 2 * c / l, nz / l); return pos.length / 3 - 1; };
     for (let j = 0; j <= cz; j++) for (let i = 0; i <= cx; i++) V(ci + i, cj + j, 0); const orla = []; for (let i = 0; i < cx; i++) orla.push([i, 0]); for (let j = 0; j < cz; j++) orla.push([cx, j]); for (let i = cx; i > 0; i--) orla.push([i, cz]); for (let j = cz; j > 0; j--) orla.push([0, j]); const base = pos.length / 3; for (const [i, j] of orla) V(ci + i, cj + j, c * .4);
@@ -83,7 +84,7 @@ export function terreno() {
     for (const p of lods) { const idx = []; for (let j = 0; j < cz; j += p) for (let i = 0; i < cx; i += p) { if (salta?.(ci + i, cj + j)) continue; const o = j * W + i; idx.push(o, o + W * p, o + p, o + (W + 1) * p, o + p, o + W * p); } for (let k = 0; k < orla.length && !salta; k += p) { const a = orla[k], b = orla[(k + p) % orla.length], ia = a[1] * W + a[0], ib = b[1] * W + b[0], sa = base + k, sb = base + (k + p) % orla.length; idx.push(ia, ib, sa, ib, sb, sa); }
       if (!idx.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', A[0]); g.setAttribute('normal', A[1]); g.setAttribute('uv', A[2]); g.setIndex(idx); g.computeBoundingSphere(); const q = new THREE.Mesh(g, mat); q.receiveShadow = p === 1 && mat === g0; q.renderOrder = 3; q.visible = false; w.group.add(q); out.push(q); } return out; };
   for (let j = 0; j < NZ; j += CZ) for (let i = 0; i < NX; i += CX) peq.push(faz(F, X0, Z0, NX, NZ, CE, i, j, CX, CZ, g0, [1, 2]));
-  const a = (X0 - FX0) / FC, b = (Z0 - FZ0) / FC, e = b + NZ * CE / FC; for (let j = 0; j < FM; j += 38) for (let i = 0; i < FN; i += 45) { const q = faz(L, FX0, FZ0, FN, FM, FC, i, j, 45, 38, gl, [1], (x, z) => x >= a && z >= b && z < e); if (q.length) peq.push(q); }
+  const a = (X0 - FX0) / FC, b = (Z0 - FZ0) / FC, e = b + NZ * CE / FC; for (let j = 0; j < FM; j += 38) for (let i = 0; i < FN; i += 44) { const q = faz(L, FX0, FZ0, FN, FM, FC, i, j, 44, 38, gl, [1], (x, z) => x >= a && z >= b && z < e); if (q.length) peq.push(q); }
   albufeira(); longe();
 }
 // a vila ao longe: caixas simples no lugar das casas quando se está para lá do campo
@@ -148,7 +149,7 @@ export class Mata {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(H, 1)); g.setIndex(I); const t = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); t.onBeforeCompile = s => { s.uniforms.uTime = U.time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aH; uniform float uTime; varying float vH;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvH=aH; transformed.xz+=aH*aH*.09*vec2(sin(uTime*1.7+instanceMatrix[3].x*.4),cos(uTime*1.4+instanceMatrix[3].z*.35));'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=mix(.55,1.2,vH);'); };
       m = this.erva = new THREE.InstancedMesh(g, t, 4200); m.setColorAt(0, new THREE.Color()); m.frustumCulled = false; m.receiveShadow = true; w.group.add(m); this.m4 = new THREE.Matrix4(); this.qq = new THREE.Quaternion(); this.vv = new THREE.Vector3(); this.sv = new THREE.Vector3(); this.ey = new THREE.Vector3(0, 1, 0); }
     const R = 27, e = .74, i0 = Math.floor((x - R) / e), i1 = Math.ceil((x + R) / e), j0 = Math.floor((z - R) / e), j1 = Math.ceil((z + R) / e), A = m.instanceMatrix.array, K = m.instanceColor.array; let n = 0;
-    for (let i = i0; i <= i1 && n < 4200; i++) for (let j = j0; j <= j1 && n < 4200; j++) { const h = hash(i * .73, j * .39), g = hash(j * .57, i * .91), X = (i + h) * e, Z = (j + g) * e, d = Math.hypot(X - x, Z - z); if (d > R || X > w.x0 - 2) continue; const man = hash(Math.floor(X / 5), Math.floor(Z / 5)), r = hash(i, j); if (r > (.25 + man * .75) * (d < 12 ? 1 : 1.25 - d / R)) continue; const u = uso(X, Z), h0 = terra(X, Z); if (u === 8 || h0 < AG + .25 && h0 > -6.9 && X < -5000 && so(X, Z)[1] < 0 || C.seco(X, Z, .1)) continue; const y = w.T0(X, Z); if (y > YC - .01 && so(X, Z)[0] > -2 && Math.abs(so(X, Z)[1]) < 6 && X < -6040) continue; if (y < POCO.y + .2 && X < -6300) continue;
+    for (let i = i0; i <= i1 && n < 4200; i++) for (let j = j0; j <= j1 && n < 4200; j++) { const h = hash(i * .73, j * .39), g = hash(j * .57, i * .91), X = (i + h) * e, Z = (j + g) * e, d = Math.hypot(X - x, Z - z); if (d > R || X > w.x0 - 2) continue; const man = hash(Math.floor(X / 5), Math.floor(Z / 5)), r = hash(i, j); if (r > (.25 + man * .75) * (d < 12 ? 1 : 1.25 - d / R)) continue; const u = uso(X, Z), h0 = terra(X, Z); if (u === 8 || h0 < AG + .25 && h0 > -6.9 && X < -2600 && so(X, Z)[1] < 0 || C.seco(X, Z, .1)) continue; const y = w.T0(X, Z); if (y > YC - .01 && so(X, Z)[0] > -2 && Math.abs(so(X, Z)[1]) < 6 && X < -3640) continue; if (y < POCO.y + .2 && X < -3900) continue;
       const s = .28 + h * .3 + (man > .7 ? .22 : 0); this.m4.compose(this.vv.set(X, y - .02, Z), this.qq.setFromAxisAngle(this.ey, g * TAU), this.sv.set(s * 1.5, s, s * 1.5)).toArray(A, n * 16); const v = u === 5 || u === 6 ? .5 : man * .35; K[n * 3] = lerp(.62, .30, v) * (.85 + g * .3); K[n * 3 + 1] = lerp(.49, .33, v) * (.85 + g * .3); K[n * 3 + 2] = lerp(.24, .11, v); n++; }
     m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true;
   }
@@ -175,7 +176,7 @@ export class Mata {
 // o que se vê conforme a distância: pedaços de terreno e a vila ao longe
 C.ve = (c, view) => {
   if (!C.on) return; const p = c.position, fora = p.x < w.x0 + 700; for (const q of C.pedacos) { const s = q[0].geometry.boundingSphere, d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius, on = d < view * 1.15 && fora; q[0].visible = on && (q.length < 2 || d < 420); if (q[1]) q[1].visible = on && d >= 420; }
-  C.mar.visible = p.x < -2500; const lg = p.x < w.x0 - 60; if (lg || C.lg) { const D = view < 700 ? 500 : 750; for (const t of C.longe) t.m.visible = lg && Math.hypot(t.x - p.x, t.z - p.z) > D; for (const t of C.perto) t.m.visible = !lg || Math.hypot(t.x - p.x, t.z - p.z) <= D; C.lg = lg; }
+  C.mar.visible = p.x < w.x0 + 100; const lg = p.x < w.x0 - 60; if (lg || C.lg) { const D = view < 700 ? 500 : 750; for (const t of C.longe) t.m.visible = lg && Math.hypot(t.x - p.x, t.z - p.z) > D; for (const t of C.perto) t.m.visible = !lg || Math.hypot(t.x - p.x, t.z - p.z) <= D; C.lg = lg; }
 };
 // até onde se vê: na vila as casas tapam tudo; no campo e na barragem vê-se longe
 C.horizonte = (G, x) => { const t = C.on ? clamp((w.x0 + 100 - x) / 700, 0, 1) : 0, v = lerp(G.view, G.view * (G.view < 700 ? 2.4 : 3.1), t); return [v, lerp(.2, .1, t)]; };

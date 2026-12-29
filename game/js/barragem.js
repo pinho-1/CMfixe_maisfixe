@@ -138,4 +138,4 @@ function miradouro() {
 }
 
 // ---------- ilha: relva baixa e um grupo de eucaliptos altos
-function ilha() { const I = [-6466, 882]; for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 3 + 15 * Math.sqrt(i / 26), x = I[0] + Math.cos(a) * r * .8, z = I[1] + Math.sin(a) * r * 1.15; if (terra(x, z) > AG + .45) w.mata.poe(x, z, 24, .85 + hash(i, 5) * .75); } for (let i = 0; i < 30; i++) { const a = hash(i, 7) * TAU, r = 8 + hash(i, 8) * 16, x = I[0] + Math.cos(a) * r * .8, z = I[1] + Math.sin(a) * r * 1.15; if (terra(x, z) > AG + .35) w.mata.poe(x, z, 22, .4 + hash(i, 9) * .5); } }
+function ilha() { const I = [-4066, 532]; for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 3 + 15 * Math.sqrt(i / 26), x = I[0] + Math.cos(a) * r * .8, z = I[1] + Math.sin(a) * r * 1.15; if (terra(x, z) > AG + .45) w.mata.poe(x, z, 24, .85 + hash(i, 5) * .75); } for (let i = 0; i < 30; i++) { const a = hash(i, 7) * TAU, r = 8 + hash(i, 8) * 16, x = I[0] + Math.cos(a) * r * .8, z = I[1] + Math.sin(a) * r * 1.15; if (terra(x, z) > AG + .35) w.mata.poe(x, z, 22, .4 + hash(i, 9) * .5); } }

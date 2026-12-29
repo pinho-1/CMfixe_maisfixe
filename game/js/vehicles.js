@@ -10,6 +10,7 @@ import './supercarros.js';
 import './utilitarios.js';
 import './familiares.js';
 import './desportivos.js';
+import './jipes.js';
 import { MOTAS, pecas, vira } from './motas.js';
 
 const NEGRO = [.03, .03, .033], DARK = rgb(0x1b1c1e), GLASS = rgb(0x141b20), CHR = rgb(0xb9bdc0), WHT = [1, 1, 1], P1 = { aP: 1 }, P0 = { aP: 0 }, PV = { aP: -1 }, PI = { aP: -.25 }; // -0,25 é o interior; aP: 1 leva a cor do carro, 0 é baço, -1 é vidro ou cromado
@@ -82,6 +83,12 @@ export const TYPES = {
   skyline: { name: 'Nissan Skyline GT-R R34', tr: 1, prot: .5, acc: 14.4, max: 64, mass: 1.35, r: .895, half: 1.48, hp: 120, seat: [.36, .30, .02], m: MARCAS.skyline, cols: [0x1d4fa3, 0x1d4fa3, 0xb9bdc1, 0xe9e9e6, 0x3d2a5c, 0x15171a] },
   m4: { name: 'BMW M4', tr: 2, prot: .54, acc: 14.6, max: 66, mass: 1.35, r: .935, half: 1.52, hp: 130, seat: [.38, .32, .04], m: MARCAS.m4, cols: [0xb98a1a, 0x27518f, 0xe9e9e6, 0x2f3338, 0x15171a, 0xa31a1e] },
   supra: { name: 'Toyota Supra', tr: 2, prot: .48, acc: 14.2, max: 65, mass: 1.3, r: .905, half: 1.46, hp: 120, seat: [.36, .22, 0], m: MARCAS.supra, cols: [0xd9661a, 0xe9e9e6, 0x15171a, 0x9e181c, 0xb9bdc1] },
+  wrangler: { name: 'Jeep Wrangler', tr: 3, prot: .7, acc: 8, max: 43, mass: 1.7, r: .92, half: 1.36, hp: 190, seat: [.34, .72, -.12], m: MARCAS.wrangler, cols: [0x4b5a36, 0x9e1c1e, 0x15171a, 0xe9e9e6, 0xd9861a, 0x5a5f63] },
+  landcruiser: { name: 'Toyota Land Cruiser', tr: 3, prot: .8, acc: 7.8, max: 45, mass: 2.1, r: .93, half: 1.5, hp: 220, seat: [.40, .80, .1], m: MARCAS.landcruiser, cols: [0xe9e9e6, 0xc9ccce, 0x15171a, 0x8a8266, 0x5a5f63, 0x2b3a55] },
+  x6: { name: 'BMW X6', tr: 3, prot: .8, acc: 10.6, max: 54, mass: 2.05, r: .97, half: 1.55, hp: 210, seat: [.40, .60, .04], m: MARCAS.x6, cols: [0x15171a, 0xe9e9e6, 0x5a5f63, 0x5c1a20, 0x2b3a55] },
+  range: { name: 'Range Rover Sport', tr: 3, prot: .82, acc: 10.4, max: 53, mass: 2.15, r: .97, half: 1.54, hp: 215, seat: [.40, .69, .08], m: MARCAS.range, cols: [0xe9e9e6, 0x15171a, 0x5a5f63, 0x7a1c1f, 0x24344e] },
+  cayenne: { name: 'Porsche Cayenne', tr: 3, prot: .8, acc: 11.4, max: 57, mass: 2.05, r: .96, half: 1.54, hp: 210, seat: [.40, .62, .04], m: MARCAS.cayenne, cols: [0x15171a, 0xe9e9e6, 0x7d8388, 0x4a2a24, 0x24344e] },
+  g63: { name: 'Mercedes-AMG G63', tr: 3, prot: .86, acc: 12.6, max: 54, mass: 2.4, r: .98, half: 1.55, hp: 230, seat: [.42, .88, .28], m: MARCAS.g63, cols: [0x15171a, 0xe9e9e6, 0x4a4f54, 0x3f4a35, 0x7a1c1f] },
   zorra125: { name: 'Yamaha DT 125 R', prot: 0, acc: 11, max: 41, mass: .45, r: .42, half: .62, hp: 75, seat: [0, .965, -.27], w: .3, mota: MOTAS.dt125, cols: [0xeeeeea, 0x15171a, 0x1c3f9c] },
   vespa: { name: 'Vespa PX 125', prot: 0, acc: 7.2, max: 31, mass: .45, r: .42, half: .55, hp: 70, seat: [0, .87, -.30], w: .3, mota: MOTAS.vespa, cols: [0xdfe3dc, 0x9ec4b8, 0xa31d1c, 0x24457a, 0xe8d9a8, 0x15171a] },
   pcx: { name: 'Honda PCX 125', prot: 0, acc: 8.4, max: 36, mass: .5, r: .44, half: .58, hp: 75, seat: [0, .85, -.24], w: .3, mota: MOTAS.pcx, cols: [0xeeeeea, 0x15171a, 0x8f959a, 0x8c1a1e, 0x23406b] },

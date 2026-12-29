@@ -48,3 +48,10 @@ O BMW 118d cinzento, com a risca vermelha por baixo da grelha, e o Fiat Panda pr
 - Os copos dos faróis (`farol`, lista O) têm de ficar com x abaixo de cerca de .80: mais para o canto furam o vidro e veem-se de lado.
 - Painéis de lado a lado que passam por x = 0 fazem-se com `cola`, não com `farol` (a reentrância abre uma linha ao meio), e com contorno convexo. Luzes por cima com `n: 3`; dizer a posição da luz em `c.m.luz.t`.
 
+## Jipes (0.43)
+`jipes.js`: G63, X6 E71, Range Rover Sport L494, Cayenne 958, Wrangler JK de duas portas e Land Cruiser J150, só à venda no stand.
+- Helpers: `suplente(c, y, r, {capa})` roda na porta de trás (sobe com a tampa se ficar toda acima de `tampa[1]`), `cavas(c, l, cor)` rebordo das cavas, `caixas(c, lista)` peças soltas aos pares (dobradiças, estribos, para-choques).
+- Wrangler: a caixa é mais estreita do que as rodas (`planta` .81, `larg` para o interior) e os guarda-lamas são `pala` de `utilitarios.js`; `chapaFora` põe as matrículas nos para-choques.
+- `corTeto` pinta toda a cabine por cima da cintura (Range Rover). Para pintar só uma parte: `cola` com `g: ['teto' | 'gl']` ou vista `pt`.
+- As paredes de dentro das cavas das rodas param agora na altura da carroçaria (`baixo`): antes viam-se penduradas por baixo dos carros altos.
+

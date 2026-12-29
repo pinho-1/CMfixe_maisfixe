@@ -123,3 +123,10 @@ Praça Velha (confirmado) | faixa central de laje cinzento-azulada (1,2 m), seix
 Rua do Castelo (sul) | cubo claro limpo | nenhum; muralha de alvenaria irregular com pedras rosadas à direita, parapeito cor de barro com degraus à esquerda e arco ao fundo
 Rua Costanilha Alta | cubo escuro muito gasto | nenhum, valeta de betão; paredes muito gastas com reboco caído e tijolo à vista
 Avenida da Liberdade (nascente) | cubo | calçada irregular com lancil de granito, árvores altas, vedação verde-petróleo escura do jardim, vasos redondos; do outro lado muralha escura com laranjeiras
+Avenida Calouste Gulbenkian | cubo | calçada irregular clara e escura, plátanos dos dois lados
+Rua 25 de Abril | cubo claro | calçada bege miúda no troço de baixo, irregular no de cima
+Rua do Emigrante | asf | calçada irregular clara; recreio de tijolo com pilaretes à frente dos prédios
+Rua dos Cooperantes | cubo | terra e pedra, laranjeiras dos dois lados
+Rua Ausenda Mourato | asf acastanhado | calçada irregular clara
+Rua Vitorino Nemésio | asf | nenhum; muros brancos altos das traseiras
+Rua Marciano Cipriano | asf acastanhado | nenhum; muros brancos com grade verde

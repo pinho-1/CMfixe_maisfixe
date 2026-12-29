@@ -5,7 +5,7 @@ import { PREDIOS, amarelos, coviran } from './predios.js';
 import { LARGOS, largos } from './largos.js';
 import { castelos } from './castelo.js';
 import { bairros } from './bairros.js';
-import { cantos } from './cantos.js';
+import { CANTOS, cantos } from './cantos.js';
 import { jardim } from './jardim.js';
 import { ENSINO, ensino } from './ensino.js';
 import { MISERICORDIA, misericordia } from './misericordia.js';
@@ -38,7 +38,7 @@ const W = C.branco, W1 = [1, 1, 1], DK = rgb(0x24282b), STEEL = rgb(0x9aa0a2), I
 
 // Como o construtor de casas trata cada edifício de referência (chave do mapa ou número do edifício).
 export const SPEC = {
-  ...PREDIOS, ...LARGOS, ...ENSINO, ...MISERICORDIA, ...FIDALGO, ...CACA, ...PRACALIB, ...ZONAB5, ...FABRICAS, ...GARRANCHO, ...JULIUS, ...AVENIDA, ...IBERICA, ...CAFETARIAJ, ...CAMELO, ...CIDADAO, ...SCASA, ...CORACAO, ...CULTURAL, ...PARQUE, ...MIRANDA, ...SEBASTIAO, ...ZECA, ...MUSEUS, ...PORTAVILA, ...CONVENTO,
+  ...PREDIOS, ...LARGOS, ...ENSINO, ...MISERICORDIA, ...FIDALGO, ...CACA, ...PRACALIB, ...ZONAB5, ...FABRICAS, ...GARRANCHO, ...JULIUS, ...AVENIDA, ...IBERICA, ...CAFETARIAJ, ...CAMELO, ...CIDADAO, ...SCASA, ...CORACAO, ...CULTURAL, ...PARQUE, ...MIRANDA, ...SEBASTIAO, ...ZECA, ...MUSEUS, ...PORTAVILA, ...CONVENTO, ...CANTOS,
   1676: { skip: 1 },
   casita: { bare: 1, one: 1, open: 1, rid: 2, h: 6.15, wall: W, bh: .3, band: C.cinzaE, bk: 2, roof: 'gable', sl: .27, nof: [2], over: .3 },
   continente: { bare: 1, h: 5, wall: rgb(0xd3d0c8), wk: 3, roof: 'flat', par: .8, rc: GREY, rk: 10 },

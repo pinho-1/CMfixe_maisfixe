@@ -7,7 +7,7 @@ import { fac, laje, trava, quadro, moldura, grelha, luz, aceso, disco } from './
 import { w, BT, DT, FT, pb, beam } from './places.js';
 import { LISO } from './casco.js';
 import { tapete } from './caia.js';
-import { E, pisoE, semMatoE } from './leste.js';
+import { E, pisoE, semMatoE, pedrinhas } from './leste.js';
 
 const W = rgb(0xf5f3ed), AZ = rgb(0x62a0e6), AZE = rgb(0x2f66c0), AZC = rgb(0xa9cfe2), TELHA = rgb(0xb8623c), MAD = rgb(0x6a4028), MADE = rgb(0x4a2c1c), FER = rgb(0x1f2224), PTO = rgb(0x17191b), CZ = rgb(0x9b9a94), PED = rgb(0xb5b0a4), VIDRO = rgb(0x34424c), OURO = rgb(0xc79a45), TIJ = rgb(0xb4582f), GALV = rgb(0xa9aeb0);
 let ox, oz, Y; const X = (u, v) => [ox + u, oz + v], pt = (u, v, y) => { const [x, z] = X(u, v); return [x, y, z]; }, face = (a, b) => fac(X(...a), X(...b)), T0 = (u, v) => w.T0(...X(u, v)), trv = (a, b, topo, g = .12, base) => trava(X(...a), X(...b), topo, g, base ?? topo - 6), comp = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), mais = (a, b, s) => { const l = comp(a, b); return [a[0] + (b[0] - a[0]) * s / l, a[1] + (b[1] - a[1]) * s / l]; };
@@ -148,8 +148,8 @@ function murete() {
   for (const [a, b] of [...MR, [[-42, -21], [-40.9, -15.4]]]) { const l = comp(a, b), r = -Math.atan2(b[1] - a[1], b[0] - a[0]), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [d[1], -d[0]], pc = Math.ceil(l / 6); for (let i = 0; i < pc; i++) { const s = (i + .5) * l / pc; bloco(a[0] + d[0] * s - n[0] * .12, a[1] + d[1] * s - n[1] * .12, Y - 6.6, l / pc + .01, 7.55, .24, r, i % 3 ? W : rgb(0xecebe5)); bloco(a[0] + d[0] * s + n[0] * .28, a[1] + d[1] * s + n[1] * .28, Y + .36, l / pc + .01, .1, .56, r, rgb(0xdcdad2)); } for (let s = .3; s < l; s += 3.2) bloco(a[0] + d[0] * s + n[0] * .3, a[1] + d[1] * s + n[1] * .3, Y - .2, .26, .56, .46, r, W); trv([a[0] + n[0] * .15, a[1] + n[1] * .15], [b[0] + n[0] * .15, b[1] + n[1] * .15], Y + .95, .22, Y - 14); for (let s = 2; s < l - 1; s += 3.2) w.chairs.push([...X(a[0] + d[0] * s + n[0] * .3, a[1] + d[1] * s + n[1] * .3), Math.atan2(n[0], n[1])]); }
   // o muro segue pela rua abaixo, já sem banco, até onde o terreno do parque sobe ao encontro dela
   { const a = [4.5, 28.3], b = [20.4, 46], l = comp(a, b), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; for (let i = 0; i < 4; i++) bloco(a[0] + d[0] * l * (i + .5) / 4 - d[1] * .12, a[1] + d[1] * l * (i + .5) / 4 + d[0] * .12, Y - 6.6, l / 4 + .01, 7.55, .24, -Math.atan2(d[1], d[0]), i % 3 ? W : rgb(0xecebe5)); trv(a, b, Y + .95, .22, Y - 14); }
-  // muretes mais abaixo na rua e o murete baixo em curva, à sombra dos plátanos
-  for (const [a, b] of [[[20.4, 46], [23.5, 48.6]], [[24.2, 49.6], [27, 47]]]) { const l = comp(a, b); bloco((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, T0(...a) - .6, l, 1.5, .24, -Math.atan2(b[1] - a[1], b[0] - a[0]), W); trv(a, b, T0(...a) + .9); }
+  // o fim do muro, à beira da rua, e o murete baixo em curva, à sombra dos plátanos
+  for (const [a, b] of [[[20.4, 46], [23.5, 48.6]]]) { const l = comp(a, b); bloco((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, T0(...a) - .6, l, 1.5, .24, -Math.atan2(b[1] - a[1], b[0] - a[0]), W); trv(a, b, T0(...a) + .9); }
   for (let i = 0; i + 1 < CURVA.length; i++) { const a = CURVA[i], b = CURVA[i + 1], l = comp(a, b), y = Math.min(T0(...a), T0(...b)); bloco((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, y - .5, l + .08, 1, .3, -Math.atan2(b[1] - a[1], b[0] - a[0]), W); trv(a, b, y + .5, .15); }
 }
 
@@ -200,9 +200,9 @@ function ponte() {
 }
 
 // ---------- caminhos de terra batida: uma faixa de largura irregular, com o rasto das rodas mais claro
-function caminhos() {
-  const faixa = (L, m, c, up, k = 0) => { const Q = []; for (let i = 0; i + 1 < L.length; i++) { const n = Math.max(1, Math.round(comp(L[i], L[i + 1]) / 3)); for (let j = 0; j < n; j++) Q.push([lerp(L[i][0], L[i + 1][0], j / n), lerp(L[i][1], L[i + 1][1], j / n)]); } Q.push(L.at(-1)); const S = Q.map((q, i) => { const g = [0, 0]; let p = 0; for (let e = -2; e <= 2; e++) { const o = Q[clamp(i + e, 0, Q.length - 1)]; g[0] += o[0]; g[1] += o[1]; p++; } return i && i < Q.length - 1 ? [g[0] / p, g[1] / p] : q; });
+const faixa = (L, m, c, up, k = 0) => { const Q = []; for (let i = 0; i + 1 < L.length; i++) { const n = Math.max(1, Math.round(comp(L[i], L[i + 1]) / 3)); for (let j = 0; j < n; j++) Q.push([lerp(L[i][0], L[i + 1][0], j / n), lerp(L[i][1], L[i + 1][1], j / n)]); } Q.push(L.at(-1)); const S = Q.map((q, i) => { const g = [0, 0]; let p = 0; for (let e = -2; e <= 2; e++) { const o = Q[clamp(i + e, 0, Q.length - 1)]; g[0] += o[0]; g[1] += o[1]; p++; } return i && i < Q.length - 1 ? [g[0] / p, g[1] / p] : q; });
     const B = S.map((q, i) => { const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)], l = comp(a, b) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], w1 = m + (hash(i, 7) - .5) * .45, w2 = m + (hash(i, 9) - .5) * .45; return [[q[0] + n[0] * (k + w1), q[1] + n[1] * (k + w1)], [q[0] + n[0] * (k - w2), q[1] + n[1] * (k - w2)]]; }); for (let i = 0; i + 1 < B.length; i++) { const P = [B[i][0], B[i + 1][0], B[i + 1][1], B[i][1]].map(p => X(...p)); tapete(P, 2, c, up); if (!k) semMatoE(P); } };
+function caminhos() {
   for (const L of [CAMINHO, DENTRO]) { faixa(L, 1.75, rgb(0x9a7a52), .055); for (const k of [-.75, .75]) faixa(L, .32, rgb(0xa88860), .062, k); }
 }
 // ---------- tendas. t: 0 iglu, 1 canadiana, 2 iglu grande com avançado, 3 túnel. A porta fica virada para o caminho; algumas têm luz lá dentro à noite
@@ -285,7 +285,11 @@ function parque() {
   for (let i = 0; i < 3400; i++) { const u = -98 + hash(i, 11) * 184, v = -22 + hash(i, 12) * 156; if (!livre(u, v, 2.4)) continue; const man = hash(Math.floor(u / 9), Math.floor(v / 9)), h = hash(i, 13), orla = !dentro(u - 3.6, v + 3.6, G) || !dentro(u - 5, v, G) || !dentro(u + 3, v + 5, G); if (h > (orla ? .75 : man > .55 ? .5 : .12)) continue; const g = hash(i, 14); S(u, v, orla && g < .26 ? 11 : g < .62 ? 22 : 20, (orla ? .7 : .45) + hash(i, 15) * .55); }
   tapete(G.map(p => X(...p)), 2, rgb(0xa99470), .045); for (let i = 0; i < 9; i++) { const t = i / 8; S(-41 + t * 21, -8.4 + t * 20 + hash(i) * 1.2, 17, .75 + hash(i, 3) * .35); }
   // trilho de terra entre o parque e a mata do rio
-  tapete(V([[282, 492], [296, 484], [345, 560], [440, 660], [530, 735], [640, 830], [690, 900], [672, 906], [625, 845], [515, 748], [428, 674], [332, 572]]).map(p => X(...p)), 2, rgb(0xb79c72), .06);
+{ // com a beira aos recortes, e pedrinhas soltas: mais grossas e juntas nas bermas, poucas onde passam as rodas
+    const L = [], TR2 = TR.map(p => p), n = TR2.length; for (let i = 0; i < n; i++) { const a = TR2[i], b = TR2[(i + 1) % n], l = comp(a, b), m = Math.max(1, Math.round(l / 2.2)); for (let k = 0; k < m; k++) { const t = k / m, o = (hash(i * 31 + k, 3) - .5) * 1.5; L.push([lerp(a[0], b[0], t) - (b[1] - a[1]) / l * o, lerp(a[1], b[1], t) + (b[0] - a[0]) / l * o]); } }
+    tapete(L.map(p => X(...p)), 2, rgb(0xb09a72), .03); const eixo = [[-91, -7], [-73, 24], [-50, 51], [-26, 74.5], [15, 109], [60, 150], [84, 181]], P = [];
+    for (let i = 0; i + 1 < eixo.length; i++) { const a = eixo[i], b = eixo[i + 1], l = comp(a, b), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; for (let s = 0; s < l * 48; s++) { const q = s / 48, o = (hash(s, i * 7 + 1) - .5) * 7.6, u = a[0] + dx * q - dz * o, v = a[1] + dz * q + dx * o, h = hash(i * 11 + 2, s), roda = Math.min(Math.abs(Math.abs(o) - .8), 1), man = hash(Math.floor(q / 3.5) + i * 50, Math.floor(o / 2)); if (roda < .34 && h > .22 || man < .3 && h > .35 || Math.abs(o) > 2.7 && h > .5) continue; const [x, z] = X(u, v); P.push([x, T0(u, v) + .05, z, .016 + hash(h, s) ** 5 * .085 + (Math.abs(o) > 1.7 ? .010 : 0), hash(s, 5) * 6.28, hash(s, i + 9)]); } }
+    faixa(eixo, 2.6, rgb(0x9d8c6e), .045); for (const k of [-.8, .8]) faixa(eixo, .34, rgb(0xb39f7c), .052, k); pedrinhas(P); }
   // largo: abrunheiro de folha roxa, os dois plátanos, o freixo novo com tutor e as árvores junto à arena
   S(-.9, -6.3, 12, 1.15); S(-2.2, .4, 10, .72); S(3.4, 12, 10, .74); S(-3.4, 6.2, 14, .8);
   // junto à ponte a vegetação chega à beira da água e da estrada

@@ -77,6 +77,12 @@ function rio() {
   for (let i = 0; i + 1 < L.length; i++) { if (dentro(...q[i]) && dentro(...q[i + 1])) continue; for (let k = 0; k < 3; k++) { const [a, b, c, d] = [L[i][k], L[i][k + 1], L[i + 1][k + 1], L[i + 1][k]]; g.quad(a[0], b[0], c[0], d[0], B, a[1], b[1], c[1], d[1], up); } }
   const m = E.rio = new THREE.Mesh(g.build(), aguaMat(1)); m.renderOrder = 5; m.visible = false; w.group.add(m); if (M) beiraRio();
 }
+// pedras pequenas espalhadas no chão: [x, y, z, tamanho, rotação, tom]
+export function pedrinhas(L) {
+  const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const f = .75 + .4 * hash(Math.round(p.getX(i) * 40), Math.round(p.getY(i) * 40) + Math.round(p.getZ(i) * 40) * 1.7); p.setXYZ(i, p.getX(i) * f * 1.25, p.getY(i) * f * .65, p.getZ(i) * f); } g.computeVertexNormals(); const m = new THREE.MeshLambertMaterial(), D = new Map(), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), C = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  for (const t of L) { const k = Math.floor(t[0] / 30) + ',' + Math.floor(t[2] / 30); if (!D.has(k)) D.set(k, []); D.get(k).push(t); }
+  for (const A of D.values()) { const q = new THREE.InstancedMesh(g, m, A.length); A.forEach(([x, y, z, s, a, h], i) => { q.setMatrixAt(i, M4.compose(V.set(x, y + s * .25, z), Q.setFromAxisAngle(Y, a), C.set(s, s, s))); const v = .16 + h * .26, r = hash(h, 3); q.setColorAt(i, c.setRGB(v * (1.05 + r * .15), v, v * (.92 - r * .2))); }); q.computeBoundingSphere(); q.receiveShadow = true; q.visible = false; w.group.add(q); (E.pedras ||= []).push(q); }
+}
 // à beira da água: tufos de caniço e tábua, juncos e pedras. Ficam clareiras de areia, e nada nasce ao pé da ponte
 function beiraRio() {
   const alto = (x, z) => malha(M.a, M.x, M.z, M.N, M.N, M.c, x, z), T = [], S = [], pt = [[J.o[0] - 157, J.o[1] + 85.2], [J.o[0] - 131.2, J.o[1] + 54.3]], ponte = (x, z) => { const dx = pt[1][0] - pt[0][0], dz = pt[1][1] - pt[0][1], t = clamp(((x - pt[0][0]) * dx + (z - pt[0][1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - pt[0][0] - dx * t, z - pt[0][1] - dz * t); };
@@ -107,7 +113,7 @@ function remendo(mat) {
 E.longe = p => E.on && (p.x > XV + 60 || p.z < ZV - 60);
 E.perto = (x, z, r) => E.on && x > XV - r && z < Z1 + r;
 E.quanto = p => E.on ? Math.max(clamp((p.x - XV + 100) / 700, 0, 1), clamp((ZV + 100 - p.z) / 700, 0, 1)) : 0;
-E.ve = (p, view) => { if (!E.on) return; const fora = p.x > XV - 700 || p.z < ZV + 700; for (const q of E.pedacos) { const s = q[0].geometry.boundingSphere, d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius, on = d < view * 1.15 && fora; q[0].visible = on && (q.length < 2 || d < 420); if (q[1]) q[1].visible = on && d >= 420; } E.rio.visible = p.x > X0 + 700; for (const q of E.beira || []) { const s = q.boundingSphere; q.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < (view < 700 ? 60 : 130); } };
+E.ve = (p, view) => { if (!E.on) return; const fora = p.x > XV - 700 || p.z < ZV + 700; for (const q of E.pedacos) { const s = q[0].geometry.boundingSphere, d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius, on = d < view * 1.15 && fora; q[0].visible = on && (q.length < 2 || d < 420); if (q[1]) q[1].visible = on && d >= 420; } E.rio.visible = p.x > X0 + 700; for (const q of E.pedras || []) { const s = q.boundingSphere; q.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < (view < 700 ? 22 : 45); } for (const q of E.beira || []) { const s = q.boundingSphere; q.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < (view < 700 ? 60 : 130); } };
 
 // ---------- arvoredo de uma quadrícula: olival em linhas, montado, mata do rio e as sebes da estrada
 const cel = (x, z) => { const i = Math.floor((x - X0) / CE), j = Math.floor((z - Z0) / CE); return i < 0 || j < 0 || i >= NX || j >= NZ ? -1 : j * NX + i; };

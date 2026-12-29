@@ -42,7 +42,7 @@ function coroamento() {
   { const [s, o] = [LG - 16, 4.9]; cx(s, o, YC + .1, .08, 1.9, .08, GALV); cx(s, o, YC + 1, .06, 1, 1.4, rgb(0x2d5f8a)); }
 }
 // placa de localidade ao alto, virada para quem vem: dir 1 para quem vem de sudoeste
-function placa(s, o, t, y, L, dir, fim) { const f = dir > 0 ? facS(s, o + L / 2, s, o - L / 2) : facS(s, o - L / 2, s, o + L / 2), h = .36; cx(s, o, y, .034, h, L, GALV); f.box(DT, 0, L, y, y + h, -.02, .02, BR, 'ftblr'); for (const [a, b, p, q] of [[.02, L - .02, y + .02, y + .04], [.02, L - .02, y + h - .04, y + h - .02], [.02, .04, y + .02, y + h - .02], [L - .04, L - .02, y + .02, y + h - .02]]) f.box(DT, a, b, p, q, .02, .024, rgb(0x26282a), 'f'); letras(DT, f, t, .1, L - .1, y + .11, .14, .026, rgb(0x26282a), .16); if (fim) { const g = f.g(DT), pb = w.pb, p = (u, v) => [f.x(u, .032), y + v, f.z(u, .032)]; g.quad(p(.03, .04), p(.1, .04), p(L - .03, h - .04), p(L - .1, h - .04), rgb(0xc0342c), pb); } cx(s, o - .3, YC, .06, y - YC, .06, GALV); cx(s, o + .3, YC, .06, y - YC, .06, GALV); }
+function placa(s, o, t, y, L, dir, fim) { const f = dir > 0 ? facS(s, o + L / 2, s, o - L / 2) : facS(s, o - L / 2, s, o + L / 2), h = .36; (dir > 0 ? facS(s, o - L / 2, s, o + L / 2) : facS(s, o + L / 2, s, o - L / 2)).box(BT, 0, L, y, y + h, -.02, .075, GALV, 'ftblr'); f.box(BT, 0, L, y, y + h, -.02, .02, BR, 'ftblr'); for (const [a, b, p, q] of [[.02, L - .02, y + .02, y + .04], [.02, L - .02, y + h - .04, y + h - .02], [.02, .04, y + .02, y + h - .02], [L - .04, L - .02, y + .02, y + h - .02]]) f.box(BT, a, b, p, q, .02, .024, rgb(0x26282a), 'f'); letras(BT, f, t, .1, L - .1, y + .11, .14, .026, rgb(0x26282a), .16); if (fim) { const g = f.g(BT), pb = w.pb, p = (u, v) => [f.x(u, .032), y + v, f.z(u, .032)]; g.quad(p(.03, .04), p(.1, .04), p(L - .03, h - .04), p(L - .1, h - .04), rgb(0xc0342c), pb); } cx(s, o - .3, YC, .06, y - YC, .06, GALV); cx(s, o + .3, YC, .06, y - YC, .06, GALV); }
 
 // ---------- troço de terra: enrocamento do lado da água, erva seca do outro
 function taludes() {
@@ -125,8 +125,10 @@ const escada = (s0, s1, o, y0, y1, c) => { const n = 14; for (let i = 0; i < n; 
 
 // ---------- ponta nordeste: monumento, miradouro e fachada da associação
 function miradouro() {
-  const y = 1.35, LAJ = rgb(0xb3ab9b), M = [[-33, -9.2], [-6, -9.2], [-6, -17], [-12, -20], [-33, -20]], Z = M.map(q => P(...q)); { const g = w.CT.at(...Z[0]), T = w.ear(Z), e = p => { const [s, o] = so(...p); return { aA: [s / 2.2, o / 2.2, 99, 0], aK: 20 }; }; for (const t of T) { const q = t.map(i => Z[i]); g.tri(...q.map(p => [p[0], y, p[1]]), LAJ, e(q[0]), e(q[1]), e(q[2]), [0, 1, 0]); } pisoC(Z, y); }
+  const y = 1.1, LAJ = rgb(0xb3ab9b), M = [[-33, -9.2], [-6, -9.2], [-6, -17], [-12, -20], [-33, -20]], Z = M.map(q => P(...q)); { const g = w.CT.at(...Z[0]), T = w.ear(Z), e = p => { const [s, o] = so(...p); return { aA: [s / 2.2, o / 2.2, 99, 0], aK: 20 }; }; for (const t of T) { const q = t.map(i => Z[i]); g.tri(...q.map(p => [p[0], y, p[1]]), LAJ, e(q[0]), e(q[1]), e(q[2]), [0, 1, 0]); } pisoC(Z, y); }
   M.forEach((a, i) => { const b = M[(i + 1) % M.length], p = P(...a), q = P(...b); w.wallRun(...p, ...q, y, .3, BET, 15, { lvl: 0, livre: 1 }); if (i) { w.wallRun(...p, ...q, y + .48, .34, BETC, 0, { lvl: 0 }); } });
+  // degraus do lado da estrada, ao pé da coluna
+  { const n = 5, l = .34, s0 = -11.4, s1 = -8, o0 = -9.05, yb = w.T0(...P(-9.7, -7)) + .05, d = (y - yb) / (n + 1); for (let k = 0; k < n; k++) cx((s0 + s1) / 2, o0 + l * (k + .5), yb - .4, s1 - s0, .4 + d * (n - k), l + .01, BETC, 0); pisoC([P(s0, o0), P(s1, o0), P(s1, o0 + l * n), P(s0, o0 + l * n)], (x, z) => yb + d * (n - clamp(Math.floor((so(x, z)[1] - o0) / l), 0, n - 1))); }
   // erva nas juntas das lajes
   for (let i = 0; i < 90; i++) { const s = -32.5 + Math.floor(hash(i, 1) * 29) * .88, o = -9.6 - hash(i, 2) * 9.8; if (!w.inPoly(...P(s, o), Z)) continue; cx(s, o, y + .002, .05, .025 + hash(i) * .03, .3 + hash(i, 5) * .5, rgb(0x7c7d45), 9); }
   // monumento: bloco ao alto com o nome gravado, sobre um degrau; ao lado a coluna redonda

@@ -17,6 +17,8 @@ export async function leCaia(small) {
     for (const t of [tex, texL]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
     // a bacia ao pé do descarregador: o fundo abre-se entre os muros
     for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const x = X0 + i * CE, z = Z0 + j * CE; if (x > -6400) break; const [s, o] = so(x, z); if (s > 648 && s < 728 && o > 24 && o < 122) F[j * (NX + 1) + i] = Math.min(F[j * (NX + 1) + i], s > 660 && s < 716 ? -47.5 : -46); }
+    // as duas pontas do paredão: a encosta desce até ao coroamento, senão tapava a estrada
+    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const x = X0 + i * CE, z = Z0 + j * CE; if (x > -6040 || x < -6860 || z < 880 || z > 1780) continue; const [s, o] = so(x, z), d = Math.max(0, Math.abs(o) - 7 - CE), e = Math.max(0, -s - 2 - CE, s - LG - 2 - CE); if (e > 90 || d > 40) continue; const k = j * (NX + 1) + i; F[k] = Math.min(F[k], YC - .06 + e * .045 + d * .16); if (s > LG - 16) F[k] = Math.max(F[k], YC - .1 - Math.max(0, s - LG - 20) * .05 - Math.max(0, Math.abs(o) - 13) * .3); }
     C.on = true; C.J = J;
   } catch (e) { console.warn('sem barragem', e); }
 }

@@ -29,6 +29,10 @@ Visto nas três fotografias do Ivan, numa vista a 360 graus de maio de 2021, nas
 - O largo da ermida fica 5,5 m acima do parque. Segura-o um muro alto, que continua pela rua até acabar em talude; a estrada sobe da ponte até ao estacionamento, e o triângulo entre os dois e o parque é de alcatrão.
 - À volta do muro o relevo tem células de 1,56 m e duas alturas (`muro` em `enxara.json`, `M` em `leste.js`). Para mudar o desnível: LARGO e PARQUE em `ferramentas/enxara.py`.
 
+## Rio Xévora (melhorado a 29/12/2026)
+- Num quadrado de 400 m à volta da ponte o leito tem células de 1,56 m, com margens irregulares, areais e barrancos (`beira` e `leito_fino` em `ferramentas/enxara.py`). Mais longe é uma fita simples.
+- A água (`aguaMat(1)` em `caia.js`) corre, vê-se o fundo na beira e reflete árvores calculadas a partir da distância à margem: não são as árvores verdadeiras, para não custar um segundo desenho da cena. Caniço, tábua e pedras em `beiraRio`, em `leste.js`.
+
 ## O que não se conseguiu ver
 - O chão do parque por baixo das árvores: não há mesas, grelhadores nem outro mobiliário no jogo, porque não se confirmou que existam.
 - A vedação do parque de campismo e o portão foram pedidos pelo Ivan: o tipo de rede e os pilares são à escolha, não copiados.

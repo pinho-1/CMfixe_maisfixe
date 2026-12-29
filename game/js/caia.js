@@ -95,21 +95,30 @@ function longe() {
 }
 
 // ---------- água
+const CORRENTE = `
+      vec2 fl=normalize(vR.xy+1e-5), pe=vec2(-fl.y,fl.x); { float bei=smoothstep(11.,5.,abs(vR.z)), ve=.35+.65*bei; vec2 q=vec2(dot(p,fl)*.7,dot(p,pe)); g*=.22; float a=fract(uT*.11), b=fract(uT*.11+.5), wa=abs(a*2.-1.);
+        vec2 qa=q-vec2(a*3.2*ve,0.), qb=q-vec2(b*3.2*ve,0.)+vec2(3.7,1.9); vec2 h=mix(gn(qa*1.25)*.085+gn(qa*3.4)*.050,gn(qb*1.25)*.085+gn(qb*3.4)*.050,wa); h*=(.45+.9*vn(q*.16+vec2(-uT*.03,3.)))*(1.-smoothstep(.10,.8,px)); g+=fl*h.x*.42+pe*h.y; }`,
+  ARVORES = `
+        { vec2 rh=r.xz; float lh=max(length(rh),1e-4); rh/=lh; float la=dot(rh,pe), wi=12.5, dm=(la>0.?wi-vR.z:wi+vR.z)/max(abs(la),.07); dm=clamp(dm,.3,150.); vec2 hp=p+rh*dm; float al0=vn(hp*.16)*.6+vn(hp*.55)*.28+vn(hp*1.7)*.12, ht=2.4+13.*smoothstep(.22,.78,al0), y=r.y/lh*dm; float m0=1.-smoothstep(ht-.7-dm*.012,ht+.5+dm*.012,y);
+          vec3 fo=mix(vec3(.050,.066,.022),vec3(.135,.160,.052),smoothstep(.25,.75,vn(hp*1.3+vec2(0.,y*1.4)))*smoothstep(.0,ht,y+.6))*(.12+.95*dia); ceu=mix(ceu,fo,m0*(1.-smoothstep(70.,150.,dm)*.5)); }`;
 export const uAg = { uFundo: { value: null }, uOlho: { value: 0 } };
-export const aguaMat = () => {
+// rio: água com corrente (aR: direção em x e z, e a que distância do meio), mais escura e verde, com as árvores das margens refletidas
+export const aguaMat = (rio = 0) => {
   const m = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  if (rio) m.customProgramCacheKey = () => 'rio';
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uAg, { uT: U.time, uTop: U.top, uHor: U.hor, uSol: U.sol, uNo: U.night });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aD; varying vec3 vP; varying float vD;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position; vD=aD;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP; varying float vD; uniform float uT,uNo,uOlho; uniform sampler2D uFundo; uniform vec3 uTop,uHor,uSol;${NOISE}
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aD; varying vec3 vP; varying float vD;' + (rio ? 'attribute vec3 aR; varying vec3 vR;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position; vD=aD;' + (rio ? 'vR=aR;' : ''));
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP; varying float vD; uniform float uT,uNo,uOlho; uniform sampler2D uFundo; uniform vec3 uTop,uHor,uSol;${rio ? 'varying vec3 vR;' : ''}${NOISE}
       vec2 on(vec2 p,vec2 d,float l,float v,float a){ float k=6.2832/l; return d*(k*a*cos(dot(p,d)*k-uT*v*k)); }
       vec2 gn(vec2 p){ float e=.35,a=vn(p); return vec2(vn(p+vec2(e,0.))-a,vn(p+vec2(0.,e))-a)/e; }`).replace('#include <color_fragment>', `
       vec2 p=vP.xz+vec2(6000.,0.); vec3 V=cameraPosition-vP; float D=length(V); V/=D; float px=max(length(fwidth(p)),1e-4);
       vec2 pw=p+2.6*vec2(vn(p*.11+uT*.05),vn(p*.11+7.3)); vec2 g=on(pw,vec2(.8,.6),7.1,1.5,.045)+on(pw,vec2(.96,-.28),4.3,1.2,.024)+on(pw,vec2(.35,.94),2.7,.95,.012); g*=(1.-smoothstep(.16,1.1,px))*(.45+.8*vn(p*.045-uT*.02)); float f2=1.-smoothstep(.12,.7,px), rj=.55+.9*vn(p*.013+uT*.012);
-      g+=rj*(.10*gn(p*1.1+vec2(uT*.55,uT*.2))+.07*gn(p*2.9-vec2(uT*.4,-uT*.7)))*f2; vec3 n=normalize(vec3(-g.x,1.,-g.y)); bool sob=cameraPosition.y<vP.y; float dia=1.-uNo*.9;
+      g+=rj*(.10*gn(p*1.1+vec2(uT*.55,uT*.2))+.07*gn(p*2.9-vec2(uT*.4,-uT*.7)))*f2; ${rio ? CORRENTE : ''} vec3 n=normalize(vec3(-g.x,1.,-g.y)); bool sob=cameraPosition.y<vP.y; float dia=1.-uNo*.9;
       float fu=vD>=0.?vD:0.; if(vD<0.){ vec2 q=(vP.xz-vec2(${X0.toFixed(1)},${Z0.toFixed(1)}))/${CE.toFixed(2)}; q=(q+.5)/vec2(${NX + 1}.,${NZ + 1}.); fu=q.x<0.||q.y<0.||q.y>1.?12.:texture2D(uFundo,q).r*12.; }
-      vec3 raso=vec3(.155,.165,.095), fundo=vec3(.018,.062,.066); vec3 c=mix(raso,fundo,smoothstep(.2,5.,fu))*(.35+.65*dia)*(.92+.16*vn(p*.05)); float al=mix(.18,.965,smoothstep(.0,2.6,fu));
-      if(!sob){ vec3 r=reflect(-V,n); r.y=abs(r.y); float F=.02+.98*pow(1.-clamp(dot(V,n),0.,1.),5.); F=min(F,.92-.3*smoothstep(.1,2.5,px)); vec3 ceu=mix(uHor,uTop,pow(clamp(r.y*1.05+.02,0.,1.),.55)); float so=max(dot(r,normalize(uSol+vec3(0.,.0,0.))),0.); ceu+=vec3(1.,.86,.66)*(pow(so,900.)*9.+pow(so,120.)*.7+pow(so,14.)*.08)*dia;
+      vec3 raso=vec3(.155,.165,.095), fundo=vec3(.018,.062,.066); vec3 c=mix(raso,fundo,smoothstep(.2,5.,fu))*(.35+.65*dia)*(.92+.16*vn(p*.05)); float al=mix(.18,.965,smoothstep(.0,2.6,fu)); ${rio ? `
+      c=mix(vec3(.150,.132,.068),vec3(.030,.048,.026),smoothstep(.1,1.35,fu))*(.12+.88*dia)*(.86+.28*vn(p*.09)); al=mix(.0,.94,smoothstep(.0,1.15,fu)); al=max(al,.34*smoothstep(.0,.07,fu));` : ''}
+      if(!sob){ vec3 r=reflect(-V,n); r.y=abs(r.y); float F=.02+.98*pow(1.-clamp(dot(V,n),0.,1.),5.); F=min(F,.92-.3*smoothstep(.1,2.5,px)); vec3 ceu=mix(uHor,uTop,pow(clamp(r.y*1.05+.02,0.,1.),.55)); ${rio ? ARVORES : ''} float so=max(dot(r,normalize(uSol+vec3(0.,.0,0.))),0.); ceu+=vec3(1.,.86,.66)*(pow(so,900.)*9.+pow(so,120.)*.7+pow(so,14.)*.08)*dia;
         c=mix(c,ceu,F); al=mix(al,1.,F); float es=(1.-smoothstep(.03,.34+.16*sin(uT*.9+vn(p*.2)*9.),fu))*smoothstep(.42,.62,vn(p*2.3+uT*.15)*.6+vn(p*7.)*.4)*step(vD,-.5); c=mix(c,vec3(.78,.80,.78)*dia,es*.45*f2); al=max(al,es*.5*f2); }
       else { float t=clamp(dot(V,-n),0.,1.); vec3 ceu=mix(uHor,uTop,.6)*1.1*dia; c=mix(vec3(.03,.10,.095),ceu,smoothstep(.62,.80,t+.12*(g.x+g.y))); c+=vec3(1.,.9,.7)*pow(max(dot(-V,uSol),0.),60.)*.8*dia; al=1.; }
       diffuseColor=vec4(c,al);`); };

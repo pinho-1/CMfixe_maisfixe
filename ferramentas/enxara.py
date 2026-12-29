@@ -50,6 +50,17 @@ passo = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a
 U, V = X - o[0], Z - o[1]; LARGO, PARQUE, AGUA = -31.1, -36.6, -38.5      # o largo fica 5,5 m acima do parque (pedido do Ivan, 29/12/2026): segura-o o muro alto, e a estrada sobe da ponte até lá
 muro = [(-60, -40), (-42, -21), (-14.2, 10.6), (4.5, 28.6), (40, 66), (78, 104), (140, 142), (260, 210)]
 rio = [(-900, -520), (-620, -300), (-420, -170), (-260, -50), (-187, 17), (-144, 69), (-75, 117), (-19, 158), (31, 190), (62, 226), (120, 300), (170, 420), (190, 620)]
+def chaikin(L, n=2):
+    for _ in range(n): L = [L[0]] + [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for a, b in zip(L, L[1:]) for t in (.25, .75)] + [L[-1]]
+    return L
+rio = chaikin(rio)
+# a beira do rio, irregular: p é a distância à linha de água (negativa dentro dela) e k o feitio da margem (0 areia baixa, 1 barranco)
+def beira(U, V):
+    n = np.sin(U * .121 + V * .067) + .7 * np.sin(U * -.083 + V * .173 + 1.7) + .5 * np.sin(U * .29 + V * .21 + 4.1) + .35 * np.sin(U * .47 - V * .39 + .6); k = np.clip(.5 + .42 * np.sin(U * .052 - V * .071 + 2.2) + .3 * np.sin(U * .13 + V * .11), 0, 1)
+    return ate(rio, U, V) - (10.6 + 1.05 * n), k
+def leito_fino(U, V, base):
+    p, k = beira(U, V); f = .16 * np.sin(U * .8 + V * .5) * np.sin(V * .9 - U * .3); dentro_ = AGUA - np.minimum(1.95, .05 + (-p) * (.16 + .30 * k) + np.maximum(-p - 3, 0) * .08) + f * np.clip(-p / 4, 0, 1)
+    fora_ = AGUA + .02 + (.10 + .55 * k) * passo(0, 1.1 + 2.2 * (1 - k), p) + np.clip(p, 0, 9) * .055; y = np.where(p < 0, dentro_, fora_); return y + (np.maximum(base, AGUA + .55) - y) * passo(5, 13, p)
 MURO = [(-42, -21), (-40.9, -15.4), (-14.4, 9.9), (-10.9, 14.2), (4.5, 28.3), (20.4, 46)]                       # muro de suporte: de um lado o largo, do outro o parque
 TALUDE = [(20.4, 46), (42, 65.8), (76, 99.8), (138, 135), (260, 205), (420, 205)]                              # daqui para a frente a rua acaba em talude
 RAMPA = [(-140, 60), (-108.5, 18), (-83, -12.5), (-58.7, -19.5), (-42, -21)]; OUTRO = [(-73, -40), (-91, -15), (-115.5, 15), (-150, 62)]      # a estrada que sobe da ponte e o triângulo de alcatrão
@@ -79,10 +90,13 @@ def desce(q, y): d = ate(loc(rio), q[:, 0], q[:, 1]); return np.where(d < 70, -3
 assenta(est, 9, 34, 9, desce); assenta(loc(L2)[1:], 6, 16, 2, desce); assenta(loc(L5), 4, 12, 3); assenta(loc(L4)[3:], 4, 10, 2); assenta(loc(L6), 4, 14, 3)
 h[:, 0] = [TH[int((z + 1600) / 12.5), 224] if z >= -1600 else v for z, v in zip(Z[:, 0], h[:, 0])]
 # --- o sítio do muro em ponto pequeno: 1,56 m por célula e duas alturas, a de cima e a de baixo do muro; na beira cose com a malha normal
-QN, QC = 16, 8; qi, qj = int(round((o[0] - 130 - X0) / C / 2)) * 2, int(round((o[1] - 80 - Z0) / C / 2)) * 2; n = QN * QC; a_, b_ = np.meshgrid(np.arange(n + 1) / QC, np.arange(n + 1) / QC); fu, fv = X0 + (qi + a_) * C - o[0], Z0 + (qj + b_) * C - o[1]
+QN, QC = 32, 8; oi, oj = int(round((o[0] - 130 - X0) / C / 2)) * 2, int(round((o[1] - 80 - Z0) / C / 2)) * 2; qi, qj = oi - 12, oj - 4; n = QN * QC; a_, b_ = np.meshgrid(np.arange(n + 1) / QC, np.arange(n + 1) / QC); fu, fv = X0 + (qi + a_) * C - o[0], Z0 + (qj + b_) * C - o[1]
 tri = lambda H_: (lambda i, j, u, v: np.where(u + v < 1, H_[j, i] + (H_[j, i + 1] - H_[j, i]) * u + (H_[j + 1, i] - H_[j, i]) * v, H_[j + 1, i + 1] + (H_[j + 1, i] - H_[j + 1, i + 1]) * (1 - u) + (H_[j, i + 1] - H_[j + 1, i + 1]) * (1 - v)))(np.minimum(a_.astype(int), QN - 1) + qi, np.minimum(b_.astype(int), QN - 1) + qj, a_ - np.minimum(a_.astype(int), QN - 1), b_ - np.minimum(b_.astype(int), QN - 1))
 fa, fb, fc = campos(map_coordinates(nat, [(qj + b_).ravel(), (qi + a_).ravel()], order=3, mode='nearest').reshape(a_.shape), fu, fv); longe = ate(MURO, fu, fv) > 4.5; fs = np.where(fc, fa, fb); fa, fb = np.where(longe, fs, fa), np.where(longe, fs, fb)
-bd = np.minimum(np.minimum(a_, QN - a_), np.minimum(b_, QN - b_)); co = passo(0, 1.6, bd); gr = tri(h); fa, fb, fs = gr + (fa - gr) * co, gr + (fb - gr) * co, gr + (fs - gr) * co; m_i = slice(qj + 1, qj + QN), slice(qi + 1, qi + QN); h[m_i] = fs[QC:-QC:QC, QC:-QC:QC]; print('remendo', qi, qj, 'canto', fu[0, 0], fv[0, 0], 'desnível', [round(float(fa[j, i] - fb[j, i]), 1) for p in [(-41, -18), (-30, -5), (-20, 4.5), (0, 24), (12, 36.5), (19, 44)] for j, i in [np.unravel_index(np.argmin(np.hypot(fu - p[0], fv - p[1])), fu.shape)]])
+bd = np.minimum(np.minimum(a_ - 12, 28 - a_), np.minimum(b_ - 4, 20 - b_)); co = passo(0, 1.6, bd);      # o muro: 200 m de lado, dentro do remendo de 400 m que apanha também o rio
+gr = tri(h); fa, fb, fs = gr + (fa - gr) * co, gr + (fb - gr) * co, gr + (fs - gr) * co
+es = np.minimum(ate([(-157, 85.2), (-172, 103), (-186, 119), (-215, 134)], fu, fv), ate([(-131.2, 54.3), (-112, 19), (-87, -11.5)], fu, fv)); rw = (1 - passo(24, 38, ate(rio, fu, fv))) * passo(0, 1.6, np.minimum(np.minimum(a_, QN - a_), np.minimum(b_, QN - b_))) * passo(2.4, 6, es); lf = leito_fino(fu, fv, fs); fa, fb, fs = fa + (lf - fa) * rw, fb + (lf - fb) * rw, fs + (lf - fs) * rw
+m_i = slice(qj + 1, qj + QN), slice(qi + 1, qi + QN); h[m_i] = fs[QC:-QC:QC, QC:-QC:QC]; print('remendo', qi, qj, 'canto', fu[0, 0], fv[0, 0], 'desnível', [round(float(fa[j, i] - fb[j, i]), 1) for p in [(-41, -18), (-30, -5), (-20, 4.5), (0, 24), (12, 36.5), (19, 44)] for j, i in [np.unravel_index(np.argmin(np.hypot(fu - p[0], fv - p[1])), fu.shape)]])
 # malha de longe: células de 100 m à volta de tudo, com a fina por dentro
 F = 100; FX0, FX1, FZ0, FZ1 = -1400, 7000, -8000, 4000; FN, FM = (FX1 - FX0) // F, (FZ1 - FZ0) // F; fx, fz = np.meshgrid(FX0 + np.arange(FN + 1) * F, FZ0 + np.arange(FM + 1) * F)
 fh = alt(fx.astype(float), fz.astype(float)); fh = np.clip(fh, -40, 90); fora_ = passo(300, 1500, np.maximum.reduce([X0 - fx, fx - X1, Z0 - fz, fz - Z1, np.zeros(fx.shape)])); fh = fh + (np.where(fx > 1400, np.clip(fh, 0, 60), 20) - fh) * fora_; fh = borda(fx, fz, fh)
@@ -105,6 +119,8 @@ W = 1024; H = int(W * (Z1 - Z0) / (X1 - X0)); kk = W / (X1 - X0); up = lambda a,
 COR = {1: (163, 141, 104), 3: (158, 146, 101), 5: (104, 120, 60), 7: (184, 158, 112), 8: (96, 92, 70), 9: (176, 156, 118)}; k2 = up(cls).astype(int); pp = up(par).astype(int); im = np.zeros((H, W, 3)); tom = 1 + (rg.random(150) - .5) * .22; quente = (rg.random(150) - .5) * .12
 for c, v_ in COR.items(): im[k2 == c] = v_
 t_ = np.where((k2 == 1) | (k2 == 3) | (k2 == 7), tom[pp], 1); im *= t_[..., None]; im[..., 0] *= 1 + np.where(k2 == 7, quente[pp], 0); im = Image.fromarray(np.clip(im, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.3)); dr_ = ImageDraw.Draw(im, 'RGBA')
+gx, gz = np.meshgrid((np.arange(W) + .5) / kk + X0 - o[0], (np.arange(H) + .5) / kk + Z0 - o[1]); perto_ = (np.abs(gx + 100) < 330) & (np.abs(gz - 70) < 330); pb_, kb_ = beira(gx, gz); arr = np.array(im, float); st = lambda a, b: passo(a, b, pb_)[..., None]
+mistura = lambda A_, c, t: A_ + (np.array(c, float) - A_) * t; rel = mistura(arr, (126, 122, 74), 1 - st(9, 26)); rel = mistura(rel, (98, 108, 54), 1 - st(4, 10)); rel = mistura(rel, (158, 141, 104), (1 - st(1.6, 5)) * (1 - kb_)[..., None]); rel = mistura(rel, (92, 80, 56), 1 - st(.2, 1.8)); rel = mistura(rel, (62, 60, 40), 1 - st(-3, 0)); arr = np.where(perto_[..., None], rel, arr); im = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)); dr_ = ImageDraw.Draw(im, 'RGBA')
 for p in via: dr_.line([((a - X0) * kk, (b - Z0) * kk) for a, b in p], fill=(188, 166, 124, 130), width=max(2, round(11 * kk)))
 ru = np.array(im, float) * (1 + gaussian_filter(rg.standard_normal((H, W)), 1.1)[..., None] * .16 + gaussian_filter(rg.standard_normal((H, W)), 9)[..., None] * .9); Image.fromarray(np.clip(ru, 0, 255).astype(np.uint8)).save(G + 'enxara.jpg', quality=80)
 # --- escrita

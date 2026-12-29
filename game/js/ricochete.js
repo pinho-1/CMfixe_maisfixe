@@ -8,7 +8,7 @@ export const GI_F = `uniform sampler2D gA,gB; uniform vec4 gC; uniform vec3 gS; 
 // soma à luz ambiente: rgb do que ressalta; a = parte do céu que se vê
 export const GI_L = `{ vec3 gn=inverseTransformDirection(normal,viewMatrix), gp=(vec4(-vViewPosition,0.)*viewMatrix).xyz+cameraPosition; vec2 gu=(gp.xz+gn.xz*2.2-gC.xy)/gC.z+.5; gu.y=1.-gu.y; if(gC.w>.5&&all(greaterThan(gu,vec2(.01)))&&all(lessThan(gu,vec2(.99)))){ vec4 g=texture2D(gB,gu); float al=max(gp.y-g.w,0.), ca=exp(-al/7.), ab=mix(1.,g.z,exp(-al/9.));
   vec3 ch=vec3(1.,.86,.68)*g.x*ca*(.62-.38*gn.y), pa=vec3(1.,.93,.82)*g.y*exp(-al/12.)*(.75-.25*gn.y);
-  vec2 gb=abs(gu-.5); float ed=smoothstep(.49,.40,max(gb.x,gb.y)), so=gp.y<g.w-1.6?.3:1.; reflectedLight.indirectDiffuse*=mix(1.,mix(.66,1.,ab),ed); reflectedLight.indirectDiffuse+=ed*so*gS*(ch*1.0+pa*1.35)*BRDF_Lambert(diffuseColor.rgb)*(1.-uNoG); }
+  vec2 gb=abs(gu-.5); float ed=smoothstep(.49,.40,max(gb.x,gb.y)), so=gp.y<g.w-(gn.y<-.4?.35:1.6)?.3:1.; reflectedLight.indirectDiffuse*=mix(1.,mix(.66,1.,ab),ed); reflectedLight.indirectDiffuse+=ed*so*gS*(ch*1.0+pa*1.35)*BRDF_Lambert(diffuseColor.rgb)*(1.-uNoG); }
   if(uNoG>.02&&gC.w>.5){ vec3 lz=vec3(0.); for(int i=0;i<10;i++){ vec3 d=gL[i].xyz-gp; float r2=dot(d,d); if(r2<576.){ d/=sqrt(r2); float cone=smoothstep(-.25,.45,d.y), q=1.-r2/576.; lz+=(max(dot(gn,d),0.)*.85+.10)*cone*q*q*gL[i].w/(1.+r2*.045); } } reflectedLight.directDiffuse+=lz*vec3(1.,.66,.32)*4.6*uNoG*BRDF_Lambert(diffuseColor.rgb); } }`;
 
 // junta a luz indireta a um material; serve também para os que chegam depois do arranque

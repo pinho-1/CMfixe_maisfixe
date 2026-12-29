@@ -28,6 +28,7 @@ import { CULTURAL, cultural } from './cultura.js';
 import { PARQUE, zonaParque } from './parque.js';
 import { MIRANDA, mirandacar } from './mirandacar.js';
 import { SEBASTIAO, saoSebastiao } from './saosebastiao.js';
+import { MUSEUS, museus } from './museus.js';
 import { ZECA, zecaAfonso } from './zecaafonso.js';
 
 // Edifícios e recantos próprios de Campo Maior, modelados à mão a partir do que se vê na rua.
@@ -35,7 +36,7 @@ const W = C.branco, W1 = [1, 1, 1], DK = rgb(0x24282b), STEEL = rgb(0x9aa0a2), I
 
 // Como o construtor de casas trata cada edifício de referência (chave do mapa ou número do edifício).
 export const SPEC = {
-  ...PREDIOS, ...LARGOS, ...ENSINO, ...MISERICORDIA, ...FIDALGO, ...CACA, ...PRACALIB, ...ZONAB5, ...FABRICAS, ...GARRANCHO, ...JULIUS, ...AVENIDA, ...IBERICA, ...CAFETARIAJ, ...CAMELO, ...CIDADAO, ...SCASA, ...CORACAO, ...CULTURAL, ...PARQUE, ...MIRANDA, ...SEBASTIAO, ...ZECA,
+  ...PREDIOS, ...LARGOS, ...ENSINO, ...MISERICORDIA, ...FIDALGO, ...CACA, ...PRACALIB, ...ZONAB5, ...FABRICAS, ...GARRANCHO, ...JULIUS, ...AVENIDA, ...IBERICA, ...CAFETARIAJ, ...CAMELO, ...CIDADAO, ...SCASA, ...CORACAO, ...CULTURAL, ...PARQUE, ...MIRANDA, ...SEBASTIAO, ...ZECA, ...MUSEUS,
   1676: { skip: 1 },
   casita: { bare: 1, one: 1, open: 1, rid: 2, h: 6.15, wall: W, bh: .3, band: C.cinzaE, bk: 2, roof: 'gable', sl: .27, nof: [2], over: .3 },
   continente: { bare: 1, h: 5, wall: rgb(0xd3d0c8), wk: 3, roof: 'flat', par: .8, rc: GREY, rk: 10 },
@@ -237,7 +238,7 @@ function beamFlag(f, u, y, cols) { const a = P3(f, u, 1.05, y), b = P3(f, u, 3, 
 
 function outros() {
   { const b = w.B.turismo, f = b.F[1]; sg(f, 'h_tur', f.L / 2, b.eave - .75, 4.4); } { const b = w.B.clubesaude; for (const i of [0, 1]) sg(b.F[i], 'h_clube', b.F[i].L / 2, b.eave - .9, 6.5); w.clube = { x: b.F[1].x(b.F[1].L / 2, 2), z: b.F[1].z(b.F[1].L / 2, 2) }; }
-  const big = (b, key, y, L, k = 0) => { if (!b) return; const s = b.F.map((f, i) => [f, i]).filter(([, i]) => b.fl[i] === '2').sort((p, q) => q[0].L - p[0].L)[k]; if (s) sg(s[0], key, s[0].L / 2, y(b, s[0]), Math.min(L, s[0].L - .6)); }; big(w.B.oliva, 'h_lag', (b, f) => f.gy(f.L / 2) + 4.2, 5); big(w.B.oliva, 'h_bib', (b, f) => f.gy(f.L / 2) + 4.2, 5.4, 1); big(w.B.museu, 'h_mus', (b, f) => f.gy(f.L / 2) + 4.2, 5.6);
+  const big = (b, key, y, L, k = 0) => { if (!b) return; const s = b.F.map((f, i) => [f, i]).filter(([, i]) => b.fl[i] === '2').sort((p, q) => q[0].L - p[0].L)[k]; if (s) sg(s[0], key, s[0].L / 2, y(b, s[0]), Math.min(L, s[0].L - .6)); };
 }
 function near2(x, z) { let d = 99; for (const r of w.roads) if (r.drive && r.cls !== 'service') for (const p of r.pts) d = Math.min(d, Math.hypot(p.x - x, p.z - z)); return d; }
 
@@ -315,13 +316,13 @@ function centro() {
 
 export function places(world) {
   w = world; ({ BT, DT, FT, GT, LT, pb } = w); H = w.T0; A = w.A.r; S = w.S.r; X = new Geo({ aA: 4, aK: 1 }); w.extraTrees = []; w.vagas = [];
-  for (const f of [() => fidalgo(w), () => caca(w), casita, amarelos, coviran, delta, continente, intermarche, galp, gnr, cultural, bombeiros, comunitario, inicioAvenida, escolas, ensino, misericordia, industria, hotel, outros, estadio, piscinas, recantos, jardim, liberdade, zonaB5, fabricas, garrancho, julius, avenida, iberica, cafetariaJ, camelo, cidadao, lar, coracao, mirandacar, saoSebastiao, zecaAfonso, alameda, centro, largos, castelos, bairros, cantos]) f();
+  for (const f of [() => fidalgo(w), () => caca(w), casita, amarelos, coviran, delta, continente, intermarche, galp, gnr, cultural, bombeiros, comunitario, inicioAvenida, escolas, ensino, misericordia, industria, hotel, outros, estadio, piscinas, recantos, jardim, liberdade, zonaB5, fabricas, garrancho, julius, avenida, iberica, cafetariaJ, camelo, cidadao, lar, coracao, mirandacar, saoSebastiao, zecaAfonso, alameda, centro, largos, castelos, bairros, cantos, museus]) f();
   // cubo escuro no passeio em frente aos portões e a algumas portas, onde o passeio é de calçada ou de pedra irregular
   for (const [f, a, b, g] of w.soleiras) { const m = (a + b) / 2, k = w.pisoEm(f.x(m, .5), f.z(m, .5)), x = f.x(m), z = f.z(m); if (k !== 3 && k !== 25 || hash(x, z) > (g ? .8 : .28)) continue; let D = .5; while (D < 2.8 && w.pisoEm(f.x(m, D + .2), f.z(m, D + .2)) === k) D += .2; const o = g ? .18 : 0, d = g ? D - .12 : .62; if (d < .3) continue; chao([[a - o, .02], [b + o, .02], [b + o, d], [a - o, d]].map(([u, v]) => [f.x(u, v), f.z(u, v)]), 23, rgb(0x7c7a72), .188); }
   // relva artificial nas esplanadas cobertas e lajeta em frente aos cafés que ficam recuados do passeio
   for (const s of w.shopAt) { const e = s.cafe?.e; if (e?.relva) chao(quadF(s.f, ...e.coberta), 9, rgb(0x5f9a45), .205); if (e?.piso) { const [k, c, u0, u1, D] = e.piso; chao(quadF(s.f, u0, u1, .02, D), k, rgb(c), .078); } }
   // sítios que dão para conhecer: nome, ponto e raio
   const fr = (k, i, d = 3) => { const f = w.B[k].F[i]; return { x: f.x(f.L / 2, d), z: f.z(f.L / 2, d) }; };
-  w.marcos = [['Casita', w.casita, 7], ['Delta Cafés', w.delta], ['Continente', w.contDoor, 22], ['Intermarché', w.interDoor, 18], ['Bombas da Galp', w.galp, 12], ['Posto da GNR', w.gnr], ['Centro Cultural', w.cultDoor, 20], ['Quartel dos Bombeiros', w.bomb], ['Centro Comunitário', fr('comunitario', 0)], ['Escola Secundária', w.escola, 20], ['Centro Escolar', w.cescolar, 18], ['Coração Delta', w.coracao, 20], ['TecniDelta', w.tecni, 20], ['Cafés Cubano', fr('cubano', 0, 5), 20], ['Hotel Campo Maior', w.hotel], ['Estádio Capitão César Correia', w.estadio, 60], ['Campo sintético', w.sintetico, 45], ['Piscinas Municipais', w.piscina, 30], ['Piscina Coberta', w.pcob, 18], ['Jardim Municipal', w.coreto, 18], ['Monumento a Rui Nabeiro', w.rui, 9], ['Praça da República', w.praca, 24], ['Câmara Municipal', { x: w.camara.P(0, 4)[0], z: w.camara.P(0, 4)[1] }, 12], ['Igreja Matriz', { x: w.matriz.P(0, 4)[0], z: w.matriz.P(0, 4)[1] }, 12], ['Castelo', w.castelo, 45], ['Museu Aberto', fr('museu', 0, 4)], ['Lagar Museu', fr('oliva', 0, 4)], ['Posto de Turismo', fr('turismo', 0, 5), 18], ['Loja do Cidadão', w.lojaCid], ['Fonte das Negras', w.negras], ['Pavilhão Rui Nabeiro', fr(1761, 3, 5), 18], ['Coviran', w.coviran, 12], ['Campo da Feira', w.feira, 40], ['Hutchinson', w.hutch, 24]].map(([n, o, r = 14]) => ({ n, x: o.x, z: o.z, r }));
+  w.marcos = [['Casita', w.casita, 7], ['Delta Cafés', w.delta], ['Continente', w.contDoor, 22], ['Intermarché', w.interDoor, 18], ['Bombas da Galp', w.galp, 12], ['Posto da GNR', w.gnr], ['Centro Cultural', w.cultDoor, 20], ['Quartel dos Bombeiros', w.bomb], ['Centro Comunitário', fr('comunitario', 0)], ['Escola Secundária', w.escola, 20], ['Centro Escolar', w.cescolar, 18], ['Coração Delta', w.coracao, 20], ['TecniDelta', w.tecni, 20], ['Cafés Cubano', fr('cubano', 0, 5), 20], ['Hotel Campo Maior', w.hotel], ['Estádio Capitão César Correia', w.estadio, 60], ['Campo sintético', w.sintetico, 45], ['Piscinas Municipais', w.piscina, 30], ['Piscina Coberta', w.pcob, 18], ['Jardim Municipal', w.coreto, 18], ['Monumento a Rui Nabeiro', w.rui, 9], ['Praça da República', w.praca, 24], ['Câmara Municipal', { x: w.camara.P(0, 4)[0], z: w.camara.P(0, 4)[1] }, 12], ['Igreja Matriz', { x: w.matriz.P(0, 4)[0], z: w.matriz.P(0, 4)[1] }, 12], ['Castelo', w.castelo, 45], ['Museu Aberto', w.museuAb], ['Lagar Museu', w.lagarMus], ['Posto de Turismo', fr('turismo', 0, 5), 18], ['Loja do Cidadão', w.lojaCid], ['Fonte das Negras', w.negras], ['Pavilhão Rui Nabeiro', fr(1761, 3, 5), 18], ['Coviran', w.coviran, 12], ['Campo da Feira', w.feira, 40], ['Hutchinson', w.hutch, 24], ['Centro Interpretativo da Fortificação', w.fortMus, 10], ['Casa-Museu Santa Beatriz da Silva', w.beatrizMus, 6], ['Museu de Arte Sacra', w.sacraMus, 8], ['Capela dos Ossos', w.ossosMus, 7]].map(([n, o, r = 14]) => ({ n, x: o.x, z: o.z, r }));
   const m = new THREE.Mesh(X.build(), roadMaterial(-3)); m.receiveShadow = true; m.renderOrder = 1; w.group.add(m);
 }

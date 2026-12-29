@@ -53,7 +53,7 @@ export function nada(G, dt, a, m, fy, run) {
   }
   sufoca(G, dt);
 }
-function sufoca(G, dt) { const P = G.P; if (P.ar < .28 && !P.aviso) { P.aviso = 1; G.hud.toast('Estás a ficar sem ar. Sobe com Espaço.', 'bad'); } if (P.ar > .5) P.aviso = 0; if (P.ar <= 0) { P.ar = 0; if ((P.afoga = (P.afoga || 0) + dt) > .9) { P.afoga = 0; P.hp -= 11; P.hurtT = G.time; G.snd.sfx('hit', .5); bolhas(G, P, 8); } } }
+function sufoca(G, dt) { const P = G.P; if (G.imortal) { P.ar = 1; return; } if (P.ar < .28 && !P.aviso) { P.aviso = 1; G.hud.toast('Estás a ficar sem ar. Sobe com Espaço.', 'bad'); } if (P.ar > .5) P.aviso = 0; if (P.ar <= 0) { P.ar = 0; if ((P.afoga = (P.afoga || 0) + dt) > .9) { P.afoga = 0; P.hp -= 11; P.hurtT = G.time; G.snd.sfx('hit', .5); bolhas(G, P, 8); } } }
 
 // ---------- sair da água para um sítio mais alto: pontão, muro baixo ou laje
 export function borda(G, a) {

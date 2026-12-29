@@ -126,7 +126,7 @@ export class Online {
   }
   sync(L) {
     const G = this.G, seen = new Set(), agora = performance.now(), entraram = [], sairam = []; let mudouNome = false; for (const { id, s } of L) {
-      if (!s || !num(s.x) || !num(s.z) || !num(s.h) || seen.size >= 30) continue; seen.add(id); const x = clamp(s.x, -1500, 1500), z = clamp(s.z, -1700, 1300); let o = this.map.get(id); if (o && o.bruto === s) continue;
+      if (!s || !num(s.x) || !num(s.z) || !num(s.h) || seen.size >= 30) continue; seen.add(id); const x = clamp(s.x, -7800, 1500), z = clamp(s.z, -1700, 2300); let o = this.map.get(id); if (o && o.bruto === s) continue;
       if (!o) { o = new Person(x, z, G.aspeto('nelo', 0, -1), { scale: 1 }); o.y = num(s.y) ? s.y : G.w.H(x, z); o.cor = CORES[Math.floor(hash(id.charCodeAt(0) + id.charCodeAt(1) * 7.3, id.charCodeAt(2) + id.charCodeAt(3) * 3.1) * CORES.length)]; o.novo = 1; o.jog = 1; o.sl = []; o.idR = id; o.fc = new Map(); o.fp = new Map(); o.ign = new Map(); this.map.set(id, o); } o.bruto = s;
       const nome = texto(s.n, 16) || 'Jogador'; if (o.tag !== nome) { o.tag = nome; if (o.novo) { o.novo = 0; o.ti = s.ti; G.hud.toast(nome + ' está na vila', 'good'); entraram.push(o); const v = num(s.ve) ? s.ve : 0; o.versao = v; if (v !== VERSAO) G.hud.toast(v > VERSAO ? `${nome} tem uma versão mais nova. Recarrega a página para jogarem os dois na mesma.` : `${nome} tem uma versão antiga e precisa de recarregar a página.`, 'bad'); } else mudouNome = true; }
       const lk = [s.he, s.of, s.cb, Array.isArray(s.ap) ? s.ap.join('.') : ''].join(); if (lk !== o.lk) { o.lk = lk; o.look = G.aspeto(s.he, num(s.of) ? s.of | 0 : 0, num(s.cb) ? s.cb | 0 : -1, s.ap); }

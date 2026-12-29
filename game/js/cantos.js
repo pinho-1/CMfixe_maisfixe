@@ -4,6 +4,7 @@ import { E } from './mats.js';
 import { COR as C, Fac } from './houses.js';
 import { w, H, BT, DT, FT, P3, beam, pole, chao, solid, vol, pb } from './places.js';
 import { piso, laje } from './entrar.js';
+import { passeiosAltos } from './passeioalto.js';
 import { chinesa, CHINESA } from './chinesa.js';
 import { novobanco, NOVOBANCO } from './novobanco.js';
 
@@ -127,4 +128,4 @@ export function preparaCantos(T) {
   for (const q of T.walls) if (q[1] === 8615 && q[2] === -6893) q.splice(1, 2); }
 
 export const CANTOS = { 2380: { skip: 1 }, ...CHINESA, ...NOVOBANCO };
-export function cantos() { for (const f of [carvajais, chafariz, negras, arvoredo, betao, tronco, silveira, quinta, chinesa, novobanco, pavilhao, ladeiras]) f(); }
+export function cantos() { for (const f of [carvajais, chafariz, negras, arvoredo, betao, tronco, silveira, quinta, chinesa, novobanco, pavilhao, ladeiras, passeiosAltos]) f(); }

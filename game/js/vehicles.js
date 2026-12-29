@@ -1,5 +1,7 @@
 import { THREE, Geo, rgb, clamp, lerp, damp, rnd, pick, TAU, wrap, hash } from './util.js';
 import { U, ESPELHO, poeEspelho } from './mats.js';
+import { C as CAIA } from './caia.js';
+import { boia } from './agua.js';
 import { rodas, capota, abana, cantos, levanta, esvazia, remenda } from './pneus.js';
 import { corpoMota, frenteMota, rodaMota, vira, longe } from './mota.js';
 
@@ -280,7 +282,7 @@ export class Vehicle {
   pousa(dt) { const g = this.molas(dt); this.y = g.y; this.pitch = g.p; this.roll = g.r; this.vy = this.air = 0; }
   get speed() { return Math.hypot(this.vx, this.vz); }
   step(dt, solid = true) {
-    const t = this.t, w = this.w, on = this.hp > 0; let fx = Math.sin(this.h), fz = Math.cos(this.h), v = this.vx * fx + this.vz * fz, u = this.vx * -fz + this.vz * fx; this.crash = 0; this.ax = this.vx; this.az = this.vz;   // ax, az: como ia antes de bater
+    const t = this.t, w = this.w, on = this.hp > 0 && !this.afogado; let fx = Math.sin(this.h), fz = Math.cos(this.h), v = this.vx * fx + this.vz * fz, u = this.vx * -fz + this.vz * fx; this.crash = 0; this.ax = this.vx; this.az = this.vz;   // ax, az: como ia antes de bater
     const steerMax = t.bike ? .5 : .6; if (this.sb > .1 && this.ai) { this.thr = 0; this.steer = (this.sbk & 1 ? -1 : 1) * (this.sbk > 1 ? -1 : 1) * .9; } /* quem vai no trânsito apanha um susto e mexe o volante ao contrário do que devia */ this.st = damp(this.st, clamp(this.steer, -1, 1), 9, dt);
     if (this.fu) esvazia(this, dt); const carro = !t.bike && !t.trator; if (this.cp || this.fu && carro && !this.air) { [v, u] = this.cp ? capota(this, dt) : rodas(this, dt, on && !this.morto ? this.thr : 0); fx = Math.sin(this.h); fz = Math.cos(this.h); if (this.bate) { this.crash = this.bate; this.bate = 0; } }
     else if (!this.air) {
@@ -294,9 +296,10 @@ export class Vehicle {
     const D = Math.hypot(this.vx, this.vz) * dt, n = Math.max(1, Math.ceil(D / .7));
     // paredes: quem conduz bate e pára; os carros do trânsito afastam-se aos poucos, para não darem puxões nas esquinas apertadas
     for (let k = 0; k < n; k++) { this.x += this.vx * dt / n; this.z += this.vz * dt / n; if (solid) for (const s of t.half > .8 ? [1, -1, 0] : [1, -1]) { const ox = fx * s * t.half, oz = fz * s * t.half, h = w.push(this.x + ox, this.z + oz, t.r, this.y + .3); if (h.n) { const ex = h.px - ox - this.x, ez = h.pz - oz - this.z, m = this.ai?.kind === 'traffic' ? clamp(1.5 * dt / (Math.hypot(ex, ez) || 1), .3, 1) : 1; this.x += ex * m; this.z += ez * m; const vn = this.vx * h.x + this.vz * h.z; if (vn < 0) { this.vx -= h.x * vn * 1.25; this.vz -= h.z * vn * 1.25; this.vx *= 1 - .6 * dt; this.vz *= 1 - .6 * dt; this.crash = Math.max(this.crash, -vn); if (s) { const c = (fx * h.z - fz * h.x) * s; this.h += clamp(-vn, 0, 8) * .012 * -Math.sign(c); } } } } }
-    const L = 700; this.x = clamp(this.x, w.x0 + 25, w.x0 + w.size - 25); this.z = clamp(this.z, w.z0 + 25, w.z0 + w.size - 25);
+    CAIA.limita(this, 25, w);
     const g = this.molas(dt); this.vy -= 13 * dt; let y = this.y + this.vy * dt;
     // As rodas acompanham o chão. Só levanta quem passa uma lomba muito depressa, ou quando o chão acaba.
+    const bo = boia(this, dt, w, g.y); if (bo) { this.vy = 0; this.air = 0; this.y = damp(this.y, bo.y, this.y > bo.y + .3 ? 6 : 3, dt); this.pitch = damp(this.pitch, bo.y > g.y + .05 ? bo.nariz : g.p, 2, dt); this.roll = damp(this.roll, bo.y > g.y + .05 ? Math.sin(this.agua * 1.1) * .035 : g.r, 2, dt); return; }
     if (!this.air && y > g.y && y - g.y < .4 && (this.ai || this.vy < 2.4)) y = g.y;
     if (y <= g.y) { if (this.air > .35) this.crash = Math.max(this.crash, -this.vy * .5); y = g.y; this.vy = clamp((g.tf - g.tb) / (t.half * 2) * v, -6, 6); this.air = 0; } else this.air += dt; this.y = y;
     if (!this.air) { this.pitch = damp(this.pitch, g.p - clamp(this.thr * .02, -.03, .03), 14, dt); this.roll = damp(this.roll, t.bike ? clamp((this.yaw || 0) * v * .07, -.6, .6) : g.r - clamp((this.yaw || 0) * v * .006, -.07, .07) * (this.fu ? 1.6 : 1), 12, dt); }

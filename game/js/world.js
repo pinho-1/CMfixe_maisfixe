@@ -49,7 +49,7 @@ export async function loadWorld(scene, onp, small = false) {
   const [T] = await Promise.all([fetch('data/town.json').then(r => r.json()), leCaia(small), leLeste()]); onp(.25, 'A desenhar portas e janelas');
   const tex = await new THREE.TextureLoader().loadAsync('data/ground.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const tick = () => new Promise(r => setTimeout(r, 0)); await tick();
-  const { x0, z0, size, n: N } = T, CELL = size / N, hh = Float32Array.from(T.h, v => v / 50);
+  const { x0, z0, size, n: N } = T, CELULA = size / N, CELL = CELULA, hh = Float32Array.from(T.h, v => v / 50);
   limpa(T); preparaB5(T); preparaFabricas(T); preparaGarrancho(T); preparaJulius(T); preparaAvenida(T); preparaIberica(T); preparaCafetariaJ(T); preparaCamelo(T); preparaLar(T); preparaCoracao(T); preparaAlameda(T); preparaCultural(T); preparaParque(T); preparaMiranda(T); preparaZeca(T); preparaMuseus(T); preparaPorta(T); preparaConvento(T); preparaCantos(T); preparaSaude(T); relevoPorta(hh, N, x0, z0, CELL); relevoMiranda(hh, N, x0, z0, CELL); relevoSebastiao(hh, N, x0, z0, CELL); relevoZeca(hh, N, x0, z0, CELL); const parque = relevoParque(hh, N, x0, z0, CELL), malha = relevo(hh, N, x0, z0, CELL); relevoFabricas(malha, N, x0, z0, CELL);
   // muros, portões e anexos entre casas (tapa.py): os espaços que o mapa deixava vazios
   for (const [k, ...c] of T.tapa || []) if (k === 'b') T.b.push([3, c[0], 0, '2000', c[1], [-1, 0, 0, 0]]); else (k === 'm' ? T.gw : T.gates).push(c);
@@ -168,15 +168,15 @@ export async function loadWorld(scene, onp, small = false) {
   const RT = new Tiles(350, () => new Geo({ aA: 4, aK: 1 })), ST = new Tiles(300, () => new Geo({ aA: 4, aK: 1 })), KT = new Tiles(170, () => new Geo({ aA: 4, aK: 1 }));
   const cut = (P, a, b, c) => { const o = []; for (let i = 0, n = P.length; i < n; i++) { const p = P[i], q = P[(i + 1) % n], u = a * p[0] + b * p[1] - c, v = a * q[0] + b * q[1] - c; if (u >= 0) o.push(p); if (u * v < 0) { const t = u / (u - v); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } return o; };
   // assenta um polígono convexo no relevo, cortado pelas células do terreno: dois pisos que se cruzam nunca se atravessam um ao outro
-  const assenta = (g, A, up, col, at) => {
+  const assenta = (g, A, up, col, at, CELL = CELULA) => {
     let ax = 1e9, bx = -1e9, az = 1e9, bz = -1e9; for (const p of A) { if (p[0] < ax) ax = p[0]; if (p[0] > bx) bx = p[0]; if (p[1] < az) az = p[1]; if (p[1] > bz) bz = p[1]; }
     const i0 = Math.floor((ax - x0) / CELL), i1 = Math.floor((bx - x0) / CELL), j0 = Math.floor((az - z0) / CELL), j1 = Math.floor((bz - z0) / CELL);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
-      const X = x0 + i * CELL, Z = z0 + j * CELL; let P = A; if (i0 !== i1) P = cut(cut(P, 1, 0, X), -1, 0, -X - CELL); if (j0 !== j1 && P.length > 2) P = cut(cut(P, 0, 1, Z), 0, -1, -Z - CELL); if (P.length < 3) continue;
+      const X = x0 + i * CELL, Z = z0 + j * CELL; let P = A; if (i0 !== i1) P = cut(cut(P, 1, 0, X), -1, 0, -X - CELL); if (j0 !== j1 && P.length > 2) P = cut(cut(P, 0, 1, Z), 0, -1, -Z - CELL); if (P.length < 3) continue; if (CELL === CELULA && LESTE.fino?.(X + CELL / 2, Z + CELL / 2)) { assenta(g, P, up, col, at, CELL / 8); continue; }
       for (const s of [1, -1]) { const Q = cut(P, s, s, s * (X + Z + CELL)); if (Q.length < 3) continue; const v = Q.map(p => g.vert([p[0], H(p[0], p[1]) + up(p), p[1]], UP, col, at(p))); for (let k = 1; k + 1 < Q.length; k++) { const a = Q[0], b = Q[k], c = Q[k + 1]; if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0) g.idx(v[0], v[k + 1], v[k]); else g.idx(v[0], v[k], v[k + 1]); } }
     }
   };
-  const lado = (x, z) => { const i = Math.floor((x - x0) / CELL), j = Math.floor((z - z0) / CELL); return (i * 4096 + j) * 2 + (x + z > x0 + z0 + (i + j + 1) * CELL ? 1 : 0); };   // em que triângulo do terreno está o ponto
+  const lado = (x, z) => { if (LESTE.fino?.(x, z)) { const c = CELL / 8, i = Math.floor((x - x0) / c), j = Math.floor((z - z0) / c); return 1e12 + (i * 65536 + j) * 2 + (x + z > x0 + z0 + (i + j + 1) * c ? 1 : 0); } const i = Math.floor((x - x0) / CELL), j = Math.floor((z - z0) / CELL); return (i * 4096 + j) * 2 + (x + z > x0 + z0 + (i + j + 1) * CELL ? 1 : 0); };   // em que triângulo do terreno está o ponto
   const plano = Q => { let n = 0; for (let i = 0; i < 4; i++) { const a = Q[i], b = Q[(i + 1) % 4], c = Q[(i + 2) % 4], v = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); n += v > 1e-4 ? 1 : v < -1e-4 ? -1 : 0; } return Math.abs(n) === 4; };   // convexo e sem dobras
   // quadrilátero assente no relevo; cada canto é [x, z, altura acima do relevo, ...atributos], que variam em linha reta
   const quadra = (g, Q, col, k) => {
@@ -369,7 +369,7 @@ const LEAF = [ // [folha, altura, tronco, copas [x, y, z, rx, ry, n], cor do tro
   ['lfSm', 1.3, .15, [[0, 3.4, 0, 2.1, 1.35, 30], [1.5, 2.9, .8, 1.35, .95, 10], [-1.4, 3, -.9, 1.35, .95, 10]], 0x57493c, 0xb8945a, 1.35],   // 23: copa larga já com as cores do outono
   ['lfOl', 6, .26, [[0, 8.2, 0, 1.7, 1.5, 16], [1.5, 10.4, .7, 1.75, 1.7, 20], [-1.3, 12.2, -.8, 1.8, 1.8, 20], [.3, 14.6, .2, 1.6, 1.6, 18]], 0xc9bda6, 0x9fb08a, 1.7],   // 24: eucalipto
   ['lfSm', 2.6, .21, [[0, 5.6, 0, 2.2, 1.9, 30], [1.3, 4.7, .7, 1.4, 1.1, 10], [-1.2, 5, -.8, 1.4, 1.1, 10], [.1, 7.7, 0, 1.4, 1.3, 14]], 0x7f776a, 0x93b45c, 1.6],   // 25: freixo
-  ['lfPlat', 3.4, .19, [[0, 5.6, 0, 1.5, 1.6, 18], [.3, 8.2, .2, 1.6, 1.8, 20], [-.2, 10.9, -.1, 1.35, 1.7, 16], [0, 13.2, 0, .8, 1.3, 9]], 0xc4c1b4, 0xa9bb9a, 1.25],   // 26: choupo branco
+  ['lfPlat', 3.4, .19, [[0, 5, 0, 1.75, 1.7, 26], [.3, 7, .2, 1.95, 1.9, 30], [-.2, 9.1, -.1, 1.7, 1.9, 26], [0, 11.1, 0, 1.1, 1.6, 16]], 0xc4c1b4, 0xa9bb9a, 1.6],   // 26: choupo branco
   ['lfNe', 1.7, .24, [[0, 4.3, 0, 2.3, 1.5, 28], [1.9, 3, 1, 1.3, 1.5, 14], [-1.8, 3.1, -1.1, 1.3, 1.5, 14], [.8, 3, -1.9, 1.2, 1.4, 12]], 0x6e6250, 0xa9bf7c, 1.55],   // 27: salgueiro, com os ramos a cair
   ['lfSm', 1.5, .17, [[0, 3.4, 0, 1.9, 1.5, 24], [0, 5.6, 0, 1.6, 1.5, 20], [0, 7.6, 0, 1, 1.3, 12]], 0x5a5148, 0x6f9148, 1.5]];   // 28: amieiro
 export function treeGeo(w, k, lo) {

@@ -17,6 +17,10 @@ Visto nas três fotografias do Ivan, numa vista a 360 graus de maio de 2021, nas
 - Ponte baixa de betão com marcos de pedra dos dois lados e vegetação até à beira.
 - N 373: linhas brancas, sebes do lado poente, azinheiras e vedações de rede; olival dos dois lados na CM 1109.
 
+## Alturas (pedido do Ivan, 29/12/2026)
+- O largo da ermida fica 5,5 m acima do parque. Segura-o um muro alto, que continua pela rua até acabar em talude; a estrada sobe da ponte até ao estacionamento, e o triângulo entre os dois e o parque é de alcatrão.
+- À volta do muro o relevo tem células de 1,56 m e duas alturas (`muro` em `enxara.json`, `M` em `leste.js`). Para mudar o desnível: LARGO e PARQUE em `ferramentas/enxara.py`.
+
 ## O que não se conseguiu ver
 - O chão do parque por baixo das árvores: não há mesas, grelhadores nem outro mobiliário no jogo, porque não se confirmou que existam.
 - A vedação do parque de campismo e o portão foram pedidos pelo Ivan: o tipo de rede e os pilares são à escolha, não copiados.

@@ -47,14 +47,24 @@ def ate(P_, X, Z):      # distância a uma linha
     return r
 passo = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 # o santuário: largo de nível, o parque um lanço de escadas abaixo e o vale do rio
-U, V = X - o[0], Z - o[1]; LARGO, PARQUE, AGUA = -34.9, -36.6, -38.5
-muro = [(-60, -40), (-42, -21), (-14.2, 10.6), (4.5, 28.6), (40, 66), (78, 104), (140, 142), (260, 210)]; lado = np.full(X.shape, -1e9); dm = ate(muro, U, V)
-for (ax, az), (bx, bz) in zip(muro, muro[1:]):
-    dx, dz = bx - ax, bz - az; l = math.hypot(dx, dz); t = ((U - ax) * dx + (V - az) * dz) / l / l; m = (t > -.02) & (t <= 1.02); lado = np.where(m & (np.abs(((U - ax) * dz - (V - az) * dx) / l) < dm + 1e-6 + .5), ((U - ax) * dz - (V - az) * dx) / l, lado)      # positivo: lado do largo
-ls = np.where(lado < -1e8, np.where(U + V * -1 > -20, dm, -dm), lado); d0 = np.hypot(U - 10, V + 5); peso = 1 - passo(85, 170, d0)
-h = h + (np.where(ls > -3, LARGO, LARGO + (PARQUE - LARGO) * np.clip((-ls - 3) / 9, 0, 1)) - h) * peso
-rio = [(-900, -520), (-620, -300), (-420, -170), (-260, -50), (-187, 17), (-144, 69), (-75, 117), (-19, 158), (31, 190), (62, 226), (120, 300), (170, 420), (190, 620)]; dr = ate(rio, U, V)
-vale = -37.3 + np.clip(dr - 60, 0, 400) * .012; h = np.where(dr < 150, np.minimum(h, vale + passo(45, 150, dr) * 40), h); h = np.where((dr < 60) & (d0 > 120), np.maximum(h, -37.45), h); leito = AGUA - 1.5 + np.maximum(dr - 2.5, 0) ** 1.5 * .1; h = np.minimum(h, np.maximum(leito, AGUA - 1.5))
+U, V = X - o[0], Z - o[1]; LARGO, PARQUE, AGUA = -31.1, -36.6, -38.5      # o largo fica 5,5 m acima do parque (pedido do Ivan, 29/12/2026): segura-o o muro alto, e a estrada sobe da ponte até lá
+muro = [(-60, -40), (-42, -21), (-14.2, 10.6), (4.5, 28.6), (40, 66), (78, 104), (140, 142), (260, 210)]
+rio = [(-900, -520), (-620, -300), (-420, -170), (-260, -50), (-187, 17), (-144, 69), (-75, 117), (-19, 158), (31, 190), (62, 226), (120, 300), (170, 420), (190, 620)]
+MURO = [(-42, -21), (-40.9, -15.4), (-14.4, 9.9), (-10.9, 14.2), (4.5, 28.3), (20.4, 46)]                       # muro de suporte: de um lado o largo, do outro o parque
+TALUDE = [(20.4, 46), (42, 65.8), (76, 99.8), (138, 135), (260, 205), (420, 205)]                              # daqui para a frente a rua acaba em talude
+RAMPA = [(-140, 60), (-108.5, 18), (-83, -12.5), (-58.7, -19.5), (-42, -21)]; OUTRO = [(-73, -40), (-91, -15), (-115.5, 15), (-150, 62)]      # a estrada que sobe da ponte e o triângulo de alcatrão
+NORTE = [(420, -300), (-60, -300), (-74, -90), (-68, -52), (-73, -40)]
+def dentro(P_, X, Z):
+    r = np.zeros(X.shape, bool)
+    for (ax, az), (bx, bz) in zip(P_, P_[1:] + P_[:1]): r ^= ((az > Z) != (bz > Z)) & (X < (bx - ax) * (Z - az) / ((bz - az) or 1e-9) + ax)
+    return r
+def campos(nat, U, V):      # as alturas do lado de cima e do lado de baixo do muro, e quem está em cima
+    d0 = np.hypot(U - 10, V + 5); peso = 1 - passo(85, 170, d0); dr = ate(rio, U, V); vale = -37.3 + np.clip(dr - 60, 0, 400) * .012
+    q = U * .61 - V * .79; alto = nat + (LARGO - nat) * peso; r = np.clip((-14 - q) / 74, 0, 1); r = r + .12 * np.sin(r * 2 * np.pi) * -.5; alto = np.where(U < -41.9, np.minimum(alto, LARGO + (-37.05 - LARGO) * r), alto)
+    baixo = nat + (PARQUE - nat) * peso; baixo = np.where(dr < 150, np.minimum(baixo, vale + passo(45, 150, dr) * 40), baixo); baixo = np.where((dr < 60) & (d0 > 120), np.maximum(baixo, -37.45), baixo); baixo = np.minimum(baixo, np.maximum(AGUA - 1.5 + np.maximum(dr - 2.5, 0) ** 1.5 * .1, AGUA - 1.5))
+    t = np.minimum(np.minimum(passo(0, 13, ate(TALUDE, U, V)), passo(0, 13, ate(RAMPA, U, V))), np.minimum(passo(0, 16, ate(OUTRO, U, V)), passo(0, 45, ate(NORTE, U, V))))
+    return alto, alto + (baixo - alto) * t, dentro(MURO + TALUDE[1:] + NORTE + OUTRO[1:] + RAMPA[:-1], U, V)
+dr = ate(rio, U, V); nat = h; alto, baixo, cima = campos(nat, U, V); h = np.where(cima, alto, baixo)
 # --- estradas: perfil suave, e o relevo encosta-se a elas
 def assenta(P_, meia, sai, sig, fix=None):
     global h
@@ -68,6 +78,11 @@ fork = min(range(len(real)), key=lambda i: math.dist(real[i], P(39.0716, -7.0282
 def desce(q, y): d = ate(loc(rio), q[:, 0], q[:, 1]); return np.where(d < 70, -37.1 + (y + 37.1) * passo(30, 70, d), y)
 assenta(est, 9, 34, 9, desce); assenta(loc(L2)[1:], 6, 16, 2, desce); assenta(loc(L5), 4, 12, 3); assenta(loc(L4)[3:], 4, 10, 2); assenta(loc(L6), 4, 14, 3)
 h[:, 0] = [TH[int((z + 1600) / 12.5), 224] if z >= -1600 else v for z, v in zip(Z[:, 0], h[:, 0])]
+# --- o sítio do muro em ponto pequeno: 1,56 m por célula e duas alturas, a de cima e a de baixo do muro; na beira cose com a malha normal
+QN, QC = 16, 8; qi, qj = int(round((o[0] - 130 - X0) / C / 2)) * 2, int(round((o[1] - 80 - Z0) / C / 2)) * 2; n = QN * QC; a_, b_ = np.meshgrid(np.arange(n + 1) / QC, np.arange(n + 1) / QC); fu, fv = X0 + (qi + a_) * C - o[0], Z0 + (qj + b_) * C - o[1]
+tri = lambda H_: (lambda i, j, u, v: np.where(u + v < 1, H_[j, i] + (H_[j, i + 1] - H_[j, i]) * u + (H_[j + 1, i] - H_[j, i]) * v, H_[j + 1, i + 1] + (H_[j + 1, i] - H_[j + 1, i + 1]) * (1 - u) + (H_[j, i + 1] - H_[j + 1, i + 1]) * (1 - v)))(np.minimum(a_.astype(int), QN - 1) + qi, np.minimum(b_.astype(int), QN - 1) + qj, a_ - np.minimum(a_.astype(int), QN - 1), b_ - np.minimum(b_.astype(int), QN - 1))
+fa, fb, fc = campos(map_coordinates(nat, [(qj + b_).ravel(), (qi + a_).ravel()], order=3, mode='nearest').reshape(a_.shape), fu, fv); longe = ate(MURO, fu, fv) > 4.5; fs = np.where(fc, fa, fb); fa, fb = np.where(longe, fs, fa), np.where(longe, fs, fb)
+bd = np.minimum(np.minimum(a_, QN - a_), np.minimum(b_, QN - b_)); co = passo(0, 1.6, bd); gr = tri(h); fa, fb, fs = gr + (fa - gr) * co, gr + (fb - gr) * co, gr + (fs - gr) * co; m_i = slice(qj + 1, qj + QN), slice(qi + 1, qi + QN); h[m_i] = fs[QC:-QC:QC, QC:-QC:QC]; print('remendo', qi, qj, 'canto', fu[0, 0], fv[0, 0], 'desnível', [round(float(fa[j, i] - fb[j, i]), 1) for p in [(-41, -18), (-30, -5), (-20, 4.5), (0, 24), (12, 36.5), (19, 44)] for j, i in [np.unravel_index(np.argmin(np.hypot(fu - p[0], fv - p[1])), fu.shape)]])
 # malha de longe: células de 100 m à volta de tudo, com a fina por dentro
 F = 100; FX0, FX1, FZ0, FZ1 = -1400, 7000, -8000, 4000; FN, FM = (FX1 - FX0) // F, (FZ1 - FZ0) // F; fx, fz = np.meshgrid(FX0 + np.arange(FN + 1) * F, FZ0 + np.arange(FM + 1) * F)
 fh = alt(fx.astype(float), fz.astype(float)); fh = np.clip(fh, -40, 90); fora_ = passo(300, 1500, np.maximum.reduce([X0 - fx, fx - X1, Z0 - fz, fz - Z1, np.zeros(fx.shape)])); fh = fh + (np.where(fx > 1400, np.clip(fh, 0, 60), 20) - fh) * fora_; fh = borda(fx, fz, fh)
@@ -96,6 +111,6 @@ ru = np.array(im, float) * (1 + gaussian_filter(rg.standard_normal((H, W)), 1.1)
 dz = lambda P_: [round(v * 10) for p in P_ for v in p]; b64 = lambda a: base64.b64encode(a.tobytes()).decode(); H16 = lambda a: (a * 50).round().astype('<i2')
 nos = [est[fork], loc(L2)[0], loc(L2)[-1], loc(L3)[-1], loc(L4)[-1], loc(L5)[-1], loc(L6)[-1]]
 ruas = [dict(c='secondary', w=6.4, a=-1 - N0, b=0, p=dz(est[:fork + 1])), dict(c='unclassified', w=4.6, a=0, b=1, p=dz(est[fork:])), dict(c='unclassified', w=4.2, a=1, b=2, p=dz(loc(L2)), vis=[400, round(comp(L2) * 10)]), dict(c='unclassified', w=6, a=2, b=3, p=dz(loc(L3)), ax=1), dict(c='unclassified', w=6, a=3, b=4, p=dz(loc(L4)), ax=1), dict(c='track', w=3.4, a=2, b=5, p=dz(loc(L5))), dict(c='track', w=3.4, a=4, b=6, p=dz(loc(L6)))]
-json.dump(dict(x0=X0, z0=Z0, nx=NX, nz=NZ, c=C, fx0=FX0, fz0=FZ0, fn=FN, fm=FM, f=F, o=[round(v, 2) for v in o], agua=AGUA, largo=LARGO, h=b64(H16(h)), fh=b64(H16(fh)), cls=b64(cls), dens=b64(dens), ang=b64(ang), nos=[dz([n]) for n in nos], ruas=ruas, rio=dz(loc(rio)), km=[round(S[-1]), round(s0 + comp(est) + local)]), open(G + 'enxara.json', 'w'), separators=(',', ':'))
+json.dump(dict(x0=X0, z0=Z0, nx=NX, nz=NZ, c=C, fx0=FX0, fz0=FZ0, fn=FN, fm=FM, f=F, o=[round(v, 2) for v in o], agua=AGUA, largo=LARGO, muro=dict(i=qi, j=qj, n=QN, k=QC, a=b64(H16(fa)), b=b64(H16(fb)), p=[list(p) for p in RAMPA[-2:-1] + MURO + TALUDE[1:2]]), h=b64(H16(h)), fh=b64(H16(fh)), cls=b64(cls), dens=b64(dens), ang=b64(ang), nos=[dz([n]) for n in nos], ruas=ruas, rio=dz(loc(rio)), km=[round(S[-1]), round(s0 + comp(est) + local)]), open(G + 'enxara.json', 'w'), separators=(',', ':'))
 i_ = lambda x, z: round(float(map_coordinates(h, [[(z - Z0) / C], [(x - X0) / C]], order=1)[0]), 2); print('alturas: largo', i_(o[0], o[1]), 'parque', i_(o[0] - 30, o[1] + 40), 'ponte', i_(*loc([SW])[0]), i_(o[0] - 144, o[1] + 69), 'fork', i_(*est[fork]), 'saída', i_(1420, est[1][1]))
 y = [i_(*corre(est, s)) for s in np.arange(10, comp(est), 20)]; print('inclinação máxima', max(abs(a - b) / 20 for a, b in zip(y, y[1:]))); print('tamanho', os.path.getsize(G + 'enxara.json'), os.path.getsize(G + 'enxara.jpg'), np.bincount(cls.ravel()))

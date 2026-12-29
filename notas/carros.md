@@ -1,10 +1,11 @@
-# Carros de marcas reais (0.36)
+# Carros de marcas reais (0.36 e 0.37)
 
 Pedido do Rafael: tirar os carros genéricos e pôr Mercedes, BMW, Audi, Opel e Renault, com matrículas portuguesas (80%) e espanholas (20%), e o som de cada um conforme os cavalos.
 
 ## Ficheiros
 - `carrocaria.js`: o molde. A partir das medidas reais e das linhas vistas de lado, de frente e de cima faz a chapa curva, com os arcos das rodas e os vãos dos vidros abertos. Faróis, grelhas, frisos, juntas e emblemas são desenhos colados à curva. Faz duas versões: a de perto (8 a 12 mil triângulos) e a de longe (cerca de 2 mil), trocadas aos 26 m.
 - `marcas.js`: um bloco por modelo. `d` conta-se do para-choques da frente, em metros. `chapa`: altura das matrículas; `tampa`: meia largura e altura do fundo da mala; `era`: que matrículas pode ter (a até 1992, b até 2005, c até 2020, d desde aí).
+- `supercarros.js`: o mesmo, para os supercarros do stand. `dois: 1` são os de dois lugares com o motor ao meio, que se vê pelo vidro de trás; `motor` é a cor das tampas dele. Um risco de luz dentro de um farol tem de ser posto antes de `farol(...)`, porque o farol tira a chapa.
 - `matriculas.js`: 60 matrículas inventadas mais as dos carros com dono. O número da matrícula vai nos dois bits mais baixos de cada cor do carro, por isso é igual para todos os jogadores sem mudar o que vai pela rede.
 - `motor.js`: o som. Cada modelo tem cavalos, cilindros, gasolina ou gasóleo, turbo, rotações e mudanças. Ouve-se o carro em que se vai e os dois mais perto.
 - `vehicles.js`: tabela `TYPES` (os nomes internos antigos ficaram, por causa das gravações: `sardinha` é o Clio, `falcao` o M3, e assim por diante). `tr`: tração.
@@ -12,10 +13,16 @@ Pedido do Rafael: tirar os carros genéricos e pôr Mercedes, BMW, Audi, Opel e 
 ## Modelos
 Renault 4L, Clio II, Scénic II, Trafic, trator 551; Opel Corsa D, Astra G Caravan, Campo; Audi A4 B7, S3, R8; BMW 320d E46, M3 E46, X5 E53, 118d E87, 320d da GNR; Mercedes 250 D (táxi), Classe E W211, Classe A W176; Fiat Panda Multijet. As motorizadas continuam a ser de marca inventada.
 
+## Supercarros (0.37)
+Pedido do Rafael: "Tambem quero buggati a venda no stand e ser muito caro", "lambo,ferrari,etc muitos carros". Bugatti Chiron (500 000 €), Ferrari F40 (240 000), Lamborghini Aventador (150 000), McLaren 720S (120 000), Ferrari 488 GTB (95 000), Lamborghini Urus (78 000), Porsche 911 Carrera S (48 000) e Nissan GT-R (38 000). Os preços são dinheiro do jogo, inventados. Só existem no stand e na garagem de quem os comprar: não andam no trânsito. Sete em fila junto à estrada (`fora` em `mirandacar.js`) e o Bugatti na plataforma que roda.
+Todos ficam mais lentos do que o 118d e o Panda, a pedido do Rafael.
+As marcas são registadas: servem para um jogo grátis entre amigos, mas teriam de sair se algum dia fosse vendido.
+
 ## Casita
-O BMW 118d cinzento, com a risca vermelha por baixo da grelha, e o Fiat Panda preto atrás dele estão sempre à porta (`so: 1` em game.js: nunca há dois iguais na rua). São os dois mais rápidos do jogo, por esta ordem: ao mexer em `max` e `acc`, correr `carros.js` e ver a primeira linha. As matrículas deles são inventadas, a pedido do Rafael; não pôr as verdadeiras.
+O BMW 118d cinzento, com a risca vermelha por baixo da grelha, e o Fiat Panda preto atrás dele estão à porta. Quando alguém leva um, passados 5 minutos aparece lá outro igual, mesmo com o primeiro ainda na rua (`cada: 300` em game.js; nas salas online o lugar fica vazio para todos durante esse tempo). São os dois mais rápidos do jogo, por esta ordem: ao mexer em `max` e `acc`, correr `carros.js` e ver a primeira linha. As matrículas deles são inventadas, a pedido do Rafael; não pôr as verdadeiras.
 
 ## Testes (ferramentas/testes)
 - `carros.js`: velocidades, percentagem de matrículas, entrar e guiar os dois da casita, portas, malas, tiros nos vidros e pneus de todos os modelos.
+- `cada.js`: o 118d e o Panda voltam ao lugar 5 minutos depois.
 - `corrida.js`: a missão da volta à vila até ao fim. `duocar.mjs`: fluidez contra a versão do site (precisa de `game/v2`). `sons.mjs` e `sons.py`: grava cada motor e mede-o.
 - `folha.sh "tipo:cor tipo:cor"`: folha com cada carro em várias vistas. Precisa de `oficina.html` copiado para `game/_oficina.html`; apagar antes de enviar.

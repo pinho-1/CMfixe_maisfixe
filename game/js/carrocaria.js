@@ -33,6 +33,8 @@ function racha(V, U, a, b) {
   const nx = -(b[1] - a[1]), ny = b[0] - a[0], l = Math.hypot(nx, ny) || 1, D = U.map(p => ((p[0] - a[0]) * nx + (p[1] - a[1]) * ny) / l), e = 1e-6; if (D.every(d => d >= -e)) return [[V, U], null]; if (D.every(d => d <= e)) return [null, [V, U]]; const A = [[], []], B = [[], []];
   for (let i = 0; i < V.length; i++) { const j = (i + 1) % V.length, d = D[i], f = D[j]; if (d >= 0) { A[0].push(V[i]); A[1].push(U[i]); } if (d <= 0) { B[0].push(V[i]); B[1].push(U[i]); } if (d * f < 0) { const t = d / (d - f), p = mist(V[i], V[j], t), u = [lerp(U[i][0], U[j][0], t), lerp(U[i][1], U[j][1], t)]; A[0].push(p); A[1].push(u); B[0].push(p); B[1].push(u); } } return [A[0].length > 2 ? A : null, B[0].length > 2 ? B : null];
 }
+// uma face vista de um lado, com os limites dela já medidos: cada desenho só olha a sério para as que lhe tocam
+const limites = (F, U) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const [x, y] of U) { if (x < a) a = x; if (x > b) b = x; if (y < c) c = y; if (y > d) d = y; } return { F, U, a, b, c, d }; };
 const N3 = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 
 export class Chapa {
@@ -97,10 +99,12 @@ export class Chapa {
   conv(vista, P) { return vista === 'l' ? P.map(([d, y]) => [this.zd(d), y]) : vista === 'c' ? P.map(([x, d]) => [x, this.zd(d)]) : P; }
   // pedaços da chapa que ficam dentro do desenho
   recorta(vista, P, g, tira) {
-    const T = partes(this.conv(vista, P)), uv = VISTA[vista], ok = this.sitio(vista, g), D = []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const t of T) for (const [x, y] of t) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const sai = [];
-    for (const F of this.F) { if (!ok(F)) { sai.push(F); continue; } const U = F.v.map(uv); if (U.every(u => u[0] < x0) || U.every(u => u[0] > x1) || U.every(u => u[1] < y0) || U.every(u => u[1] > y1)) { sai.push(F); continue; }
-      let R = [[F.v, U]]; for (const t of T) { const fica = []; for (const q of R) { let r = q; for (let i = 0; i < t.length && r; i++) { const [a, b] = racha(r[0], r[1], t[i], t[(i + 1) % t.length]); if (b) fica.push(b); r = a; } if (r) D.push({ v: r[0], u: r[1], F }); } R = fica; if (!R.length) break; } if (tira) for (const r of R) sai.push(R.length === 1 && r[0] === F.v ? F : { ...F, v: r[0], c: r[0].map(v => F.g === 'casco' ? this.sombra(v[1]) : F.c[0]) }); }
-    if (tira) this.F = sai; return D;
+    const T = partes(this.conv(vista, P)), D = []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const t of T) for (const [x, y] of t) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const sai = new Set(), novas = [];
+    // as faces que servem a cada vista ficam em lista, com os limites medidos, até alguém cortar a chapa
+    if (this.de !== this.F) { this.de = this.F; this.listas = {}; } const ch = vista + (g || ''), uv = VISTA[vista], ok = this.sitio(vista, g), Q = this.listas[ch] ||= this.F.filter(ok).map(F => (F.q ||= {})[vista] ||= limites(F, F.v.map(uv)));
+    for (const q of Q) { if (q.b < x0 || q.a > x1 || q.d < y0 || q.c > y1) continue; const F = q.F;
+      let R = [[F.v, q.U]]; for (const t of T) { const fica = []; for (const q of R) { let r = q; for (let i = 0; i < t.length && r; i++) { const [a, b] = racha(r[0], r[1], t[i], t[(i + 1) % t.length]); if (b) fica.push(b); r = a; } if (r) D.push({ v: r[0], u: r[1], F }); } R = fica; if (!R.length) break; } if (tira && !(R.length === 1 && R[0][0] === F.v)) { sai.add(F); for (const r of R) novas.push({ ...F, q: null, v: r[0], c: r[0].map(v => F.g === 'casco' ? this.sombra(v[1]) : F.c[0]) }); } }
+    if (tira && sai.size) this.F = this.F.filter(F => !sai.has(F)).concat(novas); return D;
   }
   sombra(y) { const k = lerp(.7, 1, smooth(.15, .5, y)); return [k, k, k]; }
   // cola um desenho; cor: [r,g,b] ou função (x, y) do desenho; aP: 1 leva a cor do carro, 0 baço, -1 cromado ou vidro
@@ -132,7 +136,7 @@ export class Chapa {
 
   // ---------- a malha final
   fecha() {
-    const g = new Geo({ aP: 1 }), M = new Map(), vert = (p, n, c, e) => { const k = `${Math.round(p[0] * 4e3)},${Math.round(p[1] * 4e3)},${Math.round(p[2] * 4e3)},${Math.round(n[0] * 30)},${Math.round(n[1] * 30)},${Math.round(n[2] * 30)},${Math.round(c[0] * 200)},${Math.round(c[1] * 200)},${Math.round(c[2] * 200)},${e.aP}`; let i = M.get(k); if (i === undefined) M.set(k, i = g.vert(p, n, c, e)); return i; };
+    const g = new Geo({ aP: 1 }), M = new Map(), O = 1 << 14, vert = (p, n, c, e) => { const a = ((Math.round(p[0] * 4e3) + O) * 32768 + Math.round(p[1] * 4e3) + O) * 32768 + Math.round(p[2] * 4e3) + O, b = (((((Math.round(n[0] * 30) + 32) * 64 + Math.round(n[1] * 30) + 32) * 64 + Math.round(n[2] * 30) + 32) * 512 + Math.round(c[0] * 200)) * 512 + Math.round(c[1] * 200)) * 512 + Math.round(c[2] * 200) + (e.aP > 0 && e.aP < .01 ? .2 : (e.aP || 0) * .3); let L = M.get(a); if (!L) M.set(a, L = []); for (let i = 0; i < L.length; i += 2) if (L[i] === b) return L[i + 1]; const i = g.vert(p, n, c, e); L.push(b, i); return i; };
     const poe = (V, c, e, so) => { for (const s of so ? [so] : [1, -1]) { const I = V.map((v, i) => vert([v[0] * s, v[1], v[2]], N3([v[3] * s, v[4], v[5]]), typeof c[0] === 'number' ? c : c[i], e)), m = Geo.nrm(V[0], V[1], V[2]), d = V.reduce((q, v) => q + m[0] * v[3] + m[1] * v[4] + m[2] * v[5], 0) * s; for (let i = 1; i < V.length - 1; i++) { if (I[0] === I[i] || I[i] === I[i + 1] || I[0] === I[i + 1]) continue; d > 0 ? g.idx(I[0], I[i], I[i + 1]) : g.idx(I[0], I[i + 1], I[i]); } } };
     for (const F of this.F) poe(F.v, F.c, F.e); for (const q of this.X) poe(q.v, q.c, q.e, q.s); for (const f of this.pares || []) for (const s of [1, -1]) f(g, s); for (const f of this.so) f(g); return g.build();
   }

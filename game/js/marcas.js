@@ -311,4 +311,4 @@ M.carrinha = { L: 4.782, W: 1.904, H: 1.96, r: .33, df: .833, dt: 3.931, aresta:
     puxador(c, 2.02, 1.0, { cor: PRETO }); puxador(c, 2.34, 1.0, { cor: PRETO }); espelhoLat(c, 1.50, 1.30, { cor: PRETO, w: .1, h: .15, fora: .17 }); escovas(c); antena(c, 1.95);
   } };
 // as mesmas ferramentas servem aos supercarros (supercarros.js)
-export { BOR, OTICA, FUNDO, LUZ, TRAS, TRASC, CR, chapa, poli, aro, traco, base3, emb, nome, vidros, linha, farol, puxador, escape, escovas, portas, grelha, aba, grelhaTampo, antena };
+export { BOR, OTICA, FUNDO, LUZ, TRAS, TRASC, CR, chapa, poli, aro, traco, base3, emb, nome, vidros, linha, farol, puxador, escape, escovas, portas, grelha, aba, grelhaTampo, antena, FAROLIM, barras, nevoeiro, single, escovaT, estrela };

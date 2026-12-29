@@ -362,7 +362,7 @@ export class Estilo {
     const G = this.G, v = this.rascunho, cfg = this.cfg;
     const abas = this.modo === 'barbearia' ? ABAS_BARBEARIA : ABAS_BOUTIQUE;
     const { itens, total, mudou } = this.conta();
-    const semDinheiro = total > G.money;
+    const semDinheiro = total > 0 && total > G.money;
     const prevScroll = this.el.querySelector('.est-body')?.scrollTop || 0;
 
     let corpo = '';

@@ -720,7 +720,7 @@ export class Telemovel {
   }
 
   abre() {
-    if (this.G.stand?.aberto || this.G.malas?.aberto) return;
+    if (this.G.stand?.aberto || this.G.malas?.aberto || this.G.morto) return;
     if (this.G.state !== 'play' || this.G.carta) return;
     if (this.aberto) return;
     this.aberto = true;
@@ -1438,7 +1438,7 @@ export class Telemovel {
     pill.append(el('i'), el('span', '', O.sala ? `${O.sala.nome || O.sala.c.toUpperCase()} · ${O.list.length + 1}` : 'Modo a solo'));
     top.append(rel, pill);
     const sub = el('div', 'tel-saldo-mini');
-    sub.append(el('span', '', `${G.money.toLocaleString('pt-PT')} €`), el('span', '', this.meuNumero));
+    sub.append(el('span', G.money < 0 ? 'tel-divida' : '', `${G.money.toLocaleString('pt-PT')} €`), el('span', '', this.meuNumero));
     hero.append(top, el('div', 'tel-local', `📍 ${this.ruaAtual()}`), sub);
     home.append(hero);
 
@@ -2454,7 +2454,7 @@ export class Telemovel {
       ...(G.casas?.[1]?.F ? [['Caça e Pesca', G.casas[1].F.mx, G.casas[1].F.mz, 'Armas e pesca']] : []),
       ...(G.w.hutchTrabalho ? [['Hutchinson', G.w.hutchTrabalho.entrada[0], G.w.hutchTrabalho.entrada[1], 'Trabalho na fábrica']] : []),
       ['Posto da GNR', G.post.x, G.post.z, 'Guarda'],
-      ['Clínica', G.hosp.x, G.hosp.z, 'Posto médico'],
+      ['Centro de saúde', G.hosp.x, G.hosp.z, 'Tratamentos'],
       ...G.marcos.slice(0, 6).map(m => [m.n, m.x, m.z, 'Marco da vila']),
     ];
     const vistos = new Set();

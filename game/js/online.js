@@ -5,6 +5,7 @@ import { TIROS, ARMAS, gesto, salta, sangra } from './pistola.js';
 import { VERSAO } from './versao.js';
 import { liga, texto, codigo } from './rede.js';
 import { THREE, clamp, damp, wrap, hash } from './util.js';
+import { empacotaVisual } from './visual.js';
 // Os outros jogadores da mesma sala: veem-se na vila e no mapa. Sem ligação, o jogo segue igual para uma pessoa.
 // O trânsito, os vizinhos e a Guarda são os mesmos para todos: cada computador trata dos que nasceram lá e mostra-os aos outros, e a conta de quantos há na rua inclui os de toda a gente.
 // Os carros parados nascem iguais em todo o lado (ver populate em game.js) e só passam pela rede quando alguém lhes mexe. As missões, as bolas e quem está dentro das casas são de cada um.
@@ -15,17 +16,23 @@ export class Online {
   constructor(G) { this.G = G; this.list = []; this.cars = []; this.map = new Map(); this.t = 0; this.n = null; this.ti = 0; this.sala = null; this.nome = 'Jogador'; this.agentes = []; this.ev = []; this.evN = 0; this.nid = 0; this.mu = 0; this.de = 0; this.wt = 0; this.vagas = new Map(); }
   // recado para outro jogador ('*' é para todos). Segue junto com o estado durante um segundo e meio, para não se perder
   manda(para, k, ...d) { if (this.lig) { this.ev.push({ t: performance.now(), e: [++this.evN, para, k, ...d] }); this.t = Math.min(this.t, .02); } }
-  // mensagens do telemóvel: em WebRTC usa canal próprio (privadas vão só ao destinatário); no modo página cai em ev
+  // mensagens do telemóvel: em WebRTC usa canal próprio (privadas, chamadas e contactos vão só ao destinatário); no modo página cai em ev
   enviaTel(alvo, d) {
     if (!this.lig) return false;
     if (this.lig.msg) { this.lig.msg(d, alvo === '*' ? undefined : alvo); return true; }
     if (d.k === 'm') { this.manda(alvo, 'tm', d.id, d.p ? 1 : 0, d.t || '', d.loc || 0); return true; }
+    if (d.k === 'cnt') { this.manda(alvo, 'tn', d.ac || '', d.num || '', d.n || ''); return true; }
+    if (d.k === 'call') { this.manda(alvo, 'tc', d.ac || '', d.id || '', d.num || '', d.n || ''); return true; }
+    if (d.k === 'loc') { this.manda(alvo, 'tl', d.on ? 1 : 0, d.modo || 'priv', d.sil ? 1 : 0); return true; }
     return false;
   }
   recebeTel(peerId, d) {
     if (!d || typeof d !== 'object') return;
     const o = this.map.get(peerId);
     this.G.tel?.recebe(peerId, d, o);
+  }
+  recebeStream(peerId, st) {
+    this.G.tel?.recebeStream(peerId, st);
   }
   // ---------- lugares. Um carro diz-se pelo dono e pelo número que o dono lhe deu; se mudar de dono, guarda o nome antigo (origem) para quem vai lá dentro o encontrar
   refDe(v) { return v.rem ? [v.rem.o.idR, v.rem.nid || v.rem.vn || 0] : [this.lig?.eu() || '', v.nid ||= ++this.nid]; }
@@ -63,6 +70,9 @@ export class Online {
     const G = this.G, P = G.P, [, para, k, a, b, c, d, g, h] = e, dele = Math.hypot(o.x - P.x, o.z - P.z), meu = n => n === 0 ? G.veh : G.cars.find(v => v.nid === n);
     if (k === 'x' && para === '*' && [a, b, c, d].every(num)) { if (!h) { const p = new Person(a, c, o.look, { scale: 1 }); p.y = b; p.h = d; p.st = 'walk'; p.route = []; G.peds.push(p); G.ko(p, { x: a - Math.sin(d), z: c - Math.cos(d) }, 1.2); p.morto = 1; } const q = this.map.get(g); if (g && g === this.lig?.eu()) { G.stats.ko++; G.hud.toast(`Deitaste abaixo ${o.tag}`, 'good'); } else if (q) G.hud.toast(`${q.tag} deitou abaixo ${o.tag}`); return; }
     if (k === 'tm' && (para === '*' || para === this.lig?.eu())) { this.recebeTel(o.idR, { k: 'm', id: a, p: b ? 1 : 0, t: c, loc: d || undefined, n: o.tag }); return; }
+    if (k === 'tn' && para === this.lig?.eu()) { this.recebeTel(o.idR, { k: 'cnt', ac: a, num: b, n: c || o.tag }); return; }
+    if (k === 'tc' && para === this.lig?.eu()) { this.recebeTel(o.idR, { k: 'call', ac: a, id: b, num: c, n: d || o.tag }); return; }
+    if (k === 'tl' && (para === '*' || para === this.lig?.eu())) { this.recebeTel(o.idR, { k: 'loc', on: a ? 1 : 0, modo: b || 'priv', sil: c ? 1 : 0 }); return; }
     if (para !== this.lig?.eu()) return;
     if (k === 'd' && DANO[a] && P.hp > 0 && !(P.imune > G.time) && dele < (a === 3 ? 6 : (ARMAS[c]?.pente ? ARMAS[c] : ARMAS[1]).alcance + 22)) { P.ultimo = { id: o.idR, t: G.time }; G.hurt(a < 3 && num(b) ? clamp(b, 1, 100) : DANO[a], o); if (a === 3 && !G.dentro && !G.mont) { P.vx += Math.sin(o.h) * 2.4; P.vz += Math.cos(o.h) * 2.4; } }
     else if (k === 'c') { const v = meu(a); if (v) v.hp -= num(b) ? clamp(b, 1, 40) : 9; } else if (k === 'v' && b >= 0 && b < 6 && num(c) && num(d)) { const v = meu(a); if (v?.t.vid) { parteVidro(v, b | 0, clamp(c, -5, 5), clamp(d, -5, 5)); if (v === G.dentro) G.snd.sfx('vidro'); } }
@@ -95,19 +105,19 @@ export class Online {
   async entra(sala) {
     const G = this.G; this.sala = { ...sala }; const falha = t => { this.sala = null; this.lig = null; this.sync([]); G.tel?.aoMudarSala(); G.hud.toast(t, 'bad'); };
     const R = this.rede = await liga(); if (!R) return falha('Não deu para ligar à sala. Estás a jogar sozinho.');
-    const tenta = async n => { try { this.de = Date.now(); this.lig = await R.entra(sala.c, L => this.sync(L), c => { this.lig = null; this.sync([]); G.tel?.aoMudarSala(); if (c === 'not_permitted' || n > 4) falha('Perdeste a ligação à sala.'); else setTimeout(() => tenta(n + 1), 4000); }, (peerId, d) => this.recebeTel(peerId, d)); G.tel?.aoMudarSala(); G.hud.toast(`Sala ${this.sala.nome || sala.c.toUpperCase()}. ${sala.fixa ? 'Os outros jogadores aparecem no mapa.' : `Código para os amigos: ${sala.c.toUpperCase()}`}`, 'good'); } catch (e) { console.warn(e); if (n < 2 && e?.code !== 'not_permitted') setTimeout(() => tenta(n + 1), 3000); else falha('Não deu para ligar à sala. Estás a jogar sozinho.'); } }; await tenta(0);
+    const tenta = async n => { try { this.de = Date.now(); this.lig = await R.entra(sala.c, L => this.sync(L), c => { this.lig = null; this.sync([]); G.tel?.aoMudarSala(); if (c === 'not_permitted' || n > 4) falha('Perdeste a ligação à sala.'); else setTimeout(() => tenta(n + 1), 4000); }, (peerId, d) => this.recebeTel(peerId, d), (peerId, st) => this.recebeStream(peerId, st)); G.tel?.aoMudarSala(); G.hud.toast(`Sala ${this.sala.nome || sala.c.toUpperCase()}. ${sala.fixa ? 'Usa o telemóvel (T) para trocar contactos e partilhar localização.' : `Código para os amigos: ${sala.c.toUpperCase()}`}`, 'good'); } catch (e) { console.warn(e); if (n < 2 && e?.code !== 'not_permitted') setTimeout(() => tenta(n + 1), 3000); else falha('Não deu para ligar à sala. Estás a jogar sozinho.'); } }; await tenta(0);
   }
   say(t) { this.msg = { t: t.slice(0, 80), i: Date.now() }; }
   tiro() { this.ti = (this.ti + 1) % 1e6; }
   estado() {
-    const G = this.G, P = G.P, v = G.veh, f = v || P, S = this.sala, L = G.lugar; if (v) v.nid ||= ++this.nid; this.par2 = !this.par2; const mundo = this.par2 && this.list.length ? this.partilha() : null; { const a = performance.now(); this.ev = this.ev.filter(q => a - q.t < 1500).slice(-24); } return { x: r2(f.x), y: r2(f.y), z: r2(f.z), h: r2(wrap(f.h)), vx: r2(f.vx || 0), vz: r2(f.vz || 0), c: v ? v.type : null, vn: v ? v.nid : 0, vo: v?.origem || 0, pa: L ? [...L.ref, L.n] : 0, cc: v ? v.col.getHex() : 0, p: v ? null : POSES.includes(P.pose) ? P.pose : null, f: (P.arma ? 1 : 0) + (P.baixo ? 2 : 0) + (P.air ? 4 : 0) + (P.cana ? 8 : 0) + (P.recarga > 0 ? 16 : 0) + (P.lunM ? 32 : 0) + (P.deitado ? 64 : 0), ar: P.arma || 0, r: P.rola ? r2(P.rola) : 0, mi: r2(P.mira || 0), ti: this.ti, mu: this.mu, hp: Math.max(0, Math.round(P.hp)), vd: v ? r2(Math.max(0, v.hp / v.t.hp)) : 1, vb: this.vidros(v), de: this.de, ...(mundo || {}), ev: this.ev.map(q => q.e), ve: VERSAO, n: this.nome, he: G.hero, of: G.outfit, cb: G.cabelo ?? -1, m: this.msg || null, sn: S.nome || '', pb: S.pub ? 1 : 0 };
+    const G = this.G, P = G.P, v = G.veh, f = v || P, S = this.sala, L = G.lugar; if (v) v.nid ||= ++this.nid; this.par2 = !this.par2; const mundo = this.par2 && this.list.length ? this.partilha() : null; { const a = performance.now(); this.ev = this.ev.filter(q => a - q.t < 1500).slice(-24); } return { x: r2(f.x), y: r2(f.y), z: r2(f.z), h: r2(wrap(f.h)), vx: r2(f.vx || 0), vz: r2(f.vz || 0), c: v ? v.type : null, vn: v ? v.nid : 0, vo: v?.origem || 0, pa: L ? [...L.ref, L.n] : 0, cc: v ? v.col.getHex() : 0, p: v ? null : POSES.includes(P.pose) ? P.pose : null, f: (P.arma ? 1 : 0) + (P.baixo ? 2 : 0) + (P.air ? 4 : 0) + (P.cana ? 8 : 0) + (P.recarga > 0 ? 16 : 0) + (P.lunM ? 32 : 0) + (P.deitado ? 64 : 0), ar: P.arma || 0, r: P.rola ? r2(P.rola) : 0, mi: r2(P.mira || 0), ti: this.ti, mu: this.mu, hp: Math.max(0, Math.round(P.hp)), vd: v ? r2(Math.max(0, v.hp / v.t.hp)) : 1, vb: this.vidros(v), de: this.de, ...(mundo || {}), ev: this.ev.map(q => q.e), ve: VERSAO, n: this.nome, he: G.hero, of: G.outfit, cb: G.cabelo ?? -1, ap: empacotaVisual(G.visual), m: this.msg || null, lp: G.tel?.partilhaSala ? 1 : 0, sn: S.nome || '', pb: S.pub ? 1 : 0 };
   }
   sync(L) {
     const G = this.G, seen = new Set(), agora = performance.now(), entraram = [], sairam = []; let mudouNome = false; for (const { id, s } of L) {
       if (!s || !num(s.x) || !num(s.z) || !num(s.h) || seen.size >= 30) continue; seen.add(id); const x = clamp(s.x, -1500, 1500), z = clamp(s.z, -1700, 1300); let o = this.map.get(id); if (o && o.bruto === s) continue;
       if (!o) { o = new Person(x, z, G.aspeto('nelo', 0, -1), { scale: 1 }); o.y = num(s.y) ? s.y : G.w.H(x, z); o.cor = CORES[Math.floor(hash(id.charCodeAt(0) + id.charCodeAt(1) * 7.3, id.charCodeAt(2) + id.charCodeAt(3) * 3.1) * CORES.length)]; o.novo = 1; o.jog = 1; o.sl = []; o.idR = id; o.fc = new Map(); o.fp = new Map(); o.ign = new Map(); this.map.set(id, o); } o.bruto = s;
       const nome = texto(s.n, 16) || 'Jogador'; if (o.tag !== nome) { o.tag = nome; if (o.novo) { o.novo = 0; o.ti = s.ti; G.hud.toast(nome + ' está na vila', 'good'); entraram.push(o); const v = num(s.ve) ? s.ve : 0; o.versao = v; if (v !== VERSAO) G.hud.toast(v > VERSAO ? `${nome} tem uma versão mais nova. Recarrega a página para jogarem os dois na mesma.` : `${nome} tem uma versão antiga e precisa de recarregar a página.`, 'bad'); } else mudouNome = true; }
-      const lk = [s.he, s.of, s.cb].join(); if (lk !== o.lk) { o.lk = lk; o.look = G.aspeto(s.he, num(s.of) ? s.of | 0 : 0, num(s.cb) ? s.cb | 0 : -1); }
+      const lk = [s.he, s.of, s.cb, Array.isArray(s.ap) ? s.ap.join('.') : ''].join(); if (lk !== o.lk) { o.lk = lk; o.look = G.aspeto(s.he, num(s.of) ? s.of | 0 : 0, num(s.cb) ? s.cb | 0 : -1, s.ap); }
       o.to = { x, z, y: num(s.y) ? clamp(s.y, -200, 600) : null, h: s.h, vx: num(s.vx) ? clamp(s.vx, -70, 70) : 0, vz: num(s.vz) ? clamp(s.vz, -70, 70) : 0, t: agora };
       const ty = typeof s.c === 'string' && Object.hasOwn(TYPES, s.c) ? s.c : null, cc = num(s.cc) ? s.cc & 0xffffff : 0xffffff; if (ty !== o.ty) { o.ty = ty; o.car = ty ? new Vehicle(ty, x, z, s.h, G.w, cc) : null; if (o.car) { o.x = x; o.z = z; o.h = s.h; o.car.driver = o; o.car.rem = { o, nid: 0, vn: 0 }; } else { o.x = x; o.z = z; o.y = o.to.y ?? o.y; } } else if (o.car) o.car.col.set(cc); if (o.car) { o.car.hp = o.car.t.hp * (num(s.vd) ? clamp(s.vd, 0, 1) : 1); this.poeVidros(o.car, s.vb); o.car.rem.vn = num(s.vn) ? s.vn : 0; o.car.origem = Array.isArray(s.vo) ? s.vo : null; } o.pa = !o.car && Array.isArray(s.pa) && typeof s.pa[0] === 'string' && num(s.pa[1]) && s.pa[2] >= 1 && s.pa[2] <= 3 ? s.pa : null;
       const F = num(s.f) ? s.f | 0 : 0; o.arma = F & 1 ? ARMAS[s.ar]?.pente ? s.ar : 1 : 0; o.cana = !!(F & 8); o.lunM = !!(F & 32); o.deitado = F & 64 ? 1 : 0; if (!(F & 16)) o.recarga = 0; else if (!o.recarga) o.recarga = .001; o.baixo = !!(F & 2); if ((F & 4) && !o.air) { o.voo = 0; o.corre = o.anim > 3 ? 1 : 0; o.lado = 1; } o.air = F & 4 ? 1 : 0; if (num(s.r) && s.r > 0 && !o.rola && !(o.rolaF > agora)) { o.rola = clamp(s.r, .001, .99); o.rolaF = agora + 900; } o.miraA = num(s.mi) ? clamp(s.mi, -1.2, 1.2) : 0; o.poseA = POSES.includes(s.p) ? s.p : null;
@@ -116,6 +126,7 @@ export class Online {
       if (s.wt !== undefined && s.wt !== o.wt) { const novo = o.wt === undefined; o.wt = s.wt; o.sl = Array.isArray(s.sl) ? s.sl.slice(0, 60).filter(Number.isInteger) : []; for (const v of [...G.cars]) if (v.slot && o.sl.includes(v.slot.i) && v !== G.mont?.v) G.rm(v); this.fantasmas(o, s.co, s.pe, agora); if (novo) G.cede(o, num(s.de) ? s.de : 0); }
       const E = Array.isArray(s.ev) ? s.ev.filter(e => Array.isArray(e) && num(e[0])) : []; if (o.evU === undefined) o.evU = E.reduce((m, e) => Math.max(m, e[0]), 0); for (const e of E) if (e[0] > o.evU) { o.evU = e[0]; this.recebe(o, e); }
       const m = s.m; if (m && typeof m.t === 'string' && m.i !== o.mi) { o.mi = m.i; const t = texto(m.t, 80); if (t) o.say = { t, u: G.time + 5 }; }
+      const lp = s.lp === 1; if (lp !== !!o.locSala) { o.locSala = lp; mudouNome = true; }
       if (this.sala && !this.sala.fixa) { const n = texto(s.sn, 24); if (n && !this.sala.nome) { this.sala.nome = n; mudouNome = true; } if (s.pb === 1 && !this.sala.dono) this.sala.pub = true; } }
     for (const [k, o] of this.map) if (!seen.has(k)) { if (this.lig) this.herda(o); this.map.delete(k); G.hud.toast((o.tag || 'Um jogador') + ' saiu'); sairam.push(o); } this.junta(); const n = this.list.length + 1; if (n !== this.n) { this.n = n; const e = document.getElementById('onl'); e.hidden = n < 2; e.textContent = n + ' na sala'; mudouNome = true; } for (const o of entraram) G.tel?.aoEntrar(o); for (const o of sairam) G.tel?.aoSair(o); if (mudouNome) G.tel?.atualizaJogadores();
   }

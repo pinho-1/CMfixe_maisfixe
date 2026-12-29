@@ -36,7 +36,8 @@ const CASA = {
 const OWN = {
   'CTT Correios': { bg: '#df0024', fg: '#ffffff' }, 'Ponto CTT': { bg: '#df0024', fg: '#ffffff' }, 'Crédito Agrícola': { bg: '#ffffff', fg: '#0a7d3e' }, 'Caixa Geral de Depósitos': { bg: '#0a63a8', fg: '#ffffff' }, 'Universal Seguros': { bg: '#1d3f8c', fg: '#ffffff', t: 'UNIVERSAL' },
   'Amanhecer': { bg: '#1f8a3f', fg: '#ffe34d' }, 'Coviran': { bg: '#ffffff', fg: '#0a7a3b' }, 'Fidelidade': { bg: '#ffffff', fg: '#d3121f' }, 'Junta de Freguesia': { bg: '#f1ece0', fg: '#2a2724', f: 'e', t: 'JUNTA DE FREGUESIA' }, 'Camponesa Cafés': { bg: '#5b2f16', fg: '#f4d9a0', f: 'e' }, 'Cafés Silveira': { bg: '#20140d', fg: '#e9b949', f: 'e' },
-  'Casa do Benfica': { bg: '#c4122a', fg: '#ffffff' }, 'Rádio Campo Maior': { bg: '#143a6b', fg: '#ffffff' }, 'Santa Casa da Misericórdia': { bg: '#f1ece0', fg: '#5a1f1c', f: 'e' }, 'Bar dos Bombeiros': { bg: '#b5151f', fg: '#ffffff' }, 'Encanto Maior': { bg: '#f7f1e2', fg: '#7a4b25', f: 'c' }, 'Taberna O Ministro': { bg: '#3a2112', fg: '#f1d9a6', f: 'e' }
+  'Casa do Benfica': { bg: '#c4122a', fg: '#ffffff' }, 'Rádio Campo Maior': { bg: '#143a6b', fg: '#ffffff' }, 'Santa Casa da Misericórdia': { bg: '#f1ece0', fg: '#5a1f1c', f: 'e' }, 'Bar dos Bombeiros': { bg: '#b5151f', fg: '#ffffff' }, 'Encanto Maior': { bg: '#f7f1e2', fg: '#7a4b25', f: 'c' }, 'Taberna O Ministro': { bg: '#3a2112', fg: '#f1d9a6', f: 'e' },
+  'Boutique Pérola': { bg: '#276d53', fg: '#ffffff', f: 't' }
 };
 // Caça e Pesca. Letra gótica desenhada à pena: cada traço é uma linha seguida com um aparo largo a 40 graus. [largura, traços], com a linha de baixo em y = 0 e o topo das maiúsculas em 10
 const GOT = {
@@ -52,8 +53,42 @@ const MARCAS = [['TRUTA', '#1f4fa8', '#fff'], ['LEBRE', '#fff', '#c8202a'], ['RI
 const colados = (W, H, sem, l, a) => (c, w, h) => { c.save(); c.beginPath(); c.rect(-3, -3, w + 6, h + 6); c.clip(); let n = sem * 50; for (let v = 0; v < 2; v++) for (let y = -a * .3; y < h + a * .4; y += a * .62) for (let x = -l * .4; x < w + l * .3;) { const r = k => hash(++n, k), [t, f, k] = MARCAS[r(3) * MARCAS.length | 0], q = l * (.55 + r(5) * .6), b = a * (.45 + r(7) * .5); if (v && r(9) < .45) { x += q * .8; continue; } c.save(); c.translate(x + q / 2, y + a / 2 + (r(11) - .5) * a * .4); c.rotate((r(13) - .5) * .16); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-q / 2 + 1, -b / 2 + 1.5, q, b); c.fillStyle = f; if (r(15) < .16) { c.beginPath(); c.ellipse(0, 0, q / 2, b / 2, 0, 0, 7); c.fill(); } else c.fillRect(-q / 2, -b / 2, q, b); c.strokeStyle = k; c.lineWidth = 1.4; if (r(17) < .4) c.strokeRect(-q / 2 + 2.5, -b / 2 + 2.5, q - 5, b - 5); c.fillStyle = k; let s = b * .62; c.textAlign = 'center'; c.textBaseline = 'middle'; const e = r(19) < .4 ? 'italic ' : ''; do { c.font = `${e}bold ${s}px Arial,Helvetica,sans-serif`; s *= .92; } while (c.measureText(t).width > q * .84 && s > 4); c.fillText(t, 0, 1); c.restore(); x += q * .84; } c.restore(); };
 const cartaz = (c, w, h) => { c.fillStyle = '#3c8a46'; c.fillRect(0, h * .62, w, h * .38); c.fillStyle = '#2f6a8a'; c.beginPath(); c.ellipse(w * .5, h * .48, 52, 19, -.1, 0, 7); c.fill(); c.beginPath(); c.moveTo(w * .24, h * .52); c.lineTo(w * .08, h * .34); c.lineTo(w * .1, h * .72); c.fill(); c.fillStyle = '#cfe0e4'; c.beginPath(); c.ellipse(w * .5, h * .55, 44, 9, -.08, 0, 7); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(w * .69, h * .42, 3.5, 0, 7); c.fill(); c.fillStyle = '#1d5a2c'; c.textAlign = 'center'; c.font = 'bold 17px Arial,Helvetica,sans-serif'; c.fillText('BOA PESCARIA', w / 2, 18); c.fillStyle = '#f6f3e0'; c.font = 'bold 13px Arial,Helvetica,sans-serif'; c.fillText('ISCO VIVO', w / 2, h - 12); };
 
+// Letreiro da barbearia CÜT (baseado na fotografia real): "hairstyle for man   CÜT   estética & bem-estar"
+const cutLogo = (c, w, h) => {
+  const cx = w * .455, y0 = h * .11, H = h * .79, st = Math.max(4, h * .095);
+  c.fillStyle = '#1f2124';
+  // C alto e estreito
+  const cw = h * .46, cx0 = cx - h * .95;
+  c.fillRect(cx0, y0, st, H);
+  c.fillRect(cx0, y0, cw, st);
+  c.fillRect(cx0, y0 + H - st, cw, st);
+  // Ü alto e estreito com dois pontos quadrados em cima
+  const uw = h * .46, ux0 = cx - uw / 2, dot = st * 1.15, uy0 = y0 + dot + st * .7;
+  c.fillRect(ux0 + st * .55, y0, dot, dot);
+  c.fillRect(ux0 + uw - st * .55 - dot, y0, dot, dot);
+  c.fillRect(ux0, uy0, st, y0 + H - uy0);
+  c.fillRect(ux0 + uw - st, uy0, st, y0 + H - uy0);
+  c.fillRect(ux0, y0 + H - st, uw, st);
+  // T alto e estreito
+  const tw = h * .48, tx0 = cx + h * .48;
+  c.fillRect(tx0, y0, tw, st);
+  c.fillRect(tx0 + tw / 2 - st / 2, y0, st, H);
+  // Textos laterais finos em cinzento
+  c.fillStyle = '#6c7075';
+  c.textBaseline = 'middle';
+  c.font = `300 ${Math.round(h * .25)}px "Segoe UI","Helvetica Neue",Arial,sans-serif`;
+  c.textAlign = 'right';
+  c.fillText('hairstyle for man', cx0 - h * .28, h * .53);
+  c.textAlign = 'left';
+  c.fillText('estética & bem-estar', tx0 + tw + h * .28, h * .53);
+};
 // Edifícios de referência: [chave, texto, estilo]
 const HERO = [
+  ['h_cut', '', { w: 720, h: 76, bg: '#f6f6f3', pre: cutLogo }],
+  ['h_22b', '22 B', { w: 78, h: 36, fg: '#ffffff', f: 's', st: 'bold' }],
+  ['h_cutmat', 'CÜT', { w: 120, h: 52, bg: '#1e2022', fg: '#cfd3d6', f: 's' }],
+  ['h_dhl', 'DHL', { w: 72, h: 28, bg: '#f2c400', fg: '#c8102e', f: 'b', st: 'italic' }],
+  ['h_perola', 'Boutique Pérola', { w: 360, h: 64, bg: '#276d53', fg: '#f6efe2', f: 't', bd: '#c8a45a' }],
   ['h_cont', 'CONTINENTE', { w: 700, h: 104, fg: '#e2001a', f: 'b', st: '' }], ['h_contt', 'CONTINENTE', { w: 300, h: 60, bg: '#e2001a', fg: '#ffffff', f: 'b', st: '' }], ['h_inter', 'Intermarché', { w: 520, h: 110, bg: '#f4f4f2', fg: '#d8121e', f: 'b', st: '' }], ['h_intert', 'SUPER', { w: 160, h: 50, bg: '#20201f', fg: '#ffffff' }],
   ['h_galp', 'galp', { w: 220, h: 90, bg: '#f26a1b', fg: '#ffffff', f: 't' }], ['h_sauto', 'serviço auto', { w: 460, h: 74, bg: '#f26a1b', fg: '#ffffff', f: 't', bd: '#1f5b3a' }], ['h_fds', 'Fim de semana + desconto', { w: 460, h: 80, bg: '#f7c915', fg: '#3a2c86', f: 'b' }], ['h_preco', '95   1,739\nG    1,612', { w: 180, h: 110, bg: '#15181a', fg: '#ffb43a' }], ['h_delta', 'Delta Cafés', { w: 440, h: 110, bg: '#c4122a', fg: '#ffffff', f: 'e' }], ['h_deltar', 'Delta Cafés', { w: 440, h: 100, fg: '#c4122a', f: 'e' }], ['h_par', 'Delta Cafés      Delta Cafés', { w: 512, h: 34, bg: '#b9101f', fg: '#ffffff', f: 'e' }],
   ['h_gnr', 'GUARDA NACIONAL REPUBLICANA', { w: 560, h: 46, bg: '#f3f1ea', fg: '#1d3b2a' }], ['h_gnr2', 'GNR', { w: 150, h: 80, bg: '#1e5a37', fg: '#ffffff', bd: '#e8c64a' }], ['h_cult', 'CENTRO CULTURAL', { w: 620, h: 70, fg: '#3a332b', f: 'e' }], ['h_nab', 'NABEIRO', { w: 420, h: 84, fg: '#1f7a43', f: 'b', st: '' }], ['h_tec', 'TecniDelta', { w: 360, h: 84, bg: '#5d7280', fg: '#ffffff' }],

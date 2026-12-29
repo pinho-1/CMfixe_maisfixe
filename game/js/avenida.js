@@ -171,6 +171,7 @@ function passeios() {
   { const p = [175.6, -148.5]; w.lamps.push([p[0], w.H(...p), p[1], -.72, 0]); }
   gradil([[193.1, -112.6], [193.9, -114.5], [194.9, -116], [196.5, -115.7], [198.3, -114.8]], GRADE);
   for (const [x, z] of [[176.2, -136.4], [179.1, -133.7]]) w.extraTrees.push([x, 3, z, 1.05]);
-  // fila de laranjeiras do lado sul, como em frente ao Grab & Go
-  for (const r of w.roads) { if (w.names[r.name] !== 'Avenida dos Combatentes da Grande Guerra' || r.pts[0].x < 280 || r.pts[0].x > 340) continue; const a = r.pts[0], b = r.pts.at(-1), d = unit([a.x, a.z], [b.x, b.z]), n = fora(d); for (let s = 5.5; s < r.len - 6; s += 6.4) { const p = mais([a.x, a.z], d, s, n, r.w / 2 + .32); if (w.onPav(...p) && !w.push(...p, .25).n) w.extraTrees.push([p[0], 3, p[1], .95 + hash(s, 3) * .15]); } }
+  // fila de laranjeiras do lado sul, como em frente ao Grab & Go (sem tapar a montra da barbearia CÜT)
+  const cutF = w.B[1704]?.F?.[0], emCut = p => cutF && Math.hypot(p[0] - cutF.x(5.5, 1.5), p[1] - cutF.z(5.5, 1.5)) < 5.8;
+  for (const r of w.roads) { if (w.names[r.name] !== 'Avenida dos Combatentes da Grande Guerra' || r.pts[0].x < 280 || r.pts[0].x > 340) continue; const a = r.pts[0], b = r.pts.at(-1), d = unit([a.x, a.z], [b.x, b.z]), n = fora(d); for (let s = 5.5; s < r.len - 6; s += 6.4) { const p = mais([a.x, a.z], d, s, n, r.w / 2 + .32); if (!emCut(p) && w.onPav(...p) && !w.push(...p, .25).n) w.extraTrees.push([p[0], 3, p[1], .95 + hash(s, 3) * .15]); } }
 }

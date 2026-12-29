@@ -63,29 +63,33 @@ class Peca {
 }
 const anel = (y, w, d, z = 0, n = 14, sq = 2.4, a0 = 0, a1 = TAU) => Array.from({ length: a1 - a0 > 6.28 ? n : n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n, p = v => Math.sign(v) * Math.abs(v) ** (2 / sq); return V(p(Math.cos(a)) * w, y, z + p(Math.sin(a)) * d); });
 
-// ---------- cabeça: origem na base do pescoço. perto: com todos os pormenores; longe: só o que se vê a mais de 20 metros
-function cabeca(c, perto) {
-  const n1 = c.rabo, f = c.cara, q = new Peca(), g = q.g, k = CAB, E = v => 1 + ((v ?? 1) - 1) * (.55), hw = .092 * E(f.larg) * k, hh = .125 * E(f.alt) * k, hd = .108 * k, H = V(0, c.pescoco * (.6) + .115 * k + (.012), .025 + c.costas * .09), ns = (perto ? 48 : 16), nr = (perto ? 40 : 11);
+// ---------- molde da cabeça partilhado entre a cabeça, os cabelos e as barbas
+function moldeCabeca(c) {
+  const n1 = c.rabo, f = c.cara, k = CAB, E = v => 1 + ((v ?? 1) - 1) * (.55), hw = .092 * E(f.larg) * k, hh = .125 * E(f.alt) * k, hd = .108 * k, H = V(0, c.pescoco * (.6) + .115 * k + (.012), .025 + c.costas * .09);
   const G2 = (d, a, b, s) => Math.exp(-((d.x - a) ** 2 + (d.y - b) ** 2) / s / s), par = (d, a, b, s) => G2(d, a, b, s) + G2(d, -a, b, s);
   const hp = (d, e = 1) => {
     const { x, y, z } = d, t = sm(.15, -.9, y), F = sm(-.05, .35, z); let A = x * hw * (1 - (1 - E(f.queixo)) * t), D = z * hd * (z < 0 ? 1 - .38 * t : 1); A *= 1 + .09 * (f.boch || 0) * Math.exp(-((y + .42) ** 2) / .09);
-    { const h = c.saia || c.comprido || n1 ? 0 : 1; A *= 1 + (.035 + .035 * h) * Math.exp(-((y + .5) ** 2) / .045) * sm(-.5, .3, z); A *= 1 - .045 * Math.exp(-((y - .28) ** 2) / .05) * sm(-.2, .4, z); D *= z > 0 ? 1.02 : 1.1;
-      D += F * k * ((.005 + .006 * h) * E(f.testa) * par(d, .30, .25, .13) - .0135 * par(d, .36, .07, .13) - .004 * G2(d, 0, .1, .09) + .010 * E(f.maca) * par(d, .50, -.14, .16) - .005 * E(f.cova) * par(d, .52, -.48, .17) + .0085 * G2(d, 0, -.44, .2) - .0045 * par(d, .29, -.36, .065) - .0045 * G2(d, 0, -.645, .1) + .015 * E(f.ponta) * G2(d, 0, -.86, .2)); return V(A * e + H.x, y * hh * e + H.y, D * e + H.z); }
-    D += F * k * (.011 * E(f.testa) * (par(d, .33, .27, .2) + .6 * G2(d, 0, .27, .22)) - .017 * par(d, .36, .07, .17) + .012 * E(f.maca) * par(d, .47, -.2, .2) - .008 * E(f.cova) * par(d, .5, -.52, .2) + .008 * G2(d, 0, -.5, .22) + .02 * E(f.ponta) * G2(d, 0, -.88, .26)); return V(A * e + H.x, y * hh * e + H.y, D * e + H.z);
+    const h = c.saia || c.comprido || n1 ? 0 : 1; A *= 1 + (.035 + .035 * h) * Math.exp(-((y + .5) ** 2) / .045) * sm(-.5, .3, z); A *= 1 - .045 * Math.exp(-((y - .28) ** 2) / .05) * sm(-.2, .4, z); D *= z > 0 ? 1.02 : 1.1;
+    D += F * k * ((.005 + .006 * h) * E(f.testa) * par(d, .30, .25, .13) - .0135 * par(d, .36, .07, .13) - .004 * G2(d, 0, .1, .09) + .010 * E(f.maca) * par(d, .50, -.14, .16) - .005 * E(f.cova) * par(d, .52, -.48, .17) + .0085 * G2(d, 0, -.44, .2) - .0045 * par(d, .29, -.36, .065) - .0045 * G2(d, 0, -.645, .1) + .015 * E(f.ponta) * G2(d, 0, -.86, .2));
+    return V(A * e + H.x, y * hh * e + H.y, D * e + H.z);
   };
   const D = (x, y) => V(x, y, Math.sqrt(Math.max(0, 1 - x * x - y * y)));
-  // esfera com mais pontos do lado da cara
-  const esfera = h => { const R = []; for (let j = 0; j <= nr; j++) { const p = lerp(-Math.PI / 2 + .02, Math.PI / 2 - .02, j / nr), r = []; for (let i = 0; i < ns; i++) { const t = (i + .5) / ns * 2 - 1, a = Math.PI / 2 + Math.PI * Math.sign(t) * Math.abs(t) ** 1.45, d = V(Math.cos(p) * Math.cos(a), Math.sin(p), Math.cos(p) * Math.sin(a)); r.push(Object.assign(h(d), { d })); } R.push(r); } return R; };
+  const esfera = (h, ns, nr) => { const R = []; for (let j = 0; j <= nr; j++) { const p = lerp(-Math.PI / 2 + .02, Math.PI / 2 - .02, j / nr), r = []; for (let i = 0; i < ns; i++) { const t = (i + .5) / ns * 2 - 1, a = Math.PI / 2 + Math.PI * Math.sign(t) * Math.abs(t) ** 1.45, d = V(Math.cos(p) * Math.cos(a), Math.sin(p), Math.cos(p) * Math.sin(a)); r.push(Object.assign(h(d), { d })); } R.push(r); } return R; };
+  return { n1, f, k, E, hw, hh, hd, H, G2, par, hp, D, esfera };
+}
+
+// ---------- cabeça: origem na base do pescoço. perto: com todos os pormenores; longe: só o que se vê a mais de 20 metros; semPelo: cabeça nua para usar cabelos e barbas escolhidos na barbearia
+function cabeca(c, perto, semPelo = false) {
+  const { n1, f, k, E, hw, hh, hd, H, G2, par, hp, D, esfera } = moldeCabeca(c), q = new Peca(), g = q.g, ns = (perto ? 48 : 16), nr = (perto ? 40 : 11);
   const tom = (t, a) => [0, 1, 2].map(i => lerp(1, t[i], a)); // tons por cima da cor da pele
-  q.aneis(esfera(d => hp(d)), UM, v => { const d = v.d, z = d.z > 0 ? 1 : 0, a = clamp((.30) * (f.cor ?? 1) * par(d, .5, -.2, .22) * z, 0, .8), b = clamp((.34) * (f.olheira ?? .6) * par(d, .36, -.06, .14) * z, 0, .75), s = (f.sombra || 0) * sm(-.12, -.4, d.y) * sm(-.15, .2, d.z) * (1 - G2(d, 0, -.42, .12)), x = tom([1, .66, .6], a), y = tom([.5, .42, .48], b), w = tom([.35, .36, .4], s); return x.map((v, i) => v * y[i] * w[i]); });
+  q.aneis(esfera(d => hp(d), ns, nr), UM, v => { const d = v.d, z = d.z > 0 ? 1 : 0, a = clamp((.30) * (f.cor ?? 1) * par(d, .5, -.2, .22) * z, 0, .8), b = clamp((.34) * (f.olheira ?? .6) * par(d, .36, -.06, .14) * z, 0, .75), s = (semPelo ? 0 : f.sombra || 0) * sm(-.12, -.4, d.y) * sm(-.15, .2, d.z) * (1 - G2(d, 0, -.42, .12)), x = tom([1, .66, .6], a), y = tom([.5, .42, .48], b), w = tom([.35, .36, .4], s); return x.map((v, i) => v * y[i] * w[i]); });
   { const gg = Math.min(1.22, c.gordo || 1), fe = c.saia || c.comprido || n1 ? .86 : 1; q.tubo([V(0, -.055, -.012 - c.costas * .035), V(0, -.012, -.006 - c.costas * .012), V(0, .035, .004 + c.costas * .02), V(0, H.y - .045, H.z - .018)], [.086, .073, .063, .064].map(r => r * gg * fe), UM, k3(.86), { n: perto ? 18 : 8, k: 3, a: 1, b: 1 }); }
-  const os = .86 * k * (f.olho > .9 ? 1.04 : 1), sob = f.sobCor ? [FIXA, cor(f.sobCor)] : [DOIS, c.calvo ? k3(1) : k3(.8)];
   for (const s of [-1, 1]) { // olhos com íris e pupila, pálpebras, pestanas, sobrancelhas de pelos e orelhas com concha
     const p = hp(D(s * .36, .07)), r = .0152 * k, o = V(p.x, p.y, p.z - r * .42), fem = c.saia || c.comprido || n1, iris = cor([0x4a3220, 0x3a2616, 0x5a5a34, 0x4d6470][(c.perna * 100 | 0) % 4]);
     q.bola(o, r, FIXA, [.70, .66, .61], W, perto ? 14 : 6); const fr = (d, x = 0, y = 0) => V(o.x + x - s * r * .04, o.y + y, o.z + r * d); q.bola(fr(.70), r * .50, FIXA, iris, [1, 1, .66], perto ? 14 : 5);
     if (perto) { q.bola(fr(.86), r * .25, FIXA, [.012, .011, .012], [1, 1, .66], 9); q.bola(fr(1.0, r * .17, r * .2), r * .085, FIXA, [1, 1, 1], W, 5); const fe = clamp(.30 + f.olho * .22, .3, .56);
       for (const [rx, e, t] of [[-Math.PI / 2 + 1.03 + fe, 1.15, .86], [Math.PI + .52, 1.10, .84]]) { const g2 = new THREE.SphereGeometry(r * e, 18, 6, 0, TAU, 0, Math.PI / 2); g2.rotateX(rx); g2.rotateZ(s * (f.tilt || 0) * .6); g2.scale(1.12, 1, 1); g2.translate(o.x, o.y, o.z); q.junta(g2, UM, [t, t * .9, t * .86]); }
-      { const a = Math.sin(.99 - fe) , y1 = o.y + r * 1.13 * Math.max(.12, a), z1 = o.z + r * 1.0; q.tubo([V(o.x - r * 1.0, o.y - r * .02, z1 - r * .55), V(o.x - r * .45, y1 - r * .06, z1), V(o.x + r * .45, y1 - r * .06, z1), V(o.x + r * 1.0, o.y - r * .02, z1 - r * .55)], [.0006, .0011, .0011, .0006].map(v => v * (fem ? 1.7 : 1)), FIXA, [.035, .025, .02], { n: 4, k: 2 }); } }
+      { const a = Math.sin(.99 - fe), y1 = o.y + r * 1.13 * Math.max(.12, a), z1 = o.z + r * 1.0; q.tubo([V(o.x - r * 1.0, o.y - r * .02, z1 - r * .55), V(o.x - r * .45, y1 - r * .06, z1), V(o.x + r * .45, y1 - r * .06, z1), V(o.x + r * 1.0, o.y - r * .02, z1 - r * .55)], [.0006, .0011, .0011, .0006].map(v => v * (fem ? 1.7 : 1)), FIXA, [.035, .025, .02], { n: 4, k: 2 }); } }
     const L = [hp(D(s * .14, .30 + f.sob[1] * .05)), hp(D(s * .30, .345)), hp(D(s * .44, .335)), hp(D(s * .57, .25 + f.sob[2] * .05))], t = .0056 * k * E(f.sob[0]) * (fem ? .72 : 1); L.forEach(v => v.z += .0015); q.tubo(L, [t * .8, t * 1.1, t, t * .4], ...(f.sobCor ? [FIXA, cor(f.sobCor)] : [DOIS, c.calvo ? k3(.9) : k3(.7)]), { n: perto ? 7 : 4, k: perto ? 4 : 1, a: .55, b: 1 });
     const og = .029 * k * E(f.orelha || 1), O = V(H.x + s * hw * .985, H.y - .006, H.z - .012); q.bola(O, og, UM, [.88, .74, .70], [.24, 1, .60], perto ? 12 : 5, g => { g.rotateY(s * .35); g.rotateZ(s * -.12); });
     if (perto) { const P = []; for (let i = 0; i <= 8; i++) { const a = -1.9 + i / 8 * 4.3; P.push(V(O.x + s * (.006 + .004 * Math.sin(a)) * k, O.y + Math.sin(a) * og * 1.0, O.z - Math.cos(a) * og * .60)); } q.tubo(P, P.map((_, i) => (.0042 + .001 * Math.sin(i / 8 * Math.PI)) * k), UM, [.98, .86, .82], { n: 6, k: 2 }); q.bola(V(O.x + s * .004 * k, O.y - .002, O.z + og * .1), og * .36, UM, [.55, .40, .37], [.35, 1.1, .8], 7); q.bola(V(O.x + s * .003, O.y - og * .92, O.z + og * .15), og * .27, UM, [1, .85, .8], [.6, 1, .9], 7); }
@@ -99,20 +103,195 @@ function cabeca(c, perto) {
     const m = .272 * (f.bw ? .5 + f.bw * .5 : 1), by = -.44, cu = f.boca * .045, as = (f.torta || 0) * .022, fem = c.saia || c.comprido || n1, lb = E(f.labio || 1) * (f.labio ? .88 : .74), P = (x, y, z = 0) => { const v = hp(D(x, y)); v.z += z * k; return v; }, C = fem ? [.80, .47, .46] : [.80, .57, .52], cy = x => by + cu * (x / m) ** 2 + as * x / m, N2 = perto ? 9 : 6, X = [-1, -.66, -.3, 0, .3, .66, 1].map(v => v * m);
     if (perto) { q.tubo(X.map((x, i) => P(x, cy(x) + .036 * lb * [0, .55, 1, .82, 1, .55, 0][i], -.0006)), [.0010, .0030, .0043, .0040, .0043, .0030, .0010].map(v => v * k * lb), UM, C, { n: N2, k: 3 }); q.tubo(X.map((x, i) => P(x, cy(x) - .046 * lb * [0, .6, .95, 1, .95, .6, 0][i], -.0004)), [.0010, .0036, .0054, .0058, .0054, .0036, .0010].map(v => v * k * lb), UM, C.map(v => v * 1.08), { n: N2, k: 3 }); }
     q.tubo(X.map(x => P(x * 1.03, cy(x), perto ? .0026 : .001)), X.map((_, i) => (i % 6 ? .0011 : .0007) * k * (perto ? 1 : 2)), FIXA, [.09, .035, .03], { n: 4, k: 2 });
-    if (f.bigode) q.tubo([P(-m * 1.35, by - .06, .002), P(-m * .8, by + .085, .0035), P(-m * .25, by + .125, .005), P(m * .25, by + .125, .005), P(m * .8, by + .085, .0035), P(m * 1.35, by - .06, .002)], [.0025, .0075, .009, .009, .0075, .0025].map(v => v * k * E(f.bigode)), DOIS, v => k3(.72 + .22 * Math.sin(v.x * 900)), { n: 9, k: perto ? 6 : 1, a: .8, b: 1.2 });
+    if (!semPelo && f.bigode) q.tubo([P(-m * 1.35, by - .06, .002), P(-m * .8, by + .085, .0035), P(-m * .25, by + .125, .005), P(m * .25, by + .125, .005), P(m * .8, by + .085, .0035), P(m * 1.35, by - .06, .002)], [.0025, .0075, .009, .009, .0075, .0025].map(v => v * k * E(f.bigode)), DOIS, v => k3(.72 + .22 * Math.sin(v.x * 900)), { n: 9, k: perto ? 6 : 1, a: .8, b: 1.2 });
   }
-  // cabelo e barba: uma casca por fora da cabeça, com a linha do cabelo desenhada
-  const casca = (dentro, gr, t) => q.aneis(esfera(d => { const i = dentro(d); return Object.assign(hp(d, lerp(.9, gr(d), i)), { i }); }).map(r => r.map(v => (v.i = dentro(v.d), v))), DOIS, (v => k3(t * (.80 + .28 * Math.abs(Math.sin(Math.atan2(v.d.x, v.d.z) * 31 + v.d.y * 9)) + .06 * Math.sin(v.d.x * 71 + v.d.z * 53)))), { fora: v => v.i < .02 });
-  if (!c.calvo) casca(d => { const l = d.z > 0 ? c.linha ?? .5 : lerp(.12, -.55, sm(.05, -.5, d.z)); return sm(l - .06, l + .03, d.y + (d.z > .2 ? .03 * Math.sin(d.x * 14) : 0)); }, d => ((1.055 + .010 * Math.sin(Math.atan2(d.x, d.z) * 24 + d.y * 7))) + (c.vol || 0) * sm(.2, .9, d.y) * (1 + .5 * Math.sin(d.x * 9 + d.z * 7)), 1);
-  else casca(d => sm(.36, .3, d.y) * sm(-.6, -.5, d.y) * sm(.12, .02, d.z), () => 1.07, 1);
-  if (c.barba) casca(d => sm((-.13), (-.36), d.y - .35 * sm(.35, .75, Math.abs(d.x)) * sm(.8, .1, d.z)) * sm(-.2, -.05, d.z) * (1 - Math.exp(-(((d.x / .26) ** 2 + ((d.y + .47) / .1) ** 2) ** 2))), d => 1.05 + c.barba * sm(-.4, -.95, d.y), .92);
-  if (c.pat) for (const s of [-1, 1]) { const y = H.y + .012 * k; q.tubo([V(s * hw * 1.01, y + .03 * k, H.z + .022 * k), V(s * hw, y - .02 * k, H.z + .028 * k)], [.011 * k, .006 * k], DOIS, k3(.85), { n: 4, k: 1 }); }
-  if (c.coque) q.bola(V(0, H.y + hh * .62, H.z - hd * .95), .05 * k, DOIS, k3(.95), [1, .9, .9], perto ? 9 : 6);
-  if (c.rabo) q.tubo([V(0, H.y + hh * .3, H.z - hd * .95), V(.01, H.y + hh * .15, H.z - hd * 1.5), V(.02, H.y - hh * .7, H.z - hd * 1.55), V(.02, H.y - hh * 1.3, H.z - hd * 1.25)], [.022, .036, .032, .01].map(v => v * k), DOIS, k3(.92), { n: 6 });
-  if (c.comprido) { const L = c.comprido; q.tubo([V(0, H.y + hh * .45, H.z - hd * .62), V(0, H.y - hh * .2, H.z - hd * .72), V(0, H.y - hh * (.6 + .5 * L), H.z - hd * .72), V(0, H.y - hh * (.8 + .95 * L), H.z - hd * .6)], [hw * .85, hw * .98, hw * .92, hw * .6], DOIS, k3(.88), { n: perto ? 10 : 6, a: .42, b: 1 }); for (const s of [-1, 1]) q.tubo([V(s * hw * .86, H.y + hh * .35, H.z + hd * .28), V(s * hw * 1.07, H.y - hh * .25, H.z + hd * .05), V(s * hw * .98, H.y - hh * (.55 + .5 * L), H.z - hd * .1)], [.014 * k, .021 * k, .009 * k], DOIS, k3(.94), { n: 5 }); }
+  if (!semPelo) {
+    // cabelo e barba: uma casca por fora da cabeça, com a linha do cabelo desenhada
+    const casca = (dentro, gr, t) => q.aneis(esfera(d => { const i = dentro(d); return Object.assign(hp(d, lerp(.9, gr(d), i)), { i }); }, ns, nr).map(r => r.map(v => (v.i = dentro(v.d), v))), DOIS, (v => k3(t * (.80 + .28 * Math.abs(Math.sin(Math.atan2(v.d.x, v.d.z) * 31 + v.d.y * 9)) + .06 * Math.sin(v.d.x * 71 + v.d.z * 53)))), { fora: v => v.i < .02 });
+    if (!c.calvo) casca(d => { const l = d.z > 0 ? c.linha ?? .5 : lerp(.12, -.55, sm(.05, -.5, d.z)); return sm(l - .06, l + .03, d.y + (d.z > .2 ? .03 * Math.sin(d.x * 14) : 0)); }, d => ((1.055 + .010 * Math.sin(Math.atan2(d.x, d.z) * 24 + d.y * 7))) + (c.vol || 0) * sm(.2, .9, d.y) * (1 + .5 * Math.sin(d.x * 9 + d.z * 7)), 1);
+    else casca(d => sm(.36, .3, d.y) * sm(-.6, -.5, d.y) * sm(.12, .02, d.z), () => 1.07, 1);
+    if (c.barba) casca(d => sm((-.13), (-.36), d.y - .35 * sm(.35, .75, Math.abs(d.x)) * sm(.8, .1, d.z)) * sm(-.2, -.05, d.z) * (1 - Math.exp(-(((d.x / .26) ** 2 + ((d.y + .47) / .1) ** 2) ** 2))), d => 1.05 + c.barba * sm(-.4, -.95, d.y), .92);
+    if (c.pat) for (const s of [-1, 1]) { const y = H.y + .012 * k; q.tubo([V(s * hw * 1.01, y + .03 * k, H.z + .022 * k), V(s * hw, y - .02 * k, H.z + .028 * k)], [.011 * k, .006 * k], DOIS, k3(.85), { n: 4, k: 1 }); }
+    if (c.coque) q.bola(V(0, H.y + hh * .62, H.z - hd * .95), .05 * k, DOIS, k3(.95), [1, .9, .9], perto ? 9 : 6);
+    if (c.rabo) q.tubo([V(0, H.y + hh * .3, H.z - hd * .95), V(.01, H.y + hh * .15, H.z - hd * 1.5), V(.02, H.y - hh * .7, H.z - hd * 1.55), V(.02, H.y - hh * 1.3, H.z - hd * 1.25)], [.022, .036, .032, .01].map(v => v * k), DOIS, k3(.92), { n: 6 });
+    if (c.comprido) { const L = c.comprido; q.tubo([V(0, H.y + hh * .45, H.z - hd * .62), V(0, H.y - hh * .2, H.z - hd * .72), V(0, H.y - hh * (.6 + .5 * L), H.z - hd * .72), V(0, H.y - hh * (.8 + .95 * L), H.z - hd * .6)], [hw * .85, hw * .98, hw * .92, hw * .6], DOIS, k3(.88), { n: perto ? 10 : 6, a: .42, b: 1 }); for (const s of [-1, 1]) q.tubo([V(s * hw * .86, H.y + hh * .35, H.z + hd * .28), V(s * hw * 1.07, H.y - hh * .25, H.z + hd * .05), V(s * hw * .98, H.y - hh * (.55 + .5 * L), H.z - hd * .1)], [.014 * k, .021 * k, .009 * k], DOIS, k3(.94), { n: 5 }); }
+  }
   if (c.oculos) for (const s of [-1, 1]) { const p = hp(D(s * .36, .06)), t = new THREE.TorusGeometry(.029 * k, .0034 * k, 4, perto ? 14 : 8); t.scale(1, .86, 1); t.translate(p.x, p.y, p.z + .014 * k); q.junta(t, FIXA, cor(0x2f221a)); if (perto) q.tubo([V(p.x + s * .028 * k, p.y + .004, p.z + .012 * k), V(s * hw * 1.04, p.y + .004, H.z)], [.0025 * k, .0025 * k], FIXA, cor(0x2f221a), { n: 4, k: 1 }); }
   if (c.brincos && perto) for (const s of [-1, 1]) q.bola(V(s * hw * 1.06, H.y - .036 * k, H.z), .0075 * k, FIXA, cor(0xb8923c), [1, 1.3, 1], 5);
   return { geo: g.build(), chapeu: [hw, hh, hd, H.y, H.z] };
+}
+
+// ---------- estilos de cabelo escolhidos na barbearia (moldados à cabeça do herói; cor vem em iA = L.hair)
+function cabeloGeo(c, estilo) {
+  const { k, hw, hh, hd, H, hp, esfera } = moldeCabeca(c), q = new Peca();
+  const ns = 30, nr = 24;
+  const casca = (dentro, gr, t = 1) => q.aneis(esfera(d => { const i = dentro(d); return Object.assign(hp(d, lerp(.92, gr(d), i)), { i }); }, ns, nr).map(r => r.map(v => (v.i = dentro(v.d), v))), UM, v => k3(t * (.82 + .24 * Math.abs(Math.sin(Math.atan2(v.d.x, v.d.z) * 31 + v.d.y * 9)) + .05 * Math.sin(v.d.x * 71 + v.d.z * 53))), { fora: v => v.i < .02 });
+  const pat = (a = 1) => { for (const s of [-1, 1]) { const y = H.y + .012 * k; q.tubo([V(s * hw * .93, y + .028 * k, H.z + .018 * k), V(s * hw * .92, y - .018 * k * a, H.z + .022 * k)], [.0075 * k, .0045 * k], UM, k3(.85), { n: 5, k: 1 }); } };
+
+  if (estilo === 'curto') {
+    casca(d => { const l = d.z > 0 ? .49 : lerp(.12, -.55, sm(.05, -.5, d.z)); return sm(l - .06, l + .03, d.y + (d.z > .2 ? .03 * Math.sin(d.x * 14) : 0)); }, d => 1.055 + .01 * Math.sin(Math.atan2(d.x, d.z) * 24 + d.y * 7) + .05 * sm(.2, .9, d.y) * (1 + .45 * Math.sin(d.x * 9 + d.z * 7)));
+    pat(1);
+  } else if (estilo === 'fade') {
+    // Degradê: rapado baixo nos lados/nuca e topo cheio e direito
+    casca(d => { const l = d.z > 0 ? .51 : lerp(.20, -.36, sm(.05, -.55, d.z)); return sm(l - .04, l + .04, d.y); }, d => {
+      const top = sm(.44, .70, d.y), lado = 1.024 + .018 * sm(.18, .48, d.y);
+      return lerp(lado, 1.135 + .025 * Math.sin(d.x * 14 + d.z * 11) + .03 * sm(.1, .7, d.z), top);
+    }, .96);
+    // Crista texturizada no topo
+    for (let i = 0; i < 6; i++) {
+      const z = lerp(hd * .62, -hd * .45, i / 5);
+      q.bola(V(0, H.y + hh * (1.06 - i * .018), H.z + z), .036 * k, UM, k3(.92 + .08 * (i % 2)), [1.75 - i * .08, .62, .95], 8);
+    }
+  } else if (estilo === 'topete') {
+    // Pompadour / topete levantado para trás
+    casca(d => { const l = d.z > 0 ? .52 : lerp(.16, -.44, sm(.05, -.55, d.z)); return sm(l - .05, l + .03, d.y); }, d => 1.036 + .04 * sm(.42, .88, d.y) + .08 * sm(.55, .92, d.y) * sm(-.2, .65, d.z));
+    q.tubo([V(0, H.y + hh * .74, H.z + hd * 1.08), V(0, H.y + hh * 1.08, H.z + hd * .74), V(0, H.y + hh * 1.12, H.z + hd * .16), V(0, H.y + hh * 1.02, H.z - hd * .48), V(0, H.y + hh * .78, H.z - hd * .88)], [.024, .046, .048, .038, .020].map(v => v * k), UM, k3(.96), { n: 10, k: 3, a: 1.38, b: .64 });
+    pat(.65);
+  } else if (estilo === 'lado') {
+    // Repartido ao lado com onda marcada
+    casca(d => { const l = d.z > 0 ? .48 - .04 * sm(-.15, .55, d.x) : lerp(.10, -.56, sm(.05, -.5, d.z)); return sm(l - .06, l + .03, d.y); }, d => {
+      const risca = Math.exp(-((d.x + .40) ** 2) / .012) * sm(.45, .85, d.y) * sm(-.1, .6, d.z);
+      const onda = sm(-.32, .35, d.x) * sm(.45, .88, d.y) * sm(-.1, .75, d.z);
+      return 1.055 + .065 * sm(.25, .9, d.y) + .055 * onda - .038 * risca;
+    });
+    q.tubo([V(-hw * .38, H.y + hh * .96, H.z + hd * .74), V(hw * .12, H.y + hh * 1.08, H.z + hd * .82), V(hw * .66, H.y + hh * .86, H.z + hd * .62), V(hw * .88, H.y + hh * .52, H.z + hd * .22)], [.016, .034, .030, .016].map(v => v * k), UM, k3(.95), { n: 8, k: 2, a: .9, b: 1.1 });
+    pat(1);
+  } else if (estilo === 'caracois') {
+    // Caracóis / afro curto volumoso
+    casca(d => { const l = d.z > 0 ? .48 : lerp(.16, -.46, sm(.05, -.5, d.z)); return sm(l - .05, l + .04, d.y); }, d => 1.055 + .07 * sm(.28, .85, d.y));
+    const R = []; for (let i = 0; i < 28; i++) {
+      const phi = Math.acos(1 - .62 * (i + .5) / 28), th = i * 2.39996;
+      const d = V(Math.sin(phi) * Math.cos(th), Math.cos(phi), Math.sin(phi) * Math.sin(th));
+      if (d.z > .3 && d.y < .48) continue;
+      R.push(d);
+    }
+    R.forEach((d, i) => {
+      const p = hp(d, 1.10 + .035 * ((i * 7) % 3) / 2);
+      q.bola(p, (.029 + .009 * (i % 3)) * k, UM, k3(.82 + .18 * ((i * 5) % 4) / 3), [1.05, .95, 1.05], 7);
+    });
+  } else if (estilo === 'medio') {
+    // Médio descontraído com franja lateral
+    casca(d => { const l = d.z > 0 ? .42 : lerp(-.06, -.74, sm(.08, -.45, d.z)); return sm(l - .06, l + .04, d.y); }, d => 1.075 + .07 * sm(.1, .88, d.y) + .04 * sm(.0, -.6, d.z));
+    // Franja sobre a testa + mechas nos lados
+    q.tubo([V(-hw * .75, H.y + hh * .55, H.z + hd * .65), V(-hw * .2, H.y + hh * .50, H.z + hd * .96), V(hw * .35, H.y + hh * .44, H.z + hd * .92), V(hw * .82, H.y + hh * .38, H.z + hd * .55)], [.016, .026, .024, .016].map(v => v * k), UM, k3(.93), { n: 7, k: 2, a: .7, b: 1.15 });
+    for (const s of [-1, 1]) q.tubo([V(s * hw * .94, H.y + hh * .38, H.z + hd * .32), V(s * hw * 1.12, H.y - hh * .12, H.z + hd * .08), V(s * hw * 1.02, H.y - hh * .48, H.z - hd * .18)], [.016, .022, .012].map(v => v * k), UM, k3(.9), { n: 6 });
+  } else if (estilo === 'comprido') {
+    // Comprido solto pelos ombros
+    casca(d => { const l = d.z > 0 ? .46 : lerp(.10, -.58, sm(.05, -.5, d.z)); return sm(l - .06, l + .03, d.y); }, d => 1.06 + .05 * sm(.2, .9, d.y));
+    q.tubo([V(0, H.y + hh * .45, H.z - hd * .62), V(0, H.y - hh * .2, H.z - hd * .74), V(0, H.y - hh * 1.12, H.z - hd * .74), V(0, H.y - hh * 1.78, H.z - hd * .60)], [hw * .88, hw * 1.02, hw * .96, hw * .62], UM, k3(.88), { n: 10, a: .44, b: 1 });
+    for (const s of [-1, 1]) q.tubo([V(s * hw * .86, H.y + hh * .36, H.z + hd * .30), V(s * hw * 1.08, H.y - hh * .26, H.z + hd * .05), V(s * hw * 1.0, H.y - hh * 1.1, H.z - hd * .12)], [.015 * k, .022 * k, .010 * k], UM, k3(.94), { n: 6 });
+  } else if (estilo === 'coque') {
+    // Puxado para trás com coque / man bun
+    casca(d => { const l = d.z > 0 ? .50 : lerp(.14, -.52, sm(.05, -.5, d.z)); return sm(l - .05, l + .03, d.y); }, d => 1.046 + .025 * sm(.3, .9, d.y));
+    const bx = 0, by = H.y + hh * .66, bz = H.z - hd * .98;
+    q.bola(V(bx, by, bz), .056 * k, UM, k3(.95), [1.02, .94, .98], 10);
+    const el = new THREE.TorusGeometry(.032 * k, .006 * k, 6, 12); el.rotateX(Math.PI / 2 - .5); el.translate(bx, by - .01 * k, bz + .03 * k); q.junta(el, FIXA, cor(0x1f1e20));
+  }
+  return q.g.build();
+}
+
+// ---------- estilos de barba escolhidos na barbearia (cor independente em iA = L.barba)
+function barbaGeo(c, estilo) {
+  const { f, k, E, hw, hh, hd, H, hp, D, esfera } = moldeCabeca(c), q = new Peca();
+  const ns = 30, nr = 24, m = .272 * (f.bw ? .5 + f.bw * .5 : 1), by = -.44;
+  const P = (x, y, z = 0) => { const v = hp(D(x, y)); v.z += z * k; return v; };
+  const casca = (dentro, gr, t = .94) => q.aneis(esfera(d => { const i = dentro(d); return Object.assign(hp(d, lerp(.92, gr(d), i)), { i }); }, ns, nr).map(r => r.map(v => (v.i = dentro(v.d), v))), UM, v => k3(t * (.82 + .22 * Math.abs(Math.sin(Math.atan2(v.d.x, v.d.z) * 37 + v.d.y * 13)))), { fora: v => v.i < .02 });
+  const bigode = (grosso = 1, ponta = 0) => q.tubo([P(-m * 1.38, by - .05 + ponta, .003), P(-m * .82, by + .085, .005), P(-m * .24, by + .125, .0065), P(m * .24, by + .125, .0065), P(m * .82, by + .085, .005), P(m * 1.38, by - .05 + ponta, .003)], [.003, .0085, .0105, .0105, .0085, .003].map(v => v * k * grosso), UM, v => k3(.78 + .2 * Math.sin(v.x * 850)), { n: 9, k: 4, a: .82, b: 1.18 });
+  const bocaFora = d => 1 - Math.exp(-(((d.x / .27) ** 2 + ((d.y + .46) / .105) ** 2) ** 2));
+
+  if (estilo === 'curta3') {
+    casca(d => sm(-.22, -.44, d.y - .30 * sm(.32, .72, Math.abs(d.x)) * sm(.8, .1, d.z)) * sm(-.12, .04, d.z) * bocaFora(d), d => 1.022 + .012 * sm(-.45, -.95, d.y), .80);
+  } else if (estilo === 'bigode') {
+    bigode(1.22, -.01);
+  } else if (estilo === 'perilha') {
+    bigode(1.02, -.04);
+    for (const s of [-1, 1]) q.tubo([P(s * m * 1.15, by + .03, .0035), P(s * m * 1.08, by - .14, .004), P(s * m * .75, by - .32, .0045)], [.006, .007, .006].map(v => v * k), UM, k3(.88), { n: 6, k: 2 });
+    casca(d => sm(-.48, -.60, d.y) * sm(.42, .24, Math.abs(d.x)) * sm(.18, .38, d.z) * bocaFora(d), d => 1.06 + .045 * sm(-.55, -.95, d.y), .92);
+  } else if (estilo === 'aparada') {
+    casca(d => sm(-.10, -.30, d.y - .38 * sm(.32, .72, Math.abs(d.x)) * sm(.85, .15, d.z)) * sm(-.20, -.04, d.z) * bocaFora(d), d => 1.06 + .062 * sm(-.35, -.95, d.y), .94);
+    bigode(1.06, -.03);
+  } else if (estilo === 'cheia') {
+    casca(d => sm(-.06, -.26, d.y - .36 * sm(.34, .74, Math.abs(d.x)) * sm(.85, .1, d.z)) * sm(-.24, -.06, d.z) * bocaFora(d), d => 1.078 + .16 * sm(-.32, -.95, d.y) + .04 * sm(.15, .6, d.z) * sm(-.5, -.9, d.y), .93);
+    // Massa cheia que cai por baixo do queixo
+    const ch = hp(D(0, -.88), 1.05);
+    q.tubo([V(0, ch.y + .018 * k, ch.z - .005 * k), V(0, ch.y - .016 * k, ch.z + .004 * k), V(0, ch.y - .046 * k, ch.z - .006 * k)], [.056, .048, .026].map(v => v * k), UM, k3(.9), { n: 10, k: 2, a: 1.15, b: .78 });
+    bigode(1.25, -.05);
+  } else if (estilo === 'real') {
+    bigode(1.12, .055);
+    // Mosca por baixo do lábio + ponta no queixo
+    q.bola(P(0, by - .13, .004), .009 * k, UM, k3(.88), [.9, 1.35, .6], 7);
+    const ch = hp(D(0, -.84), 1.04);
+    q.tubo([V(0, ch.y + .022 * k, ch.z + .003 * k), V(0, ch.y - .006 * k, ch.z + .007 * k), V(0, ch.y - .030 * k, ch.z + .002 * k)], [.024, .020, .009].map(v => v * k), UM, k3(.91), { n: 8, k: 2, a: 1.1, b: .75 });
+  }
+  return q.g.build();
+}
+
+// ---------- óculos de sol em medidas da cabeça (Q.chapeu): UM = armação, DOIS = lentes
+function oculosGeo(estilo) {
+  return solta(q => {
+    const hastes = (y0 = .09, r = .030, w0 = .72) => {
+      for (const s of [-1, 1]) q.tubo([V(s * w0, y0, 1.10), V(s * 1.04, y0 - .02, .45), V(s * 1.05, y0 - .04, -.06), V(s * 1.03, y0 - .22, -.24)], [r, r * .92, r * .88, r * .72], UM, k3(.96), { n: 6, k: 2 });
+    };
+    const aro = (pts, r) => q.tubo(pts, pts.map(() => r), UM, W, { n: 6, k: 1 });
+    if (estilo === 'classico') {
+      // Clássicos Wayfarer: armação grossa trapezoidal e lentes escuras
+      for (const s of [-1, 1]) {
+        const cx = s * .41;
+        q.caixa(V(cx, .03, 1.13), [.50, .30, .045], DOIS, k3(.92));
+        q.caixa(V(cx, .19, 1.14), [.60, .072, .068], UM, W);
+        q.caixa(V(cx, -.13, 1.14), [.50, .055, .064], UM, W);
+        q.caixa(V(cx + s * .27, .03, 1.14), [.072, .34, .068], UM, W);
+        q.caixa(V(cx - s * .24, .04, 1.14), [.062, .32, .065], UM, W);
+      }
+      q.caixa(V(0, .15, 1.15), [.28, .065, .064], UM, W);
+      hastes(.15, .036, .71);
+    } else if (estilo === 'aviador') {
+      // Aviador: ponte dupla metálica e lentes em forma de gota
+      for (const s of [-1, 1]) {
+        const cx = s * .41;
+        q.bola(V(cx, .00, 1.13), .26, DOIS, k3(.94), [1.02, .90, .12], 12);
+        const t = new THREE.TorusGeometry(.26, .020, 6, 16); t.scale(1.02, .90, .7); t.translate(cx, .00, 1.14); q.junta(t, UM, W);
+      }
+      q.tubo([V(-.22, .20, 1.15), V(0, .22, 1.17), V(.22, .20, 1.15)], [.019, .019, .019], UM, W, { n: 5, k: 1 });
+      q.tubo([V(-.16, .09, 1.15), V(0, .11, 1.17), V(.16, .09, 1.15)], [.017, .017, .017], UM, W, { n: 5, k: 1 });
+      hastes(.12, .021, .69);
+    } else if (estilo === 'redondo') {
+      // Redondos vintage
+      for (const s of [-1, 1]) {
+        const cx = s * .40;
+        q.bola(V(cx, .03, 1.13), .24, DOIS, k3(.94), [1, 1, .12], 12);
+        const t = new THREE.TorusGeometry(.245, .030, 6, 16); t.translate(cx, .03, 1.14); q.junta(t, UM, W);
+      }
+      q.tubo([V(-.15, .10, 1.15), V(0, .15, 1.17), V(.15, .10, 1.15)], [.022, .022, .022], UM, W, { n: 5, k: 2 });
+      hastes(.07, .023, .66);
+    } else if (estilo === 'desporto') {
+      // Desportivos envolventes (viseira curva)
+      const R = [];
+      for (let j = 0; j < 2; j++) {
+        const y = j ? .20 : -.11, r = [];
+        for (let i = 0; i <= 10; i++) {
+          const t = i / 10 * 2 - 1, a = t * .92;
+          r.push(V(Math.sin(a) * .96, y - (j ? 0 : .05 * Math.cos(a * 2)), .42 + Math.cos(a) * .78));
+        }
+        R.push(r);
+      }
+      q.aneis(R, DOIS, k3(.95), { aberto: true, tampa: false });
+      aro(R[1].map(v => v.clone().add(V(0, .022, .02))), .034);
+      for (const s of [-1, 1]) q.tubo([V(s * .76, .14, .90), V(s * 1.04, .12, .35), V(s * 1.05, .04, -.08), V(s * 1.03, -.14, -.24)], [.050, .044, .032, .026], UM, W, { n: 6, k: 2 });
+    } else if (estilo === 'quadrado') {
+      // Retangulares modernos de perfil baixo
+      for (const s of [-1, 1]) {
+        const cx = s * .41;
+        q.caixa(V(cx, .04, 1.13), [.52, .22, .045], DOIS, k3(.94));
+        q.caixa(V(cx, .16, 1.14), [.60, .058, .066], UM, W);
+        q.caixa(V(cx, -.08, 1.14), [.58, .050, .062], UM, W);
+        q.caixa(V(cx + s * .28, .04, 1.14), [.065, .26, .066], UM, W);
+        q.caixa(V(cx - s * .25, .04, 1.14), [.060, .26, .064], UM, W);
+      }
+      q.caixa(V(0, .13, 1.15), [.26, .058, .064], UM, W);
+      hastes(.13, .032, .71);
+    }
+  });
 }
 // ---------- tronco: origem na anca; as costas curvadas já vão no modelo
 function tronco(c) {
@@ -151,12 +330,36 @@ export const SOLTAS = {
   // chapéus em medidas da cabeça: um a toda a largura, altura e fundo
   boina: () => solta(q => { const n = 12, a = (y, w, d, z = 0) => anel(y, w, d, z, n, 2); q.aneis([a(.42, 1.08, 1.1), a(.5, 1.12, 1.16, .02), a(.62, 1.42, 1.42, .06), a(.78, 1.38, 1.36, .04), a(.95, .9, .9, -.02), a(1, .2, .2, -.02)].map((r, j) => r.map(v => (v.y += j > 1 ? v.x * .12 : 0, v))), UM, v => k3(v.y < .52 ? .75 : 1)); q.aneis([a(.42, .78, .5, .95), a(.52, .8, .48, .92)], UM, k3(.8)); }),
   bone: () => solta(q => { const n = 12, a = (y, w, d, z = 0, s = 2) => anel(y, w, d, z, n, s); q.aneis([a(.38, 1.08, 1.1), a(.62, 1.12, 1.14), a(.9, .98, 1), a(1.1, .62, .66), a(1.16, .15, .15)], UM, W); q.aneis([a(.36, .86, .72, 1.15, 2.4), a(.44, .88, .7, 1.12, 2.4)], UM, k3(.72)); }),
+  // óculos de sol em medidas da cabeça (Q.chapeu)
+  oc_classico: () => oculosGeo('classico'),
+  oc_aviador: () => oculosGeo('aviador'),
+  oc_redondo: () => oculosGeo('redondo'),
+  oc_desporto: () => oculosGeo('desporto'),
+  oc_quadrado: () => oculosGeo('quadrado'),
 };
+const TRONCOS_HEROI = {
+  base: { gola: 0, botoes: 0, colete: 0, fecho: 0, bolso: 0, capuz: 0, cinto: 0 },
+  gola: { gola: 1, botoes: 1, colete: 0, fecho: 0, bolso: 0, capuz: 0, cinto: 1 },
+  capuz: { gola: 0, botoes: 0, colete: 0, fecho: 0, bolso: 0, capuz: 1, cinto: 0 },
+  fecho: { gola: 1, botoes: 0, colete: 0, fecho: 1, bolso: 2, capuz: 0, cinto: 1 },
+  colete: { gola: 1, botoes: 1, colete: 1, fecho: 0, bolso: 0, capuz: 0, cinto: 1 },
+};
+const CABELOS_HEROI = ['curto', 'fade', 'topete', 'lado', 'caracois', 'medio', 'comprido', 'coque'];
+const BARBAS_HEROI = ['curta3', 'bigode', 'perilha', 'aparada', 'cheia', 'real'];
+
 // ---------- tudo pronto a usar: medidas e geometrias de cada tipo
 export function fazGente() {
   const T = {}; for (const n in GENTE) {
-    const c = { pescoco: 0, membro: 1, gordo: 1, ...GENTE[n] }, zc = t => c.costas * .16 * t * t, a = cabeca(c, true), b = cabeca(c, false), alto = c.perna + c.tronco;
-    T[n] = { nome: n, c, perna: c.perna, q: (c.perna - .075) / .835, px: clamp(c.cinta - .062, .062, .112), lm: c.membro, coxa: .086 * c.membro * (1 + c.barriga * .7), ab: c.afasta, ox: c.ombro - (.034), oy: c.tronco - .108, oz: zc(.85), py: c.tronco, pz: zc(1) - .004, br: clamp(alto / 1.42, .88, 1.13), mao: (1.0) * (c.membro > 1.2 ? 1.12 : 1), chapeu: a.chapeu, jeito: c.jeito, perto: a.geo, longe: b.geo, tronco: tronco(c), anca: anca(c), saia: c.saia ? anca(c, true) : null, dois: c.avental ? cor(c.avental) : c.colCor ? cor(c.colCor) : null };
+    const c = { pescoco: 0, membro: 1, gordo: 1, ...GENTE[n] }, zc = t => c.costas * .16 * t * t, a = cabeca(c, true), b = cabeca(c, false), alto = c.perna + c.tronco, heroi = n === 'nelo' || n === 'lidia';
+    const o = T[n] = { nome: n, c, perna: c.perna, q: (c.perna - .075) / .835, px: clamp(c.cinta - .062, .062, .112), lm: c.membro, coxa: .086 * c.membro * (1 + c.barriga * .7), ab: c.afasta, ox: c.ombro - (.034), oy: c.tronco - .108, oz: zc(.85), py: c.tronco, pz: zc(1) - .004, br: clamp(alto / 1.42, .88, 1.13), mao: (1.0) * (c.membro > 1.2 ? 1.12 : 1), chapeu: a.chapeu, jeito: c.jeito, perto: a.geo, longe: b.geo, tronco: tronco(c), anca: anca(c), saia: c.saia ? anca(c, true) : null, dois: c.avental ? cor(c.avental) : c.colCor ? cor(c.colCor) : null };
+    if (heroi) {
+      o.perto0 = cabeca(c, true, true).geo;
+      o.longe0 = cabeca(c, false, true).geo;
+      o.saiaOpt = anca(c, true);
+      o.troncos = {}; for (const k in TRONCOS_HEROI) o.troncos[k] = tronco({ ...c, ...TRONCOS_HEROI[k] });
+      o.cabelos = {}; for (const k of CABELOS_HEROI) o.cabelos[k] = cabeloGeo(c, k);
+      o.barbas = {}; for (const k of BARBAS_HEROI) o.barbas[k] = barbaGeo(c, k);
+    }
   } return T;
 }
 export const TIPOS = Object.keys(GENTE);

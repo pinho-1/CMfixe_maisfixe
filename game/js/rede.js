@@ -14,7 +14,7 @@ class PelaPagina {
   // cada jogador numa sala pública diz no átrio em qual está; a contagem é a soma
   ouve(f) { return this.r.onPeers(c => f(junta(c.peers.filter(p => !p.sameTab && p.kind === 'viewer' && p.presence.sala).map(p => ({ ...p.presence.sala, n: 1 })), true)), () => f(null)); }
   anuncia(d) { const k = JSON.stringify(d ? [d.c, d.s] : null); if (k === this.k) return; this.k = k; this.r.presence({ sala: d ? { c: d.c, s: d.s } : null }).catch(() => { }); }
-  async entra(c, f, fim, onMsg) {
+  async entra(c, f, fim, onMsg, onStream) {
     let eu = ''; const s = await this.r.join('s-' + c); s.onPeers(q => { eu = q.peers.find(p => p.sameTab)?.peer || eu; f(q.peers.filter(p => !p.sameTab && p.kind === 'viewer').map(p => ({ id: p.peer, s: p.presence }))); }, e => fim(e.code));
     return { envia: d => { s.presence(d).catch(() => { }); }, primeiro: () => true, eu: () => eu, sai: () => s.leave().catch(() => { }) };
   }
@@ -27,10 +27,10 @@ class Direta {
   ouve(f) { this.f = f; this.abre(); f([]); return () => { this.f = null; if (!this.meu) this.fecha(); }; }
   // só um jogador de cada sala fica no átrio a anunciá-la, para as ligações não crescerem com a vila toda
   async anuncia(d) { const k = d && JSON.stringify(d); if (!d) { this.meu = null; if (!this.f) this.fecha(); return; } if (this.k === k && this.at) return; await this.fim; this.meu = d; this.abre(); this.k = k; this.av.send(d).catch(() => { }); }
-  async entra(c, f, fim, onMsg) {
+  async entra(c, f, fim, onMsg, onStream) {
     const R = this.T.joinRoom(this.cfg, 's-' + c), A = R.makeAction('eu'), M = R.makeAction('tel'), L = new Map(), diz = () => f([...L].map(([id, s]) => ({ id, s }))); let eu = '', ult = null; R.getSelf().then(s => eu = s.peerId);
-    A.onMessage((s, { peerId }) => { if (s && typeof s === 'object') { L.set(peerId, s); diz(); } }); M.onMessage((d, { peerId }) => { if (d && typeof d === 'object') onMsg?.(peerId, d); }); R.onPeerJoin(({ peerId }) => { if (ult) A.send(ult, { target: peerId }).catch(() => { }); }); R.onPeerLeave(({ peerId }) => { L.delete(peerId); diz(); });
-    return { envia: d => { ult = d; A.send(d).catch(() => { }); }, msg: (d, alvo) => M.send(d, alvo ? { target: alvo } : undefined).catch(() => { }), primeiro: () => !!eu && Object.keys(R.getPeers()).every(p => eu < p), eu: () => eu, sai: () => R.leave().catch(() => { }) };
+    A.onMessage((s, { peerId }) => { if (s && typeof s === 'object') { L.set(peerId, s); diz(); } }); M.onMessage((d, { peerId }) => { if (d && typeof d === 'object') onMsg?.(peerId, d); }); R.onPeerStream((st, { peerId }) => { if (st) onStream?.(peerId, st); }); R.onPeerJoin(({ peerId }) => { if (ult) A.send(ult, { target: peerId }).catch(() => { }); }); R.onPeerLeave(({ peerId }) => { L.delete(peerId); diz(); });
+    return { envia: d => { ult = d; A.send(d).catch(() => { }); }, msg: (d, alvo) => M.send(d, alvo ? { target: alvo } : undefined).catch(() => { }), addStream: (s, alvo) => Promise.resolve(R.addStream(s, alvo ? { target: alvo } : undefined)).catch(() => { }), removeStream: (s, alvo) => { try { R.removeStream(s, alvo ? { target: alvo } : undefined); } catch { } }, primeiro: () => !!eu && Object.keys(R.getPeers()).every(p => eu < p), eu: () => eu, sai: () => R.leave().catch(() => { }) };
   }
 }
 

@@ -40,7 +40,12 @@ export class Sala {
     this.constroi(); this.paredes(); this.chao(); this.gente(); this.g.updateMatrixWorld(true); this.inv = this.g.matrixWorld.clone().invert(); this.luzTipo = 1; this.ilumina();
   }
   // a gente que está cá dentro apanha a luz desta casa (só uma de cada vez: a que estiver mais perto)
-  ilumina() { CASA.m.value.copy(this.inv); CASA.on.value = this.luzTipo; }
+  ilumina() {
+    CASA.m.value.copy(this.inv); CASA.on.value = this.luzTipo;
+    if (this.luzBox) CASA.box.value.set(...this.luzBox); else CASA.box.value.set(-.7, 8.2, -6.1, -.12);
+    if (this.luzY) CASA.y.value.set(...this.luzY); else CASA.y.value.set(-.2, 3);
+    if (this.luzCor) CASA.cor.value.set(...this.luzCor); else CASA.cor.value.set(.66, .67, .66);
+  }
   // de medidas da casa para o mundo e ao contrário
   mundo(x, z) { return [this.F.x(x, z), this.F.z(x, z)]; }
   local(p) { const F = this.F, a = p.x - F.p[0], b = p.z - F.p[1]; return [a * F.dx + b * F.dz, a * F.nx + b * F.nz]; }

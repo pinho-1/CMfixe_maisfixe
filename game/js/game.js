@@ -54,8 +54,8 @@ const ROUPA = /pérola|vestiwork|vogue|sapataria|loja lúcio|megamix|costura/i, 
 
 // os carros que se veem pela vila, uns mais do que outros
 const PALAVRA = 'rafael';
-const TRANSITO = ['sardinha', 'sardinha', 'corsa', 'corsa', 'p206', 'p206', 'golf4', 'golf4', 'punto', 'ibiza', 'fiesta', 'saxo', 'uno', 'raposa', 'raposa', 'grilo', 'cegonha', 'serie3', 'serie3', 'classea', 'a4', 'lebre', 'lobo', 'javali', 'ceifeira', 'carrinha', 'taxi', 'zorra', 'vespa', 'pcx', 'mt07'],
-  PARADOS = ['sardinha', 'sardinha', 'corsa', 'corsa', 'p206', 'p206', 'golf4', 'golf4', 'punto', 'punto', 'ibiza', 'ibiza', 'fiesta', 'saxo', 'uno', 'uno', 'c2cv', 'raposa', 'raposa', 'grilo', 'grilo', 'cegonha', 'serie3', 'serie3', 'classea', 'a4', 'lebre', 'lobo', 'javali', 'ceifeira', 'carrinha', 'zorra', 'zorra125', 'vespa', 'pcx', 'mt07', 'gs1250', 'falcao'];
+const TRANSITO = ['sardinha', 'sardinha', 'corsa', 'corsa', 'p206', 'p206', 'golf4', 'golf4', 'punto', 'ibiza', 'fiesta', 'saxo', 'uno', 'raposa', 'raposa', 'grilo', 'cegonha', 'serie3', 'serie3', 'classea', 'classec', 'passat', 'serie5', 'golf7', 'octavia', 'a4', 'lebre', 'lobo', 'javali', 'ceifeira', 'carrinha', 'taxi', 'zorra', 'vespa', 'pcx', 'mt07'],
+  PARADOS = ['sardinha', 'sardinha', 'corsa', 'corsa', 'p206', 'p206', 'golf4', 'golf4', 'punto', 'punto', 'ibiza', 'ibiza', 'fiesta', 'saxo', 'uno', 'uno', 'c2cv', 'raposa', 'raposa', 'grilo', 'grilo', 'cegonha', 'serie3', 'serie3', 'classea', 'classec', 'passat', 'serie5', 'a6', 'golf7', 'focus', 'octavia', 'a4', 'lebre', 'lobo', 'javali', 'ceifeira', 'carrinha', 'zorra', 'zorra125', 'vespa', 'pcx', 'mt07', 'gs1250', 'falcao'];
 
 class Game {
   constructor() {

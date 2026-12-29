@@ -19,7 +19,7 @@ Todos ficam mais lentos do que o 118d e o Panda, a pedido do Rafael.
 As marcas são registadas: servem para um jogo grátis entre amigos, mas teriam de sair se algum dia fosse vendido.
 
 ## A lista de 48 (desde a 0.39)
-Pedido do Rafael: uma lista de 48 carros com preços; os repetidos ficam como estão e os preços ajustam-se à economia do jogo. `utilitarios.js` tem os pequenos.
+Pedido do Rafael: uma lista de 48 carros com preços; os repetidos ficam como estão e os preços ajustam-se à economia do jogo. `utilitarios.js` tem os pequenos, `familiares.js` os familiares (Classe C W204, Passat B7, Série 5 F10, A6 C7, Golf 7 GTI, Focus ST, Octavia RS).
 - Preços (`PRECOS` em garagem.js): até 4500 € são os da lista; daí para cima 4500 · (preço / 4500)^0,745, arredondado. Um trabalho rende 50 a 80 €, à volta de 2500 € por hora: com os preços da lista, um M4 eram 26 horas e o Chiron 1000. A ordem da lista mantém-se.
 - O stand deixou de estar por marcas: Pequenos, Familiares, Desportivos, Jipes, Supercarros e Motas (`CATEGORIAS` em stand.js).
 - `larg`: quanto o interior é mais estreito do que o carro, para os que têm guarda-lamas de fora (2CV). `pala()` faz esses guarda-lamas.

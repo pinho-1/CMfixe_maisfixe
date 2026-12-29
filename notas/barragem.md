@@ -1,6 +1,10 @@
 # Barragem do Caia e centro de saúde: o que se viu (29/12/2026)
 Visto a olho no Street View e nas fotografias do Google Maps. Nada foi copiado: nem imagens nem medidas do Google. As medidas são do OpenStreetMap, do relevo Copernicus e da ficha da barragem (CNPGB).
 
+## Distância à vila
+- No jogo a barragem está 2,4 km mais perto do que na realidade, a pedido do Rafael (29/12/2026: a viagem demorava muito). `ferramentas/caia.py` tira o campo entre x = -5050 e x = -2650 e encosta o resto (2400 m para este, 350 m para norte). Do centro ao bar são 4,1 km, eram 6,5 km. Para mudar a distância: CO, CV, DX e DZ em caia.py (malha: NX múltiplo de 32, NZ de 34, FN de 44, FM de 38) e as mesmas cotas em `caia.js` (A0, B0) e na ilha em `barragem.js`.
+- As coordenadas desta nota são as da realidade: para as do jogo somar 2400 a x e tirar 350 a z.
+
 ## Paredão
 - Coroamento reto de 949 m, 11 m de largo, ER 243 por cima. De nordeste (-6113, 955) a sudoeste (-6736, 1692); depois a estrada segue para Elvas.
 - Troço de betão (contrafortes) de cerca de (-6400, 1290) até ao fim; troço de terra a nordeste.

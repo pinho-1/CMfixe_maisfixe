@@ -1330,3 +1330,6 @@ body.tel-on #street { right: 358px; }
   #tel, #tel-notif, .tel-inbanner, .tel-ilha { transition-duration: .01s !important; }
   #tel-btn .tb-bdg, .tel-dots i, .tel-eq i, .tel-call-av.pulse::after { animation: none !important; }
 }
+
+/* saldo abaixo de zero */
+.tel-divida { color: #ff453a !important; }

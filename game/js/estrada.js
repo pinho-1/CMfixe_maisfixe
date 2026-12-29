@@ -28,7 +28,7 @@ export function batida(G, v, m, de) {
 // uma pancada que tire mais de um quinto da vida põe a pessoa uns segundos sem sentidos: ecrã às escuras, som abafado e ninguém ao volante. Quanto mais forte, mais tempo
 export function desmaia(G, n) { if (n < 20 || G.P.hp <= 0) return; G.stand?.fecha(); const T = clamp(1 + n * .035, 1.7, 4.2); if (G.tonto) { G.tonto.T = Math.max(G.tonto.T, G.tonto.t + T); return; } G.tonto = { t: 0, T }; G.snd.zumbe(T + 1.2); G.tel?.fecha(true); if (G.carta) G.sala.fechaCarta(); }
 export function passaTonto(G, dt) {
-  const q = G.tonto, P = G.P, e = document.getElementById('zonzo'); P.tomba = damp(P.tomba || 0, q ? 1 : 0, q ? 9 : 3.5, dt); if (P.tomba < .01) P.tomba = 0;
+  const q = G.tonto, P = G.P, e = document.getElementById('zonzo'); P.tomba = damp(P.tomba || 0, q || G.morto ? 1 : 0, q || G.morto ? 9 : 3.5, dt); if (P.tomba < .01) P.tomba = 0;
   const ar = P.pose === 'down' && P.cai > 0 && P.cai < 1; if (q) { if (!ar) q.t += dt; if (P.hp <= 0 || G.state !== 'play') { G.tonto = null; G.acorda = 0; } else if (q.t >= q.T) { G.tonto = null; G.acorda = P.pose === 'down' ? .8 : 1.6; G.keys.clear(); } } else if (G.acorda > 0) G.acorda = Math.max(0, G.acorda - dt);
   // escurece de repente; perto do fim, os olhos abrem e fecham duas vezes antes de se voltar a ver
   let o = 0, b = 0; if (G.tonto) { const f = q.T - q.t; o = Math.min(1, q.t * 9); if (f < 1.1) o = f > .75 ? .55 + (f - .75) * 1.2 : f > .5 ? .95 : f * 1.7; o = Math.min(.97, o); b = 9; if (P.pose === 'down') { o = ar ? 0 : .34 + .3 * o; b = ar ? 0 : 1.5; } } else if (G.acorda > 0) { o = .22 * G.acorda / 1.6; b = 6 * G.acorda / 1.6; }

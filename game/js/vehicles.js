@@ -6,6 +6,7 @@ import { boia } from './agua.js';
 import { rodas, capota, abana, cantos, levanta, esvazia, remenda } from './pneus.js';
 import { constroi, roda as rodaDe, RODAS } from './carrocaria.js';
 import { MARCAS } from './marcas.js';
+import './supercarros.js';
 import { corpoMota, frenteMota, rodaMota, vira, longe } from './mota.js';
 
 const NEGRO = [.03, .03, .033], DARK = rgb(0x1b1c1e), GLASS = rgb(0x141b20), CHR = rgb(0xb9bdc0), WHT = [1, 1, 1], P1 = { aP: 1 }, P0 = { aP: 0 }, PV = { aP: -1 }, PI = { aP: -.25 }; // -0,25 é o interior; aP: 1 leva a cor do carro, 0 é baço, -1 é vidro ou cromado
@@ -46,6 +47,14 @@ export const TYPES = {
   lobo: { name: 'Mercedes Classe E', tr: 2, prot: .66, acc: 10, max: 52, mass: 1.5, r: .92, half: 1.56, hp: 145, seat: [.38, .38, .1], m: MARCAS.lobo, cols: [0x14161a, 0x2b3036, 0x9a9fa3, 0x1c2a40, 0xc9ccce] },
   javali: { name: 'BMW X5', tr: 3, prot: .82, acc: 8.4, max: 47, mass: 2, r: .92, half: 1.46, hp: 210, seat: [.4, .62, .1], m: MARCAS.javali, cols: [0x1b1d1f, 0x9a9fa3, 0x23324a, 0x5a5f63, 0xe4e4e0] },
   aguia: { name: 'Audi R8', tr: 3, prot: .5, acc: 15, max: 68, mass: 1.25, r: .92, half: 1.36, hp: 120, seat: [.38, .16, .1], m: MARCAS.aguia, cols: [0xc9ccce, 0x111214, 0xa31d22, 0x1f5fa8, 0xe8e8e6] },
+  gtr: { name: 'Nissan GT-R', tr: 3, prot: .55, acc: 15.4, max: 70, mass: 1.35, r: .93, half: 1.44, hp: 130, seat: [.37, .28, .02], m: MARCAS.gtr, cols: [0x8f9498, 0xe8e8e6, 0x141517, 0xa31418, 0x2a4c8c] },
+  urus: { name: 'Lamborghini Urus', tr: 3, prot: .8, acc: 14.6, max: 70, mass: 2, r: .98, half: 1.62, hp: 210, seat: [.40, .54, .06], m: MARCAS.urus, cols: [0xf0b400, 0x141517, 0xe9e9e6, 0x5c6166, 0x7fb81e] },
+  mclaren: { name: 'McLaren 720S', tr: 2, prot: .5, acc: 16.6, max: 77, mass: 1.2, r: .93, half: 1.4, hp: 115, seat: [.38, .13, .06], m: MARCAS.mclaren, cols: [0xe8600a, 0x1c5fa8, 0xe9e9e6, 0x141517, 0x6c7378] },
+  f40: { name: 'Ferrari F40', tr: 2, prot: .4, acc: 16, max: 75, mass: 1.05, r: .95, half: 1.34, hp: 110, seat: [.38, .05, .06], m: MARCAS.f40, cols: [0xc4100e] },
+  porsche: { name: 'Porsche 911 Carrera S', tr: 2, prot: .5, acc: 15.6, max: 72, mass: 1.25, r: .9, half: 1.36, hp: 120, seat: [.37, .22, .06], m: MARCAS.porsche, cols: [0xd9dadb, 0x111214, 0xf2c51d, 0xb01c20, 0x3a5a7a, 0x5c6166] },
+  ferrari: { name: 'Ferrari 488 GTB', tr: 2, prot: .5, acc: 16.4, max: 76, mass: 1.25, r: .94, half: 1.4, hp: 120, seat: [.38, .15, .06], m: MARCAS.ferrari, cols: [0xc20d12, 0xf0c000, 0x111214, 0xe8e8e6, 0x1d3f7a] },
+  lambo: { name: 'Lamborghini Aventador', tr: 3, prot: .5, acc: 16.8, max: 78, mass: 1.3, r: .97, half: 1.46, hp: 120, seat: [.40, .07, .02], m: MARCAS.lambo, cols: [0xf0b400, 0xe06a12, 0x7fb81e, 0xe9e9e6, 0x141517, 0x6a1f8a] },
+  bugatti: { name: 'Bugatti Chiron', tr: 3, prot: .55, acc: 17.4, max: 82, mass: 1.45, r: .97, half: 1.4, hp: 130, seat: [.39, .14, .06], m: MARCAS.bugatti, cols: [0x1f6fc4, 0xc9ccce, 0xb01c20, 0xe9e9e6, 0x2a2d31, 0xd8822a] },
   zorra125: { name: 'Zorra 125 Sport', prot: 0, acc: 11, max: 41, mass: .45, r: .42, half: .55, hp: 70, bike: 1, seat: [0, .845, -.29], w: .3, custom: corpoMota, wh: [[0, .62, .295], [0, -.62, .295]], cols: [0x111315, 0xc23a1a, 0x1c6a8c] },
 };
 // so: 1 só a jante, para quem já perdeu a borracha
@@ -89,7 +98,9 @@ function interior(t, g) {
   const [x, y, z] = t.seat, p = t.porta, [c0, c1, , , yb, , xb] = t.cab[0], W = t.w * xb * .97, dz = t.dz, dy = t.dy, P2 = t.m.bancos || BANCO; for (const s of [-1, 1]) { g.box(s * x, Math.max(y - .2, .24), z + .1, .46, .13, .5, P2, PI); for (let i = 0; i < 3; i++) g.box(s * x, Math.max(y - .08, .3) + i * .2, z - .2 - i * .045, .45, .205, .13, P2, PI, 0, i === 2 ? .85 : 1, 1); g.box(s * x, y + .53, z - .35, .25, .14, .09, P2, PI, 0, .85, .8); }
   g.box(0, dy - .24, dz + .1, W, .27, .3, TAB, PI); g.box(0, Math.max(.24, t.sec[1][1] + .03), z + .1, t.w * .84, .03, 2, PRETO, PI); g.box(0, Math.max(y - .15, .24), z + .35, .14, .2, .75, TAB, PI); g.box(x, dy + .03, dz - .02, .34, .06, .16, TAB, PI, 0, .8, .6);
   const cy = dy - .02, cz = dz - .16, r = .17, a = i => { const q = i / 10 * TAU; return [x + Math.cos(q) * r, cy + Math.sin(q) * r * .92, cz + Math.sin(q) * r * .4]; }; for (let i = 0; i < 10; i++) { const A = a(i), B = a(i + 1), m = A.map((v, k) => (v + B[k]) / 2); g.box(m[0], m[1] - .013, m[2], .06, .026, .03, PRETO, PI); } g.box(x, cy - .02, cz, .3, .035, .02, PRETO, PI); g.box(x, cy - .05, cz + .07, .05, .05, .16, PRETO, PI);
-  const q = z - 1.12; if (t.van || t.m.caixa) g.box(0, .4, z - .62, W, yb - .36, .04, TAB, PI); else if (q > c0 + .1) { g.box(0, y - .1, z - .85, t.w * .78, .16, .5, P2, PI); for (let i = 0; i < 3; i++) g.box(0, y + .04 + i * .17, q - i * .035, t.w * .78, .175, .13, P2, PI); if (q - c0 > .25) g.box(0, p.ym - .07, (q + c0) / 2 - .02, W * .97, .03, q - c0 - .02, TAB, PI); } else g.box(0, y - .1, Math.max(c0 + .06, z - .5), W * .97, yb - y, .06, TAB, PI); // banco de trás e chapeleira, ou a divisória
+  const q = t.m.dois ? -99 : z - 1.12; if (t.van || t.m.caixa) g.box(0, .4, z - .62, W, yb - .36, .04, TAB, PI); else if (q > c0 + .1) { g.box(0, y - .1, z - .85, t.w * .78, .16, .5, P2, PI); for (let i = 0; i < 3; i++) g.box(0, y + .04 + i * .17, q - i * .035, t.w * .78, .175, .13, P2, PI); if (q - c0 > .25) g.box(0, p.ym - .07, (q + c0) / 2 - .02, W * .97, .03, q - c0 - .02, TAB, PI); } else {
+    { const y0 = Math.max(y - .1, .2); g.box(0, y0, Math.max(c0 + .06, z - .5), W * .97, yb - .1 - y0, .06, TAB, PI); } const k = t.m.motor; if (k) { const m = (c0 + z - .5) / 2, l = z - .5 - c0; g.box(0, yb - .34, m, t.w * .62, .08, l, PRETO, P0); g.box(0, yb - .27, m, .30, .10, l * .62, [.32, .33, .35], PV); for (const s of [-1, 1]) { g.box(s * .27, yb - .29, m, .17, .13, l * .56, k, PV); for (let i = 0; i < 4; i++) g.box(s * .27, yb - .165, m + (i - 1.5) * l * .13, .13, .012, l * .05, [.6, .61, .63], PV); } } // motor ao meio, à vista pelo vidro de trás
+  } // banco de trás e chapeleira, ou a divisória
 }
 // vidros de um tipo de carro numa só malha; o 6 e o 7 são os das portas abertas e o 8 as lentes dos faróis
 function vidrosGeo(t) {
@@ -112,7 +123,7 @@ float parte(vec2 p, vec2 c, float px, out float furo){
 
 
 // Lugares: 0 volante, 1 ao lado, 2 atrás do volante, 3 atrás do outro. Só há banco de trás onde ele cabe (ver interior); na mota vai-se à pendura
-export const lugares = t => t.bike ? 2 : t.open ? 1 : !t.van && t.seat[2] - 1.12 > t.cab[0][0] + .1 ? 4 : 2;
+export const lugares = t => t.bike ? 2 : t.open ? 1 : !t.van && !t.m?.dois && t.seat[2] - 1.12 > t.cab[0][0] + .1 ? 4 : 2;
 export const banco = (t, n) => { const [x, y, z] = t.seat; return !n ? [x, y, z] : t.bike ? [0, y + .03, z - .37] : n === 1 ? [-x, y, z] : [n === 2 ? x : -x, y - .03, z - .74]; };
 const m4 = () => new THREE.Matrix4(), MV = m4(), MW = m4(), MD = m4(), T = m4(), R = m4(), Sc = m4(), cc = new THREE.Color(), MAX = 46;
 const TONS = { glock: 0x1c1d20, espingarda: 0x5a3018, carabina: 0x3d4a2c, balas: 0xb08a3a, cartuchos: 0x8c2028, balas308: 0xa87c30, penso: 0xe8e6e0, agua: 0x6fa0b8, fruta: 0xb5402c, erva: 0x55703c, cana: 0x1f6a74 };
@@ -133,7 +144,7 @@ export class Garage {
         #endif
         if(!gl_FrontFacing&&dot(vNormal,vViewPosition)<0.&&vAP>-.1){ dentro=1.; diffuseColor.rgb=vec3(.05,.05,.053); }`).replace('#include <opaque_fragment>', `{ vec3 V=normalize(vViewPosition), Nn=normalize(normal), Rr=reflect(-V,Nn); float up=dot(Rr,viewMatrix[1].xyz), fr=pow(1.-clamp(dot(V,Nn),0.,1.),4.);
         vec3 env=mix(uHor*.95,mix(uCeu,vec3(dot(uCeu,vec3(.33))),.55),smoothstep(.12,.7,up)); env=mix(vec3(.13,.12,.11)*(1.-uNight*.8),env,smoothstep(-.02,.1,up+.025*sin(atan(Rr.x,Rr.z)*7.)));
-        if(vAP>.5) env=mix(vec3(dot(env,vec3(.3,.5,.2))),env,.4); float g=vAP<-.5?.05+.13*smoothstep(-.1,.9,up)+.6*fr:vAP>.5?.05+.40*fr:.02*fr; if(vAP<-.5) outgoingLight-=reflectedLight.directSpecular*.85; outgoingLight=mix(outgoingLight,env,g*(1.-dentro)*(1.-uFx.y)); if(uFx.y>0.&&vAP>-.1||uFx.y>0.&&vAP<-.5){ vec3 rw=inverseTransformDirection(Rr,viewMatrix); float q=vAP<-.5?.12+.75*fr:vAP>.5?.06+.46*fr:.03*fr; vec3 es=espelho(rw,.8); if(vAP>.5) es=mix(vec3(dot(es,vec3(.3,.5,.2))),es,.4); outgoingLight=mix(outgoingLight*(vAP>.5?1.06:1.),es,q*(1.-dentro)*uFx.y); } }
+        if(vAP>.5) env=mix(vec3(dot(env,vec3(.3,.5,.2))),env,.15); float g=vAP<-.5?.05+.13*smoothstep(-.1,.9,up)+.6*fr:vAP>.5?.04+.40*fr:.02*fr; if(vAP<-.5) outgoingLight-=reflectedLight.directSpecular*.85; outgoingLight=mix(outgoingLight,env,g*(1.-dentro)*(1.-uFx.y)); if(uFx.y>0.&&vAP>-.1||uFx.y>0.&&vAP<-.5){ vec3 rw=inverseTransformDirection(Rr,viewMatrix); float q=vAP<-.5?.12+.75*fr:vAP>.5?.045+.46*fr:.03*fr; vec3 es=espelho(rw,.8); if(vAP>.5) es=mix(vec3(dot(es,vec3(.3,.5,.2))),es,.15); outgoingLight=mix(outgoingLight*(vAP>.5?1.06:1.),es,q*(1.-dentro)*uFx.y); } }
         #include <opaque_fragment>`); }; return mat; }, mat = faz();
     for (const k in TYPES) { const t = TYPES[k]; if (!t.m) continue; const c = constroi(t, t.m); t.porta = medePorta(t); t.dz = Math.min(t.porta.zf + .02, t.seat[2] + .95, t.cab[0][1] - .2); t.dy = Math.min(t.porta.ym - .04, t.painel(t.dz + .28) - .07); c.solto(g => interior(t, g), 1); t.geo = c.fecha(); t.longe = constroi(t, t.m, 0).fecha(); }
     // dois carros podem ter a porta aberta ao mesmo tempo

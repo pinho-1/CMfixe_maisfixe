@@ -6,7 +6,7 @@ import { texto } from './rede.js';
 import { poePneus } from './pneus.js';
 import { abreMala, temCoisas } from './mala.js';
 
-export const PRECOS = { zorra: 350, grilo: 600, sardinha: 950, zorra125: 1400, raposa: 1500, corsa: 1800, carrinha: 2200, cegonha: 2400, serie3: 3200, ceifeira: 3600, a4: 4200, classea: 5200, lebre: 5600, lobo: 6400, javali: 7500, falcao: 9000, aguia: 24000 }, MAX_CARROS = 8;
+export const PRECOS = { zorra: 350, grilo: 600, sardinha: 950, zorra125: 1400, raposa: 1500, corsa: 1800, carrinha: 2200, cegonha: 2400, serie3: 3200, ceifeira: 3600, a4: 4200, classea: 5200, lebre: 5600, lobo: 6400, javali: 7500, falcao: 9000, aguia: 24000, gtr: 38000, porsche: 48000, urus: 78000, ferrari: 95000, mclaren: 120000, lambo: 150000, f40: 240000, bugatti: 500000 }, MAX_CARROS = 8;
 const LETRAS = 'ABCDEFGHJLMNPQRSTUVXZ', le = () => { try { return localStorage.getItem('cmfixe-id'); } catch { return null; } };
 export const euSou = (() => { let id = le(); if (!/^[a-z0-9]{8,20}$/.test(id || '')) { id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(''); try { localStorage.setItem('cmfixe-id', id); } catch { } } return id; })();
 const matricula = () => { const l = () => pick([...LETRAS]) + pick([...LETRAS]); return `${l()}-${String(Math.random() * 100 | 0).padStart(2, '0')}-${l()}`; };

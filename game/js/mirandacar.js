@@ -47,7 +47,9 @@ function portao() {
 
 // medidas que o stand.js precisa: a plataforma, o vendedor, a mota em exposição, onde se recebe o carro novo e os modelos cá fora [modelo, t, o, volta]
 export { P as pontoM };
-export const LUGARES_M = { roda: [25.7, 19.1], rodaR: 2.5, vende: [28.5, 26.55], balcao: [28.5, 25.35], mota: [30.75, 23.1], porta: [33.2, 19.4], entrega: [[47.6, 21], [47.6, 27], [54, 20]], cam: [30.4, 23.6], fora: [['aguia', 35.6, 13.9, -.3], ['falcao', 38.9, 13.9, -.3], ['javali', 42.2, 14.2, -.3], ['lobo', 37, 27.5, .25], ['lebre', 40.6, 27.5, .25], ['ceifeira', 56.5, 31.4, -.55], ['cegonha', 60.2, 33.6, -.55], ['raposa', 63.9, 35.8, -.55], ['sardinha', 67.6, 38, -.55], ['grilo', 71.3, 40.2, -.55]] };
+export const LUGARES_M = { roda: [25.7, 19.1], rodaR: 2.5, vende: [28.5, 26.55], balcao: [28.5, 25.35], mota: [30.75, 23.1], porta: [33.2, 19.4], entrega: [[47.6, 21], [47.6, 27], [54, 20]], cam: [30.4, 23.6], fora: [['aguia', 35.6, 13.9, -.3], ['falcao', 38.9, 13.9, -.3], ['javali', 42.2, 14.2, -.3], ['lobo', 37, 27.5, .25], ['lebre', 40.6, 27.5, .25], ['ceifeira', 56.5, 31.4, -.55], ['cegonha', 60.2, 33.6, -.55], ['raposa', 63.9, 35.8, -.55], ['sardinha', 67.6, 38, -.55], ['grilo', 71.3, 40.2, -.55],
+  // os caros, em fila junto à estrada; o Bugatti está na plataforma que roda, dentro do stand
+  ['urus', 57, 14.4, -.3], ['gtr', 60.7, 14.4, -.3], ['porsche', 64.3, 14.4, -.3], ['ferrari', 67.9, 14.4, -.3], ['mclaren', 71.5, 14.4, -.3], ['lambo', 75.1, 14.4, -.3], ['f40', 78.7, 14.4, -.3]] };
 export const RUMO = Math.atan2(EZ, -EX); export let CHAO = 0;   // para que lado fica a estrada; altura do chão lá dentro
 
 // ---------- rua: passeio de cubos claros, sebes em canteiros, ameixoeiras e recinto

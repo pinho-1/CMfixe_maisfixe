@@ -1,0 +1,4 @@
+// cada.js: o 118d e o Panda voltam a aparecer à porta da casita 5 minutos depois de alguém os levar, mesmo com o primeiro ainda na rua
+console.log(await p.evaluate(async () => { const out = [], S = G.slots.filter(s => s.cada), n = t => G.cars.filter(v => v.type === t).length; G.P.x = S[0].x + 6; G.P.z = S[0].z - 6; G.fresh = 0; sim(1); out.push('à chegada: ' + S.map(s => s.type + ' ' + !!s.v).join(', '));
+  for (let k = 0; k < 3; k++) { for (const s of S) { const v = s.v; if (!v) { out.push(s.type + ' falta'); continue; } G.desprende(v); v.x += 30 + k * 8; v.z += 25; } sim(2); out.push(`levados: no lugar ${S.map(s => !!s.v)}, na rua ${n('bm118')} e ${n('panda')}`); G.time += 280; sim(2); out.push(`aos 284 s: ${S.map(s => !!s.v)}`); G.time += 17; sim(2); out.push(`aos 303 s: ${S.map(s => !!s.v)}, na rua ${n('bm118')} e ${n('panda')}, jogador a ${S.map(s => Math.hypot(s.x - G.P.x, s.z - G.P.z).toFixed(1))} m`); }
+  return out.join('\n'); }));

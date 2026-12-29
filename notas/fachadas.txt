@@ -521,7 +521,7 @@ B (3052 lado NE) n=5 h=14.7; A n=3 h=10.5; C n=3 h=10; D n=3 h=9.7; ver mapa.md
 ## Rua Dom Dinis, 2.ª volta (cubos claros; passeio de calçada clara com retângulos de cubos escuros às portas)
 2846 n=2 r=gable w=branco gr=preto d=castanho E1="{d w d w}|{b b b b}" grade=.9:preto
 2519 n=1 h=4.6 r=flat p=.5 w=branco G=verdeM pil=pedra gr=preto E2=". . G" E1="w w d w ."
-2520 n=2 r=gable w=branco u=bco gr=preto toldo creme E1="V d V|b w b"
+2520 n=2 r=gable w=branco u=bco gr=preto toldo creme E1="G . .|b w b" bar do Germano
 2526 n=1 r=gable w=branco d=castanho E0="d w w"
 2527 n=2 r=gable w=branco gr=preto E0="d w G|b w"
 2639 n=2 r=gable w=branco b=verdeE:.8 f=branco pil=verdeE u=castanho d=castanho gr=preto E1="d w d .|a w ."

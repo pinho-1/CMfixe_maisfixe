@@ -166,5 +166,6 @@ Variante Zona Industrial | fora da vila | 0/0
 ## Lojas que não se conseguiu confirmar se ainda existem
 Cartório Notarial, Assembleia de Deus, Mini Mercado, Santa Casa, Bar dos Bombeiros, Junta. Encerradas temporariamente: Ibérica, Aperta.
 
-## Lojas que o Maps mostra e que ainda não estão no jogo
-Peixaria Luisa, Talho Isabel Maria, Mestre Valentim, K84 Barbearia, Barbearia JR El Espanhol, Novo Banco, Grupofernandescm, OC Fitness, Loja chinesa (Av. Humberto Delgado), Little Katy Land, Conceitos de Esquina, Móveis Gaminha, Pizaria Cardoso, Germano's Bar
+## Lojas que o Maps mostra e que não estão no jogo
+A frente não se vê como loja no Street View (out. 2024), por isso não entraram: Peixaria Luisa (Rua de Elvas), Mestre Valentim (Travessa dos Combatentes 8A, a porta diz "garagem"), Grupofernandescm (Rua Nova), OC Fitness (Alameda dos Bombeiros), Conceitos de Esquina (Travessa dos Combatentes 2), Móveis Gaminha (Rua de Olivença 3B).
+Postas em 2026-12-29: Talho Isabel Maria, K84 Barbearia, JR Barbearia, Novo Banco, Loja Chinesa, Little Katy Land, Pizaria Cardoso, Germano's Bar.

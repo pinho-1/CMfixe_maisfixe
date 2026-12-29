@@ -2,7 +2,7 @@
 import { rgb, lerp, clamp, hash } from './util.js';
 import { E } from './mats.js';
 import { COR as C, Fac } from './houses.js';
-import { w, H, BT, DT, FT, P3, beam, pole, chao, solid } from './places.js';
+import { w, H, BT, DT, FT, P3, beam, pole, chao, solid, vol, pb } from './places.js';
 
 const PEDRA = rgb(0xb7b0a1), LIOZ = rgb(0xcbc5b8), TERRA = rgb(0x8a7257), TIJOLO = rgb(0xa3674e), PRETO = rgb(0x1f2123), RELVA = rgb(0x6f8a3c);
 const cova = (x, z, r = .6) => chao([[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]], 2, TERRA, .205);
@@ -85,8 +85,33 @@ function quinta() {
   solid(F, 0, L, -.35, .35, g + 4.5);
 }
 
-// o muro da quinta começa a seguir ao portão
-export function preparaCantos(T) { for (const q of T.walls) if (q[1] === 8615 && q[2] === -6893) q.splice(1, 2); }
+// Loja Chinesa: armazém comprido ao fundo de um pátio, todo envidraçado de um lado, com guarda-vento de alumínio; à entrada, dois pilares com lanternas
+function chinesa() {
+  const F = w.B[3836]?.F[3], n = w.T.shops.findIndex(s => s[0] === 'Loja Chinesa'); if (!F || n < 0) return; const L = F.L, CZ = rgb(0x8b8d8b), AL = rgb(0xd9dcda), W = C.branco, g = F.gy(20), u0 = 20.2, u1 = 23.4, m = (u0 + u1) / 2, D = 1.5;
+  chao([[-327, -291.6], [-327.9, -298.4], [-319.4, -300], [-320.6, -293.4], [-312.4, -274.8], [-308.4, -264.9], [-358.6, -281.8]], 14, rgb(0xa19e96), .08);
+  const faixa = (a, b, h) => { for (let u = a; u < b - .1; u += 3) { const v = Math.min(b, u + 3), y = Math.min(F.gy(u), F.gy(v)); F.box(BT, u, v, y - .3, F.gy((u + v) / 2) + h, 0, .03, CZ, 'ft'); } }; faixa(0, u0, .75); faixa(u1, 30, .8); faixa(33.2, L, .8);
+  for (let k = 0; k < 5; k++) { const a = .7 + k * 3.9, b = a + 3.45, y = F.gy((a + b) / 2) + .8; F.box(DT, a - .05, b + .05, y - .05, y + 2, 0, .035, AL, 'ftlr'); for (let i = 0; i < 3; i++) F.cut(DT, 'shop1', a + i * 1.15 + .03, a + (i + 1) * 1.15 - .03, y, y + 1.95, .04, C.bco, .8); F.box(BT, b + .1, b + .35, y - .9, y + 2.15, 0, .09, W, 'flr'); }
+  // guarda-vento
+  F.box(DT, u0 - .1, u1 + .1, g + 2.45, g + 2.6, 0, D + .1, AL); for (const u of [u0, u0 + 1.05, u1 - 1.05, u1]) F.box(DT, u - .04, u + .04, g - .2, g + 2.45, D - .08, D, AL); F.box(DT, u0, u1, g + .02, g + .12, D - .06, D - .02, AL, 'ft');
+  F.cut(DT, 'sdoor', m - .55, m + .55, g + .1, g + 2.4, D - .04, C.bco, .8); for (const [a, b] of [[u0, m - .55], [m + .55, u1]]) F.cut(DT, 'shop3', a, b, g + .1, g + 2.4, D - .04, C.bco, .8); for (const u of [u0, u1]) vol(F, u - .02, u + .02, .02, D - .05, g + .1, g + 2.45, rgb(0xa9bcc2)); solid(F, u0, u1, 0, D, g + 2.6);
+  F.box(DT, m - 1.75, m + 1.75, g + 2.68, g + 3.2, D - .1, D, rgb(0xc8202a)); F.sign('t' + n, m - 1.7, m + 1.7, g + 2.7, g + 2.7 + Math.min(.48, 3.4 / w.S.r['t' + n].k), D + .012);
+  w.shopAt.push({ so: 1, i: n, text: 'Loja Chinesa', type: 'l', f: F, u: m, a: u0, b: u1, x: F.x(m, D + 1), z: F.z(m, D + 1), h: Math.atan2(-F.nx, -F.nz), y: g });
+  // armazém: portão verde e janelas pequenas
+  F.box(DT, 30, 33.2, F.gy(31.6) - .2, F.gy(31.6) + 2.75, 0, .05, rgb(0x1f3d2f), 'ftlr'); F.plain(DT, 31.58, 31.62, F.gy(31.6), F.gy(31.6) + 2.7, .055, rgb(0x12251c)); for (const u of [26.6, 37, 42.5, 48]) F.cut(DT, 'winS', u - .45, u + .45, F.gy(u) + 1.6, F.gy(u) + 2.35, .035, C.bco);
+  for (const [x, z] of [[-327.6, -292.1], [-319.8, -294.1]]) { const y = H(x, z), G = rgb(0x1d3a2b); w.wbox(x, y - .3, z, .7, 2.25, .7, F.rot, W, 0); w.wbox(x, y + 1.95, z, .84, .1, .84, F.rot, rgb(0xe6e2d8)); DT.at(x, z).lathe(x, y + 2.05, z, [[.12, 0], [.05, .1], [.05, .2], [.13, .25], [.21, .62], [.24, .66], [.08, .84], [0, .95]], 4, G, pb); w.addEdge(x - .3, z, x + .3, z, y + 2.1, .35); }
+}
 
-export const CANTOS = { 2380: { skip: 1 } };
-export function cantos() { for (const f of [carvajais, chafariz, negras, arvoredo, betao, tronco, silveira, quinta]) f(); }
+// o muro da quinta começa a seguir ao portão
+// Pavilhão Rui Nabeiro, na Rua 25 de Abril: friso azul-petróleo a toda a largura e as letras grandes por cima das janelas
+function pavilhao() {
+  const B = w.B[1761], F = B?.F[3]; if (!F) return; const L = F.L, E1 = B.eave, m = L / 2, y = F.gy(m) + 3.15;
+  F.box(DT, 0, L, y, y + .26, 0, .1, rgb(0x2f7f86), 'ftb'); F.box(BT, m - 6.6, m + 6.6, E1 - .1, E1 + 1.25, -.3, .06, C.branco); F.sign('h_pav', m - 6, m + 6, E1 + .05, E1 + 1.19, .075);
+}
+
+// diante da JR Barbearia não há quintal: o passeio chega à parede
+export function preparaCantos(T) {
+  const jr = q => q[0] === 33254 || q[0] === 33255; T.gw = T.gw.filter(q => !jr(q)); T.gates = T.gates.filter(q => !jr(q));
+  for (const q of T.walls) if (q[1] === 8615 && q[2] === -6893) q.splice(1, 2); }
+
+export const CANTOS = { 2380: { skip: 1 }, 3836: { bare: 1 } };
+export function cantos() { for (const f of [carvajais, chafariz, negras, arvoredo, betao, tronco, silveira, quinta, chinesa, pavilhao]) f(); }

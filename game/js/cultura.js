@@ -1,4 +1,4 @@
-import { w, BT, DT, FT, X, pb, beam, pole, chao } from './places.js';
+import { w, BT, DT, FT, X, pb, beam, pole, chao, disco, H } from './places.js';
 import { rgb, lerp, hash, TAU } from './util.js';
 import { LISO } from './casco.js';
 import { letras } from './letras.js';
@@ -117,6 +117,11 @@ function fora() {
   for (const [Q, z0, z1, x] of [[[[244.3, -799.3], [247.2, -799.3], [248, -815], [244.4, -815]], -801.2, -814, 246.9], [[[246.2, -815], [248, -815], [249, -828], [246.4, -828]], -816.6, -827, 248.6]]) { chao(certo(Q), 1, CUBO, .062); for (let z = z0, i = 0; z > z1; z -= 2.65, i++) w.vagas.push([x + (z0 - z) * .035, z, -Math.PI / 2, i < 5 ? 1 : .8]); }
   for (const [x, z] of [[197.4, -824], [197.4, -828]]) { caixa(x, PAT, z, .5, .44, 2, 0, rgb(0xd8cfbf), DT); trava([x, z - .9], [x, z + .9], PAT + .44, .22); }
   // ---------- rotunda: dois monólitos de pedra sobre uma base
+  // placa da rotunda: anel de cubos e, dentro, calçada clara com cinta de granito, como na rua (o mapa punha-lhe relva)
+  { const x = 167.7, z = -819.7, N = 44, gr = rgb(0xb2aca0), g = BT.at(x, z), e = { aF: [0, 0, 0, 14], aB: [0, 0, 0, .5] }, V = (p, o) => [p[0], H(...p) + o, p[1]], roda = (a, b, f) => { const A = disco(x, z, a, N), B = disco(x, z, b, N); for (let i = 0; i < N; i++) { const j = (i + 1) % N, t = (i + .5) / N * TAU; f(A[i], A[j], B[i], B[j], [Math.cos(t), 0, Math.sin(t)]); } }, at = (p, k) => ({ aA: [p[0] + 500, p[1] + 500, 99, 0], aK: k });
+    const chapa = (a, b, oa, ob, k, c) => roda(a, b, (p, q, r, s) => X.quad(V(r, ob), V(p, oa), V(q, oa), V(s, ob), c, at(r, k), at(p, k), at(q, k), at(s, k), [0, 1, 0])), aro = (r, o0, o1) => { roda(r, r, (p, q, _, __, n) => g.quad(V(q, o0), V(p, o0), V(p, o1), V(q, o1), gr, e, e, e, e, n)); roda(r - .24, r, (p, q, r2, s) => g.quad(V(r2, o1), V(p, o1), V(q, o1), V(s, o1), gr, e, e, e, e, [0, 1, 0])); };
+    aro(5.95, -.1, .2); chapa(4.55, 5.72, .27, .2, 1, rgb(0x99948b)); aro(4.6, .2, .38); chapa(2.2, 4.37, .4, .375, 3, rgb(0xd6cebd)); chapa(0, 2.2, .41, .4, 3, rgb(0xd6cebd));
+    piso(disco(x, z, 5.9, 24), (a, b) => H(a, b) + (Math.hypot(a - x, b - z) < 4.6 ? .39 : .23)); for (const [u, v] of [[2.2, -2.6], [2.8, -2.2]]) DT.at(x, z).box(x + u, H(x + u, z + v) + .36, z + v, .5, .12, .7, rgb(0xe4e2dc), pb, .5); }
   { const x = 167, z = -820, h = w.H(x, z) - .1, a = .95, c = Math.cos(a), s = Math.sin(a), g = DT.at(x, z), K = rgb(0xefe9df); g.box(x, h, z, 4.4, .75, 1.7, K, pb, a); g.box(x, h + .75, z, 3.4, .3, 1.3, K, pb, a); for (const u of [-.85, .85]) { const X0 = x + u * c, Z0 = z - u * s; g.box(X0, h + 1, Z0, .85, 2.9, .5, K, pb, a); for (let i = 0; i < 5; i++) g.box(X0 + s * .26, h + 1.5 + i * .45, Z0 + c * .26, .5, .26, .02, rgb(0xcfc7ba), pb, a); } trava([x - 1.7 * c, z + 1.7 * s], [x + 1.7 * c, z - 1.7 * s], h + 3.8, .8); }
 }
 

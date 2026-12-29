@@ -1,3 +1,4 @@
+import { planta } from './caia.js';
 import { armadoNoCarro, temPistola } from './janela.js';
 import { ITENS, noLugar, escolhe, LUGARES, quantas } from './inventario.js';
 import { cone, ARMAS } from './pistola.js';
@@ -6,7 +7,10 @@ export const $ = i => document.getElementById(i);
 const fmt = v => v.toLocaleString('pt-PT') + ' €';
 
 export class Hud {
-  constructor(G) { this.G = G; this.last = {}; this.mini = $('mini').getContext('2d'); this.big = $('bigmap'); this.zoom = 1; this.cx = 0; this.cz = 0; }
+  constructor(G) { this.G = G; this.last = {}; this.mini = $('mini').getContext('2d'); this.big = $('bigmap'); this.zoom = 1; this.cx = 0; this.cz = 0;
+    // abaixo do limite de aproximação do game.js: afasta até caber a barragem, a seis quilómetros da vila
+    this.big.addEventListener('wheel', e => { if (this.zoom > .36) return; e.preventDefault(); e.stopImmediatePropagation(); this.zoom = clamp(this.zoom * (e.deltaY < 0 ? 1.18 : .85), .08, 5); this.drawBig(); }, { passive: false, capture: true });
+  }
   set(id, v, html) { if (this.last[id] === v) return; this.last[id] = v; $(id).textContent = v; }
   cls(id, c, on) { const k = id + c; if (this.last[k] === on) return; this.last[k] = on; $(id).classList.toggle(c, on); }
   // Planta da vila, desenhada uma vez com os mesmos dados do chão e das casas
@@ -19,10 +23,12 @@ export class Hud {
     for (const f of [w.matriz, w.camara]) { const D = f === w.matriz ? 44 : 15; poly([[-f.L / 2, 0], [f.L / 2, 0], [f.L / 2, -D], [-f.L / 2, -D]].map(([u, d]) => f.P(u, d)), '#9a7038'); }
     x.strokeStyle = '#8a7654'; x.lineWidth = 2.6; for (const [t, ...C] of w.T.walls) { if (t > 1 && t !== 5 && t !== 6) continue; x.beginPath(); for (const [a, b] of run(C, 0)) x.lineTo(X(a), Z(b)); x.stroke(); }
   }
+  // o caminho e a albufeira, por baixo da planta da vila; c já vem com um metro por unidade. l: largura mínima dos riscos
+  longe(c, l) { this.planta ||= planta(); c.lineCap = c.lineJoin = 'round'; for (const [p, cor, L] of this.planta) if (L) { c.strokeStyle = cor; c.lineWidth = Math.max(L, l * L / 7); c.stroke(p); } else { c.fillStyle = cor; c.fill(p, 'evenodd'); } }
   blip(c, x, y, b, s = 1) { c.save(); c.translate(x, y); c.scale(s, s); if (b.k === 'trab') { c.beginPath(); c.arc(0, 0, 10, 0, TAU); c.fillStyle = b.c || '#2364c8'; c.fill(); c.lineWidth = 2.6; c.strokeStyle = '#121416'; c.stroke(); c.beginPath(); c.arc(0, 0, 8.6, 0, TAU); c.lineWidth = 1.5; c.strokeStyle = '#e2b128'; c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-5, -2.2, 10, 6.8, 1.3); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(-2.4, -4.8, 4.8, 3, 1); c.stroke(); c.fillStyle = b.c || '#2364c8'; c.fillRect(-1.4, .2, 2.8, 1.5); c.restore(); return; } c.lineWidth = 2; c.strokeStyle = '#121416'; c.fillStyle = b.c; c.beginPath(); if (b.k === 'sq') c.rect(-5, -5, 10, 10); else if (b.k === 'dot') c.arc(0, 0, 3.6, 0, TAU); else if (b.k === 'jog') { c.rotate(b.a || 0); c.strokeStyle = '#fff'; c.moveTo(0, -9); c.lineTo(7, 7.5); c.lineTo(0, 4); c.lineTo(-7, 7.5); c.closePath(); } else c.arc(0, 0, b.t ? 8.5 : 6.5, 0, TAU); c.fill(); c.stroke(); if (b.t) { c.fillStyle = b.tc || '#fff'; c.font = '700 12px "Barlow Condensed",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.t, 0, .5); } c.restore(); }
   drawMini() {
     const { G } = this, c = this.mini, S = 220, H = S / 2, f = G.focus(), h = G.camYaw, z = G.dentro ? clamp(1.5 - G.dentro.speed * .018, .85, 1.5) : 1.9; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(H, H, H - 3, 0, TAU); c.clip(); c.fillStyle = '#2b3130'; c.fillRect(0, 0, S, S);
-    c.translate(H, H + 22); c.rotate(h + Math.PI); c.scale(z / this.k, z / this.k); const X = v => (v - G.w.x0) * this.k, Z = v => (v - G.w.z0) * this.k; c.translate(-X(f.x), -Z(f.z)); c.drawImage(this.map, 0, 0);
+    c.translate(H, H + 22); c.rotate(h + Math.PI); c.scale(z / this.k, z / this.k); const X = v => (v - G.w.x0) * this.k, Z = v => (v - G.w.z0) * this.k; c.translate(-X(f.x), -Z(f.z)); if (f.x < -1200) { c.save(); c.scale(this.k, this.k); c.translate(-G.w.x0, -G.w.z0); this.longe(c, 0); c.restore(); } c.drawImage(this.map, 0, 0);
     if (G.gps) { c.strokeStyle = '#d9a441'; c.lineWidth = 5 * this.k / z * 1; c.lineJoin = 'round'; c.beginPath(); for (const p of G.gps) c.lineTo(X(p.x), Z(p.z)); c.stroke(); } c.restore();
     const C = Math.cos(h + Math.PI), Sn = Math.sin(h + Math.PI); c.save(); c.beginPath(); c.arc(H, H, H - 3, 0, TAU); c.clip();
     for (const b of G.blips()) { let dx = (b.x - f.x) * z, dy = (b.z - f.z) * z, x = dx * C - dy * Sn, y = dx * Sn + dy * C; const cy = y + 22, d = Math.hypot(x, cy); if (d > H - 13) { if (!b.edge) continue; x *= (H - 13) / d; y = cy * (H - 13) / d - 22; } if (b.k === 'jog') b.a = h - b.h; this.blip(c, H + x, H + y + 22, b, b.s); } c.restore();
@@ -32,6 +38,7 @@ export class Hud {
   openMap() { const f = this.G.focus(); this.cx = f.x; this.cz = f.z; this.zoom = 1.5; $('map').hidden = false; this.drawBig(); }
   drawBig() {
     const { G } = this, C = this.big, d = Math.min(2, devicePixelRatio), W = C.clientWidth, H = C.clientHeight; if (C.width !== W * d | 0) { C.width = W * d; C.height = H * d; } const c = C.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = '#2b3130'; c.fillRect(0, 0, W, H); const z = this.zoom, X = v => W / 2 + (v - this.cx) * z, Z = v => H / 2 + (v - this.cz) * z; this.un = (px, py) => ({ x: (px - W / 2) / z + this.cx, z: (py - H / 2) / z + this.cz });
+    if (X(-1400) > 0) { c.save(); c.translate(X(0), Z(0)); c.scale(z, z); this.longe(c, 3 / z); c.restore(); }
     c.imageSmoothingQuality = 'high'; c.drawImage(this.map, X(G.w.x0), Z(G.w.z0), G.w.size * z, G.w.size * z);
     if (G.gps) { c.strokeStyle = '#d9a441'; c.lineWidth = 5; c.beginPath(); for (const p of G.gps) c.lineTo(X(p.x), Z(p.z)); c.stroke(); }
     if (z > .9) { const used = [], seen = new Set(); c.font = '600 13px "Barlow Condensed",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (const r of [...G.w.roads].sort((a, b) => b.len - a.len)) { if (r.name < 0 || r.len * z < 60) continue; const p = r.pts[r.pts.length >> 1], q = r.pts[Math.min(r.pts.length - 1, (r.pts.length >> 1) + 1)], x = X(p.x), y = Z(p.z); if (x < 0 || y < 0 || x > W || y > H || seen.has(r.name) || used.some(u => Math.hypot(u[0] - x, u[1] - y) < 62)) continue; const n = G.w.names[r.name]; if (c.measureText(n).width > r.len * z * 1.35) continue; used.push([x, y]); seen.add(r.name); let a = Math.atan2(q.z - p.z, q.x - p.x); if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI; c.save(); c.translate(x, y); c.rotate(a); c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = '#161a1c'; c.strokeText(n, 0, 0); c.fillStyle = '#ece7da'; c.fillText(n, 0, 0); c.restore(); } }
@@ -65,10 +72,12 @@ export class Hud {
     const t = performance.now(), dt = Math.min(.1, (t - (this.dorT || t)) / 1000), perdeu = (this.dorHp ?? P.hp) - P.hp; this.dorT = t; this.dorHp = P.hp; if (perdeu > .8) this.dorV = Math.max(this.dorV || 0, Math.min(.34, .17 + perdeu / 260)); else this.dorV = Math.max(0, (this.dorV || 0) - dt * .7);
     const v = Math.round(this.dorV * 100) / 100; if (v !== this.last.dor) { this.last.dor = v; $('dmg').style.opacity = v; }
   }
+  // fôlego debaixo de água; a nadar, o botão de agachar serve para mergulhar
+  folego(P) { const a = P.ar ?? 1, e = $('ar'); e.classList.toggle('on', a < .995); e.classList.toggle('low', a < .28); if (a < .995) $('arb').style.transform = `scaleX(${clamp(a, 0, 1)})`; const m = P.nada ? 'Mergulhar' : 'Agachar', g = $('agb'); if (g.textContent !== m) g.textContent = m; }
   frame() {
     const { G } = this, P = G.P; this.dor(P); $('hpb').style.transform = `scaleX(${clamp(P.hp / 100, 0, 1)})`; $('fob').style.transform = `scaleX(${clamp(G.fome / 100, 0, 1)})`; $('seb').style.transform = `scaleX(${clamp(G.sede / 100, 0, 1)})`; this.cls('fo', 'low', G.fome < 20); this.cls('se', 'low', G.sede < 20); this.money(G.money); this.cls('money', 'div', G.money < 0); const h = Math.floor(G.clock), m = Math.floor((G.clock % 1) * 60 / 5) * 5; this.set('clock', String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'));
     const s = G.stars; if (this.last.stars !== s) { this.last.stars = s;[...$('stars').children].forEach((e, i) => e.classList.toggle('on', i < s)); $('stars').hidden = !s; } this.cls('stars', 'ev', G.evade > 0 && s > 0);
-    const D = G.dentro; document.body.classList.toggle('lug', !!G.lugB && !G.busy); if (D) { this.set('spd', String(Math.round(D.speed * 3.6))); $('vhb').style.transform = `scaleX(${clamp(D.hp / D.t.hp, 0, 1)})`; } this.cls('car', 'on', !!D); this.slots(); this.set('fps', G.verFps ? `${Math.round(1000 / G.frameMs)} fps, imagem a ${Math.round(G.res * 100)}%` : ''); this.cls('cross', 'on', (!D || armadoNoCarro(G)) && G.weapon > 0 && !(G.lun > .5)); { const W = ARMAS[G.weapon]; this.cls('cross', 'p', !!W.pente && !W.leque); this.cls('cross', 'leque', !!W.leque); } this.mira(); this.set('fire', ARMAS[G.weapon].pente ? 'Disparar' : 'Bater'); this.set('trocar', D ? G.weapon === 1 ? 'Guardar' : 'Pistola' : 'Trocar');
+    const D = G.dentro; this.folego(P); document.body.classList.toggle('lug', !!G.lugB && !G.busy); if (D) { this.set('spd', String(Math.round(D.speed * 3.6))); $('vhb').style.transform = `scaleX(${clamp(D.hp / D.t.hp, 0, 1)})`; } this.cls('car', 'on', !!D); this.slots(); this.set('fps', G.verFps ? `${Math.round(1000 / G.frameMs)} fps, imagem a ${Math.round(G.res * 100)}%` : ''); this.cls('cross', 'on', (!D || armadoNoCarro(G)) && G.weapon > 0 && !(G.lun > .5)); { const W = ARMAS[G.weapon]; this.cls('cross', 'p', !!W.pente && !W.leque); this.cls('cross', 'leque', !!W.leque); } this.mira(); this.set('fire', ARMAS[G.weapon].pente ? 'Disparar' : 'Bater'); this.set('trocar', D ? G.weapon === 1 ? 'Guardar' : 'Pistola' : 'Trocar');
     this.set('obj', G.objText || ''); this.cls('obj', 'on', !!G.objText); this.set('timer', G.timer > 0 && G.timerOn ? Math.floor(G.timer / 60) + ':' + String(Math.floor(G.timer % 60)).padStart(2, '0') : ''); this.cls('timer', 'low', G.timer < 15); this.set('prompt', G.prompt || ''); this.cls('prompt', 'on', !!G.prompt);
   }
 }

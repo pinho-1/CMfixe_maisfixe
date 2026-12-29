@@ -4,7 +4,7 @@ import json, math
 from shapely.geometry import Point, LineString
 OUT = '/home/user/game/data/town.json'; T = json.load(open(OUT)); S = T['shops']
 FECHOU = ['Universal Seguros', "Nail'Susana", 'Manuela Receitas com Amor', 'Loja Social', 'Coffee Queen', 'Ramalho Pinheiro', 'Rádio Campo Maior', 'Churraria O Galhetas', 'Frutaria', 'O Forno', 'Farmácia Gonçalves', 'Artesanato Passarinhos',
-  "Gentleman's Barber", 'Quiosque D. João I', 'Drogaria Ruivo', 'Car Zone copas & tapas', 'Costura Mayor', 'Megamix']
+  "Gentleman's Barber", 'Quiosque D. João I', 'Drogaria Ruivo', 'Car Zone copas & tapas', 'Costura Mayor', 'Megamix', 'Assembleia de Deus', 'Bar dos Bombeiros']
 MUDA = {'Casa Pai Machado': ('Casa Pai Machado', 'r'), 'Mobilaria': ('Mobilária', 's'), 'Super Doner Kebab': ('Carnes Veríssimo', 'l'), 'Vilanatura': ('Vila Natura', 's'), 'Naturevintagehouse': ('Nature & Vintage', 's'), 'Encanto Maior': ('Palacete Encanto Maior', 's'),
   'À do Toni': ('À do Toni', 'm'), 'Florista Ângela': ('Susy Flowers', 'l'), 'Taberna do Barata': ('Encontros Improváveis', 'c'), 'Luxury Salon': ('Beauty Luxury', 's'), 'Padaria Pereira': ('Sabores do Ti Pereira', 'c'), 'Serralharia Pires': ('Adriano Pires', 'o'), 'Café': ('Pastelaria Gulbenkian', 'c')}
 MUDOU = {'Informeeting': (305, -243, 'Rua 25 de Abril'), 'Iberfoto': (-1, 36, 'Rua Major Talaya')}

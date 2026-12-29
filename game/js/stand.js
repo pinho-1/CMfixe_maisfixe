@@ -6,8 +6,8 @@ import { Person, LOOK } from './actors.js';
 import { pontoM as P, LUGARES_M as L, RUMO, CHAO } from './mirandacar.js';
 import { PRECOS, MAX_CARROS, compra, vende, valor, nomeCor } from './garagem.js';
 
-export const CATEGORIAS = [['Citadinos', ['grilo', 'sardinha']], ['Familiares', ['raposa', 'cegonha']], ['Berlinas', ['lobo']], ['Desportivos', ['lebre', 'falcao']], ['Supercarros', ['aguia']], ['Jipes', ['javali']], ['Trabalho', ['carrinha', 'ceifeira']], ['Motas', ['zorra', 'zorra125']]];
-const BRANCO = new THREE.Color(0xf4f6ff), CINZA = new THREE.Color(0x9a9da2), eur = n => n.toLocaleString('pt-PT', { useGrouping: 'always' }) + ' €', FRASES = ['Anda à vontade, que ver não paga.', 'Esse ali entrou ontem, está impecável.', 'Aqui não há gato por lebre. Só Lebres.', 'Queres ver o catálogo? Chega aqui ao balcão.'];
+export const CATEGORIAS = [['Renault', ['grilo', 'sardinha', 'cegonha', 'carrinha']], ['Opel', ['corsa', 'raposa', 'ceifeira']], ['Audi', ['a4', 'lebre', 'aguia']], ['BMW', ['serie3', 'javali', 'falcao']], ['Mercedes', ['classea', 'lobo']], ['Motas', ['zorra', 'zorra125']]];
+const BRANCO = new THREE.Color(0xf4f6ff), CINZA = new THREE.Color(0x9a9da2), eur = n => n.toLocaleString('pt-PT', { useGrouping: 'always' }) + ' €', FRASES = ['Anda à vontade, que ver não paga.', 'Esse ali entrou ontem, está impecável.', 'Aqui não se vende gato por lebre.', 'Queres ver o catálogo? Chega aqui ao balcão.'];
 const el = (n, c, t, p) => { const e = document.createElement(n); if (c) e.className = c; if (t !== undefined) e.textContent = t; if (p) p.append(e); return e; };
 const toca = (b, f) => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(e); });
 
@@ -19,8 +19,8 @@ export class Stand {
     for (const [t, a, o, h] of L.fora) this.fora.push(this.expoe(t, ...P(a, o), RUMO + h)); this.mota = this.expoe('zorra125', ...P(...L.mota), RUMO + .3, CHAO + .112); this.mota.dentro = 1; this.gira('aguia', 0); { const [a, b] = P(...L.roda); w.addEdge(a - .1, b, a + .1, b, CHAO + 1.2, 1.55); }
   }
   // um carro que não anda: só ocupa lugar
-  expoe(t, x, z, h, y) { const w = this.G.w, v = new Vehicle(t, x, z, h, w, TYPES[t].cols[0]), S = Math.sin(h) * v.t.half * .9, C = Math.cos(h) * v.t.half * .9; if (y !== undefined) { v.y = y; v.pitch = v.roll = 0; } v.montra = 1; w.addEdge(x - S, z - C, x + S, z + C, v.y + (v.t.cab?.[0]?.[5] || 1.1) - .1, v.t.w / 2 + .02); return v; }
-  gira(t, c) { const [x, z] = P(...L.roda); if (this.roda?.type !== t) { this.roda = new Vehicle(t, x, z, 0, this.G.w, 0xffffff); this.roda.pitch = this.roda.roll = 0; this.roda.y = CHAO + .14; } this.roda.col.set(TYPES[t].cols[c] ?? TYPES[t].cols[0]); }
+  expoe(t, x, z, h, y) { const w = this.G.w, v = new Vehicle(t, x, z, h, w, TYPES[t].cols[0]), S = Math.sin(h) * v.t.half * .9, C = Math.cos(h) * v.t.half * .9; if (y !== undefined) { v.y = y; v.pitch = v.roll = 0; } v.montra = 1; v.chI = 63; w.addEdge(x - S, z - C, x + S, z + C, v.y + (v.t.cab?.[0]?.[5] || 1.1) - .1, v.t.w / 2 + .02); return v; }
+  gira(t, c) { const [x, z] = P(...L.roda); if (this.roda?.type !== t) { this.roda = new Vehicle(t, x, z, 0, this.G.w, 0xffffff); this.roda.chI = 63; this.roda.pitch = this.roda.roll = 0; this.roda.y = CHAO + .14; } this.roda.col.set(TYPES[t].cols[c] ?? TYPES[t].cols[0]); }
   get carros() { return this.perto ? [...this.fora, this.mota, this.roda] : []; }
   placa(v) { // cavalete com o nome e o preço, à frente do carro
     const c = document.createElement('canvas'); c.width = 320; c.height = 200; const g = c.getContext('2d'), k = TYPES[v.type], F = '"Barlow Condensed","Arial Narrow",sans-serif'; g.fillStyle = '#f7f7f4'; g.fillRect(0, 0, 320, 200); g.fillStyle = '#1f5a3a'; g.fillRect(0, 0, 320, 52); g.fillStyle = '#fff'; g.font = `700 34px ${F}`; g.textAlign = 'center'; g.fillText(k.name, 160, 38, 300); g.fillStyle = '#14171a'; g.font = `700 70px ${F}`; g.fillText(eur(PRECOS[v.type]), 160, 124, 300); g.fillStyle = '#5b6166'; g.font = `600 27px ${F}`; g.fillText(`${Math.round(k.max * 3.24 / 5) * 5} km/h, ${lugares(k)} lugares`, 160, 172, 300);

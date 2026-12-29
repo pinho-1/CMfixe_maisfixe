@@ -12,7 +12,7 @@ export const START = [
   { id: 'bomdia', who: 'bia', at: w => { const K = w.casita; return { x: K.x - K.tx * 3.1 - K.nx * .9, z: K.z - K.tz * 3.1 - K.nz * .9, h: Math.atan2(K.tx + K.nx * .7, K.tz + K.nz * .7), fix: 1 }; }, title: 'Bom dia, vizinhança', pay: 40, run: bomdia, desc: 'A tua primeira manhã na avenida.' },
   { id: 'cafe', who: 'quim', at: w => ({ x: w.delta.x, z: w.delta.z }), title: 'Café para a vila', pay: 150, run: cafe, need: 'bomdia', desc: 'Quatro entregas contra o relógio.' },
   { id: 'treino', who: 'toino', at: w => { const p = w.estadio.p, o = p.W / 2 + 1.6; return { x: p.x + p.vx * o, z: p.z + p.vz * o, h: Math.atan2(-p.vx, -p.vz), fix: 1 }; }, title: 'Treino no estádio', pay: 120, run: treino, need: 'bomdia', desc: 'Cinco golos ao guarda-redes no Capitão César Correia.' },
-  { id: 'corrida', who: 'ze', at: () => ({ x: 178, z: -905 }), title: 'Volta à vila', pay: 500, run: corrida, need: 'cafe', desc: 'Três rivais, uma volta e um Falcão RS em jogo.' },
+  { id: 'corrida', who: 'ze', at: () => ({ x: 178, z: -905 }), title: 'Volta à vila', pay: 500, run: corrida, need: 'cafe', desc: 'Três rivais, uma volta e um BMW M3 em jogo.' },
 ];
 const S = (w, t) => ({ who: w === 'eu' ? 'eu' : CAST[w].name, t });
 
@@ -29,7 +29,7 @@ const metros = (G, a, b) => { const r = G.w.route(a.x, a.z, b.x, b.z); if (!r) r
 
 function* bomdia(G) {
   const viz = G.hero === 'nelo' ? 'vizinho' : 'vizinha', door = n => G.shops.find(s => s.name === n), bia = G.npc.bomdia;
-  yield* say(G, [S('bia', `Bom dia, ${viz}! Então, já dormiste na casa nova?`), S('eu', 'Que nem uma pedra, Dona Bia. Só me falta o pequeno-almoço.'), S('bia', 'Então fazes o teu e o meu. Traz pão do Ti Pereira e um pacote de café do Continente.'), S('bia', 'O Sardinha branco aí à porta é teu. Mas olha que a avenida a pé também se faz bem.')]);
+  yield* say(G, [S('bia', `Bom dia, ${viz}! Então, já dormiste na casa nova?`), S('eu', 'Que nem uma pedra, Dona Bia. Só me falta o pequeno-almoço.'), S('bia', 'Então fazes o teu e o meu. Traz pão do Ti Pereira e um pacote de café do Continente.'), S('bia', 'O BMW cinzento aí à porta é teu, e o Panda preto atrás dele também. Mas olha que a avenida a pé também se faz bem.')]);
   const p = door('Sabores do Ti Pereira'), c = door('Continente');
   yield* goTo(G, p.x, p.z, { text: 'Compra pão no Ti Pereira.', foot: true, r: 2.6 }); yield* say(G, [{ who: 'Ti Pereira', t: 'Dois pães de quilo, ainda a estalar. É para a Dona Bia? Então leva também uma boleima.' }]);
   yield* goTo(G, c.x, c.z, { text: 'Compra café no Continente.', foot: true, r: 3.4 }); G.hud.toast('Café no saco. Também trouxeste comida para a Casita.', 'good'); G.casa = Math.min(9, G.casa + 2);
@@ -53,16 +53,16 @@ function* treino(G) {
 // Volta: Humberto Delgado, Fonte Nova, Carvajais, Combatentes, bombeiros, estádio e meta na avenida, ao pé da Casita
 const LOOP = [[178, -905], [98, -606], [-155, -325], [-366, -335], [-240, -215], [100, -163], [206, -112], [504, 64], [558, -234], [648, -373], [640, -455], [480, -487], [363, -403]];
 function* corrida(G) {
-  yield* say(G, [S('ze', 'Ouvi dizer que sabes guiar. Eu ouço muita coisa.'), S('ze', 'Uma volta à vila. Quem chegar primeiro fica com o Falcão.'), S('eu', 'E se eu perder?'), S('ze', 'Lavas-me a oficina até à Páscoa.')]);
+  yield* say(G, [S('ze', 'Ouvi dizer que sabes guiar. Eu ouço muita coisa.'), S('ze', 'Uma volta à vila. Quem chegar primeiro fica com o M3.'), S('eu', 'E se eu perder?'), S('ze', 'Lavas-me a oficina até à Páscoa.')]);
   const CP = LOOP.map(([x, z]) => { const n = G.w.nearRoad(x, z, r => r.drive && r.w > 4.6 && r.cls !== 'track', 200), p = n.r.pts[n.i]; return { x: p.x, z: p.z }; }), R = []; let pts = []; for (let i = 0; i < CP.length - 1; i++) { const r = G.w.route(CP[i].x, CP[i].z, CP[i + 1].x, CP[i + 1].z); if (!r) continue; const nx = G.w.routePts(r, CP[i + 1].x, CP[i + 1].z, .4);
     // se o ponto calhou num beco, corta a ida e volta e passa o ponto para o cruzamento
     while (pts.length > 12 && nx.length > 4) { const e = pts[pts.length - 2]; let k = -1; for (let j = 1; j < 5 && j < nx.length; j++) if (dist(nx[j], e) < 3.4) k = j; if (k < 0) break; pts.pop(); nx.splice(0, k); CP[i] = { x: e.x, z: e.z }; } pts.push(...nx); }
-  const a = pts[4], b = pts[9], h = Math.atan2(b.x - a.x, b.z - a.z), C = Math.cos(h), Sn = Math.sin(h), at = (s, f) => [a.x - C * s + Sn * f, a.z + Sn * s + Math.cos(h) * f], v = G.spawnVeh('falcao', ...at(1.6, -9), h, 0xe0a818), types = ['raposa', 'falcao', 'sardinha']; v.tough = .15;
+  const a = pts[4], b = pts[9], h = Math.atan2(b.x - a.x, b.z - a.z), C = Math.cos(h), Sn = Math.sin(h), at = (s, f) => [a.x - C * s + Sn * f, a.z + Sn * s + Math.cos(h) * f], v = G.spawnVeh('falcao', ...at(1.6, -9), h, 0xe0a818), types = ['serie3', 'falcao', 'lebre']; v.tough = .15;
   types.forEach((t, i) => { const c = G.spawnVeh(t, ...at(i % 2 ? 1.6 : -1.6, i * 5.5 - 3), h); c.keep = true; c.driver = G.driver(); c.ai = { kind: 'race', route: pts.slice(8).map((p, j) => ({ x: p.x + Math.sin(j * .3 + i * 2) * .7, z: p.z })), go: false, max: 23 + i * 1.7 }; c.tough = .06; R.push(c); c.blip = '#e0245e'; });
   try {
-    yield* board(G, v, 'Entra no Falcão RS (F).'); for (const s of ['3', '2', '1']) { G.hud.banner(s, '', 'count'); G.snd.tone(440, .2, 'square', .1); let t = .9; while (t > 0) { t -= yield; v.vx = v.vz = 0; } } G.hud.banner('Força!', ''); G.snd.tone(880, .5, 'square', .1); R.forEach(c => c.ai.go = true); G.line = pts;
+    yield* board(G, v, 'Entra no BMW M3 (F).'); for (const s of ['3', '2', '1']) { G.hud.banner(s, '', 'count'); G.snd.tone(440, .2, 'square', .1); let t = .9; while (t > 0) { t -= yield; v.vx = v.vz = 0; } } G.hud.banner('Força!', ''); G.snd.tone(880, .5, 'square', .1); R.forEach(c => c.ai.go = true); G.line = pts;
     let pos = 1; for (let i = 1; i < CP.length; i++) yield* goTo(G, CP[i].x, CP[i].z, { r: 15, sp: 999, veh: v, text: `Ponto ${i} de ${CP.length - 1}.`, each() { const f = R.filter(c => c.ai && c.ai.kind === 'race' && c.ai.route.length < 4); pos = 1 + f.length; if (pos > 3 && i < CP.length - 1) throw 'Chegaram todos antes de ti.'; for (const c of R) if (c.ai) { const prog = pts.length - c.ai.route.length, mine = G.progress(pts, v); c.ai.max = clamp(21.5 + (mine - prog) * .1, 13, 27); } } });
-    if (pos > 1) throw `Ficaste em ${pos}.º lugar.`; G.owned.add('falcao'); yield* say(G, [S('ze', 'Pronto, está bem. O Falcão é teu. Fica guardado na MirandaCar, trata-o por senhor.')]);
+    if (pos > 1) throw `Ficaste em ${pos}.º lugar.`; G.owned.add('falcao'); yield* say(G, [S('ze', 'Pronto, está bem. O M3 é teu. Fica guardado na MirandaCar, trata-o por senhor.')]);
   } finally { G.line = null; R.forEach(c => { c.keep = false; c.blip = null; c.ai = null; }); }
 }
 

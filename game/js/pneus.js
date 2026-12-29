@@ -21,7 +21,7 @@ export const cantos = v => { const [a, b, c, d] = [0, 1, 2, 3].map(k => desce(v,
 
 // tudo por quilo de carro, por isso a massa não aparece. v, u: velocidade para a frente e para a direita; w: rotação para a direita
 export function rodas(c, dt, th) {
-  const t = c.t, a = t.wh[0][1], b = -t.wh[1][1], L = a + b, T = t.w - .18, hc = (t.cab?.[0]?.[5] || 1.4) * .385, k2 = a * b * 1.05 + .15, M4 = t.cara === 'alta' || c.type === 'ceifeira' ? 3 : ['falcao', 'aguia', 'lobo'].includes(c.type) ? 2 : 1, n = Math.max(1, Math.ceil(dt / .004)), e = dt / n, mole = c.rough ? 1 : 0;
+  const t = c.t, a = t.wh[0][1], b = -t.wh[1][1], L = a + b, T = t.w - .18, hc = (t.cab?.[0]?.[5] || 1.4) * .385, k2 = a * b * 1.05 + .15, M4 = t.tr || 1, n = Math.max(1, Math.ceil(dt / .004)), e = dt / n, mole = c.rough ? 1 : 0;
   let w = c.wy || 0, X = c.vx, Z = c.vz, h = c.h, ax = c.fax || 0, ay = c.fay || 0, desl = 0, tomba = 0, v = 0, u = 0; const puxa = [0, 1].reduce((s, k) => s + (tem(c.fu, k) ? (k ? -1 : 1) * (1 - c.pr[k]) : 0), 0), sl = [0, 0, 0, 0];
   c.sac = (c.sac || rnd(9)) + dt; const sac = Math.sin(c.sac * 4.1) * .6 + Math.sin(c.sac * 7.3 + 2) * .5 + Math.sin(c.sac * 1.7 + 4) * .5;
   for (let i = 0; i < n; i++) {

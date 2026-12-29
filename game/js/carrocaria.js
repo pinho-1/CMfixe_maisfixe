@@ -155,7 +155,7 @@ function medidas(t, m, c) {
   for (const [i, KS] of [[0, [[2], [3]]], [1, [[0]]], [2, [[5], [4]]], [3, [[1]]]]) { const j = (i + 1) % 4; parede(b[j], b[i], q[i], q[j], KS); }
   if (jan[8]) t.vid.push({ k: 8, lente: 1, O: [0, 0, 0], e1: [1, 0, 0], e2: [0, 1, 0], N: [0, 0, 1], P: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], F: jan[8].flatMap(v => [v, v.map(p => [-p[0], p[1], p[2], -p[3], p[4], p[5]]).reverse()]), ab: () => [.5, .5] });
   t.painel = (z, x = .75) => c.dor(X * x, c.dz(z), hw);
-  t.ch = m.chapa && sitioChapas(c, m); const [p0, p1] = m.porta; t.mz = zd(p0) - .02; t.dl = p1 - p0; t.cab = [[zB[0], zB[1], zT[0], zT[1], belt, yt + .03, g.xb[1], g.xt[1]]]; t.w = m.W; t.wh = [[0, zd(m.df), m.r], [0, zd(m.dt), m.r]]; t.sec = [[-L / 2, c.c.baixo(L), belt, belt], [-L / 2 + .2, c.c.baixo(L / 2), belt, belt], [L / 2 - .2, c.c.baixo(L / 2), belt, belt], [L / 2, c.c.baixo(0), .6, .6]];
+  if (m.luz) { t.luz = m.luz; t.ly = m.luz.f[1] - .08; } t.ch = m.chapa && sitioChapas(c, m); const [p0, p1] = m.porta; t.mz = zd(p0) - .02; t.dl = p1 - p0; t.cab = [[zB[0], zB[1], zT[0], zT[1], belt, yt + .03, g.xb[1], g.xt[1]]]; t.w = m.W; t.wh = [[0, zd(m.df), m.r], [0, zd(m.dt), m.r]]; t.sec = [[-L / 2, c.c.baixo(L), belt, belt], [-L / 2 + .2, c.c.baixo(L / 2), belt, belt], [L / 2 - .2, c.c.baixo(L / 2), belt, belt], [L / 2, c.c.baixo(0), .6, .6]];
 }
 
 // ---------- peças

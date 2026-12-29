@@ -2522,7 +2522,7 @@ export class Telemovel {
     swRow.append(stx, sw);
     pad.append(swRow);
 
-    pad.append(el('div', 'tel-sec-lbl', 'Estações de Campo Maior'));
+    pad.append(el('div', 'tel-sec-lbl', 'Estações em direto'));
     const tocando = (!!G.dentro && G.dentro.hp > 0) || this.radioPe;
     STATIONS.forEach((s, i) => {
       const ativo = G.snd.st === i;

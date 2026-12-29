@@ -11,7 +11,7 @@ Pedido do Rafael: tirar os carros genéricos e pôr Mercedes, BMW, Audi, Opel e 
 - `vehicles.js`: tabela `TYPES` (os nomes internos antigos ficaram, por causa das gravações: `sardinha` é o Clio, `falcao` o M3, e assim por diante). `tr`: tração.
 
 ## Modelos
-Renault 4L, Clio II, Scénic II, Trafic, trator 551; Opel Corsa D, Astra G Caravan, Campo; Audi A4 B7, S3, R8; BMW 320d E46, M3 E46, X5 E53, 118d E87, 320d da GNR; Mercedes 250 D (táxi), Classe E W211, Classe A W176; Fiat Panda Multijet. As motorizadas continuam a ser de marca inventada.
+Renault 4L, Clio II, Scénic II, Trafic, trator 551; Opel Corsa D, Astra G Caravan, Campo; Audi A4 B7, S3, R8; BMW 320d E46, M3 E46, X5 E53, 118d E87, 320d da GNR; Mercedes 250 D (táxi), Classe E W211, Classe A W176; Fiat Panda Multijet. As motas estão mais abaixo.
 
 ## Supercarros (0.37)
 Pedido do Rafael: "Tambem quero buggati a venda no stand e ser muito caro", "lambo,ferrari,etc muitos carros". Bugatti Chiron (500 000 €), Ferrari F40 (240 000), Lamborghini Aventador (150 000), McLaren 720S (120 000), Ferrari 488 GTB (95 000), Lamborghini Urus (78 000), Porsche 911 Carrera S (48 000) e Nissan GT-R (38 000). Os preços são dinheiro do jogo, inventados. Só existem no stand e na garagem de quem os comprar: não andam no trânsito. Sete em fila junto à estrada (`fora` em `mirandacar.js`) e o Bugatti na plataforma que roda.
@@ -24,6 +24,14 @@ Pedido do Rafael: uma lista de 48 carros com preços; os repetidos ficam como es
 - O stand deixou de estar por marcas: Pequenos, Familiares, Desportivos, Jipes, Supercarros e Motas (`CATEGORIAS` em stand.js).
 - `larg`: quanto o interior é mais estreito do que o carro, para os que têm guarda-lamas de fora (2CV). `pala()` faz esses guarda-lamas.
 - Construir os modelos passou a levar metade do tempo (listas de faces por vista em `recorta` e chaves numéricas em `fecha`).
+
+## Motas e trotinetes (0.40)
+Pedido do Rafael: "motas da realidade tb e tira as que estao. e mete trotinetes eletricas na rua tipo na avenida". `motas.js` substitui o antigo `mota.js`.
+- Famel XF-17 (nome interno `zorra`), Yamaha DT 125 R (`zorra125`), Vespa PX 125, Honda PCX 125, Yamaha MT-07, BMW R 1250 GS, Yamaha YZF-R1 e Ducati Panigale V4. Os dois nomes antigos ficaram por causa das gravações. Todas à venda no stand, e as mais correntes também andam e estão paradas pela vila.
+- Cada uma tem as medidas de fábrica em `MOTAS`: `r` rodas, `z` eixos, `cab` pescoço da direção, `punho` mãos, `poiso` pés, `lean` quanto se deita para a frente, `larg` pernas mais abertas, `pe: 1` conduz-se em pé. A pose de quem vai em cima sai destes números (`actors.js`, 'ride').
+- `corpo` faz peças cheias por secções, com `corte` para duas cores; `folha` faz chapas finas; `pousa` e `faixa` põem luzes na curva da frente.
+- As matrículas das motas são de duas linhas (`pintaMota` em matriculas.js).
+- Trotinetes: `trotinetes.js` põe grupos de três ou quatro no passeio em 13 sítios, a maior parte na Avenida Calouste Gulbenkian. Dão 25 km/h, não custam nada e ninguém leva a mal. Não contam para o limite de carros parados. Marca e cor inventadas.
 
 ## Casita
 O BMW 118d cinzento, com a risca vermelha por baixo da grelha, e o Fiat Panda preto atrás dele estão à porta. Quando alguém leva um, passados 5 minutos aparece lá outro igual, mesmo com o primeiro ainda na rua (`cada: 300` em game.js; nas salas online o lugar fica vazio para todos durante esse tempo). São os dois mais rápidos do jogo, por esta ordem: ao mexer em `max` e `acc`, correr `carros.js` e ver a primeira linha. As matrículas deles são inventadas, a pedido do Rafael; não pôr as verdadeiras.

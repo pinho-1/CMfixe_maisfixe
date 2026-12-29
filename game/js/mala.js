@@ -7,7 +7,7 @@ import { conduz } from './garagem.js';
 import { clamp, damp } from './util.js';
 import { virado } from './pneus.js';
 
-const CABEM = { grilo: 4, sardinha: 6, lebre: 6, falcao: 4, aguia: 3, raposa: 8, taxi: 8, guarda: 8, lobo: 10, cegonha: 10, javali: 12, ceifeira: 12, carrinha: 16, bm118: 7, panda: 6, corsa: 6, classea: 7, serie3: 8, a4: 9 };
+const CABEM = { grilo: 4, sardinha: 6, lebre: 6, falcao: 4, aguia: 3, raposa: 8, taxi: 8, guarda: 8, lobo: 10, cegonha: 10, javali: 12, ceifeira: 12, carrinha: 16, bm118: 7, panda: 6, corsa: 6, classea: 7, serie3: 8, a4: 9, gtr: 5, porsche: 3, urus: 12, ferrari: 3, mclaren: 3, lambo: 2, f40: 2, bugatti: 1 };
 export const espaco = t => CABEM[t] || 0;
 export const abreMala = (t, L) => Array.from({ length: espaco(t) }, (_, i) => { const q = Array.isArray(L) ? L[i] : null; return Array.isArray(q) && Object.hasOwn(ITENS, q[0]) && q[1] >= 1 ? [q[0], Math.min(cheio(q[0]), q[1] | 0)] : null; });
 export const temCoisas = v => !!v?.ml?.some(Boolean);

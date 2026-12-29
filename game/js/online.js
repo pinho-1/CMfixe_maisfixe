@@ -72,7 +72,7 @@ export class Online {
   // distância ao jogador mais próximo, contando comigo; com fora = 1, só aos outros
   perto(x, z, fora) { let d = 1e9; if (!fora) { const f = this.G.focus(); d = Math.hypot(x - f.x, z - f.z); } for (const o of this.list) d = Math.min(d, Math.hypot(x - o.x, z - o.z)); return d; }
   // lugar de estacionamento de onde alguém tirou o carro
-  vazia(i) { return this.vagas.has(i) || this.list.some(o => o.sl.includes(i)); }
+  vazia(i) { return this.vagas.get(i) > this.G.time || this.list.some(o => o.sl.includes(i)); }
   // morri: os outros já me veem caído (hp a zero); isto diz-lhes quem foi. O 1 do fim: não é preciso outro corpo no sítio
   caiu() { const G = this.G, P = G.P, u = P.ultimo, q = u && G.time - u.t < 8 && this.map.get(u.id) || null; P.ultimo = null; if (this.lig) { this.manda('*', 'x', r2(P.x), r2(P.y), r2(P.z), r2(wrap(P.h)), q ? q.idR : '', 1); } return q; }
   recebe(o, e) {

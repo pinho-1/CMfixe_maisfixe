@@ -7,7 +7,7 @@ import { pontoM as P, LUGARES_M as L, RUMO, CHAO } from './mirandacar.js';
 import { MOTOR, topo } from './motor.js';
 import { PRECOS, MAX_CARROS, compra, vende, valor, nomeCor } from './garagem.js';
 
-export const CATEGORIAS = [['Renault', ['grilo', 'sardinha', 'cegonha', 'carrinha']], ['Opel', ['corsa', 'raposa', 'ceifeira']], ['Audi', ['a4', 'lebre', 'aguia']], ['BMW', ['serie3', 'javali', 'falcao']], ['Mercedes', ['classea', 'lobo']], ['Motas', ['zorra', 'zorra125']]];
+export const CATEGORIAS = [['Renault', ['grilo', 'sardinha', 'cegonha', 'carrinha']], ['Opel', ['corsa', 'raposa', 'ceifeira']], ['Audi', ['a4', 'lebre', 'aguia']], ['BMW', ['serie3', 'javali', 'falcao']], ['Mercedes', ['classea', 'lobo']], ['Supercarros', ['gtr', 'porsche', 'urus', 'ferrari', 'mclaren', 'lambo', 'f40', 'bugatti']], ['Motas', ['zorra', 'zorra125']]];
 const BRANCO = new THREE.Color(0xf4f6ff), CINZA = new THREE.Color(0x9a9da2), eur = n => n.toLocaleString('pt-PT', { useGrouping: 'always' }) + ' €', FRASES = ['Anda à vontade, que ver não paga.', 'Esse ali entrou ontem, está impecável.', 'Aqui não se vende gato por lebre.', 'Queres ver o catálogo? Chega aqui ao balcão.'];
 const el = (n, c, t, p) => { const e = document.createElement(n); if (c) e.className = c; if (t !== undefined) e.textContent = t; if (p) p.append(e); return e; };
 const toca = (b, f) => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(e); });
@@ -17,7 +17,7 @@ export class Stand {
     this.G = G; const w = G.w; this.aberto = false; this.cat = 4; this.i = 0; this.cor = 0; this.volta = 0; this.fora = [];
     const [x, z] = P(...L.vende), p = this.p = G.npc.stand = new Person(x, z, LOOK({ tipo: 'homem', real: 'vendedor', skin: 0xd6a07a, hair: 0x2a1d16, top: 0x22304a, leg: 0x1b1e24, shoe: 0x17130f, slv: true }), { scale: 1 }); p.y = CHAO; p.h = RUMO; p.fixed = true; p.casa = 1; this.placas = new THREE.Group(); this.placas.visible = false; w.group.add(this.placas);
     // cá fora: um de cada, virados para a estrada, com a placa do preço
-    for (const [t, a, o, h] of L.fora) this.fora.push(this.expoe(t, ...P(a, o), RUMO + h)); this.mota = this.expoe('zorra125', ...P(...L.mota), RUMO + .3, CHAO + .112); this.mota.dentro = 1; this.gira('aguia', 0); { const [a, b] = P(...L.roda); w.addEdge(a - .1, b, a + .1, b, CHAO + 1.2, 1.55); }
+    for (const [t, a, o, h] of L.fora) this.fora.push(this.expoe(t, ...P(a, o), RUMO + h)); this.mota = this.expoe('zorra125', ...P(...L.mota), RUMO + .3, CHAO + .112); this.mota.dentro = 1; this.gira('bugatti', 0); { const [a, b] = P(...L.roda); w.addEdge(a - .1, b, a + .1, b, CHAO + 1.2, 1.55); }
   }
   // um carro que não anda: só ocupa lugar
   expoe(t, x, z, h, y) { const w = this.G.w, v = new Vehicle(t, x, z, h, w, TYPES[t].cols[0]), S = Math.sin(h) * v.t.half * .9, C = Math.cos(h) * v.t.half * .9; if (y !== undefined) { v.y = y; v.pitch = v.roll = 0; } v.montra = 1; v.chI = 63; w.addEdge(x - S, z - C, x + S, z + C, v.y + (v.t.cab?.[0]?.[5] || 1.1) - .1, v.t.w / 2 + .02); return v; }

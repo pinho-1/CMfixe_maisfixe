@@ -11,6 +11,8 @@ export const MOTOR = {
   serie3: M('2.0 diesel', 150, 4, 4900, 780, 6, { d: 1, t: .55 }), falcao: M('3.2 de seis em linha', 343, 6, 8000, 860, 6), javali: M('3.0 diesel', 218, 6, 4900, 700, 6, { d: .8, t: .5 }), guarda: M('2.0 diesel', 150, 4, 4900, 780, 6, { d: 1, t: .5 }),
   bm118: M('2.0 diesel, muito puxado', 143, 4, 5400, 800, 6, { d: 1, t: 1, f: 430 }), panda: M('1.3 Multijet, muito puxado', 75, 4, 5400, 860, 6, { d: 1.05, t: 1, f: 330 }),
   classea: M('1.6 turbo a gasolina', 122, 4, 6300, 780, 7, { t: .4 }), lobo: M('3.2 V6', 224, 6, 6200, 700, 5), taxi: M('2.5 de cinco cilindros, a gasóleo', 94, 5, 4800, 720, 5, { d: 1.25 }),
+  gtr: M('3.8 V6 de dois turbos', 480, 6, 7000, 750, 6, { t: .6 }), porsche: M('3.0 de seis cilindros deitados', 450, 6, 7500, 780, 8, { t: .4 }), urus: M('4.0 V8 de dois turbos', 650, 8, 6800, 680, 8, { t: .5 }), ferrari: M('3.9 V8 de dois turbos', 670, 8, 8000, 850, 7, { t: .5 }),
+  mclaren: M('4.0 V8 de dois turbos', 720, 8, 8200, 850, 7, { t: .6 }), lambo: M('6.5 V12', 700, 12, 8350, 850, 7), f40: M('2.9 V8 de dois turbos', 478, 8, 7750, 900, 5, { t: .85 }), bugatti: M('8.0 W16 de quatro turbos', 1500, 16, 6700, 720, 7, { t: .9 }),
   trator: M('a gasóleo', 55, 3, 2400, 700, 1, { d: 1.6 }), zorra: M('50 a dois tempos', 5, 1, 9000, 1500, 4, { s: 1 }), zorra125: M('125 a quatro tempos', 15, 1, 11000, 1500, 6),
 };
 const PADRAO = MOTOR.sardinha, forca = m => clamp(Math.log2((m.f || m.cv) / 36) / 5.3, 0, 1);   // f: cavalos a que soa um carro mexido

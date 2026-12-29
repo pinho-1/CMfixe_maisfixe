@@ -17,6 +17,10 @@ Visto nas três fotografias do Ivan, numa vista a 360 graus de maio de 2021, nas
 - Ponte baixa de betão com marcos de pedra dos dois lados e vegetação até à beira.
 - N 373: linhas brancas, sebes do lado poente, azinheiras e vedações de rede; olival dos dois lados na CM 1109.
 
+## Roulotte dos cachorros (fotografia do Ivan, 29/12/2026)
+- Mega dos Cachorros, na ponta do triângulo de alcatrão, com duas mesas corridas e quatro bancos de madeira. Come-se lá (E). As letras são as do jogo; o emblema redondo do telhado não foi copiado, há uma tabuleta simples com o nome.
+- O parque de campismo não tem rede do lado do santuário: fecham-no as paredes da ermida e da praça (indicação do Ivan).
+
 ## Alturas (pedido do Ivan, 29/12/2026)
 - O largo da ermida fica 5,5 m acima do parque. Segura-o um muro alto, que continua pela rua até acabar em talude; a estrada sobe da ponte até ao estacionamento, e o triângulo entre os dois e o parque é de alcatrão.
 - À volta do muro o relevo tem células de 1,56 m e duas alturas (`muro` em `enxara.json`, `M` em `leste.js`). Para mudar o desnível: LARGO e PARQUE em `ferramentas/enxara.py`.

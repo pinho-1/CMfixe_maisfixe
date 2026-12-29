@@ -16,7 +16,7 @@ EMB.bugatti = (g, o, r) => { const C = chapa(g, o, r); poli(g, C, circ(0, 0, 1.7
 EMB.mclaren = (g, o, r) => { const C = chapa(g, o, r); poli(g, C, [[-1, -.5], [-.1, .1], [.5, .55], [1.1, .62], [.75, .25], [.1, -.15]], rgb(0xe8600a), 0, 0); };
 EMB.nissan = (g, o, r) => { const C = chapa(g, o, r); aro(g, C, .84, 1, CR, -1, 0, 22); poli(g, C, ret(-1.12, -.16, 1.12, .16), CR, -1, .001); };
 // escudo no guarda-lamas, dos dois lados
-const escudoLat = (c, d, y, r, cor) => { c.cola('l', ESCUDO.map(([x, v]) => [d + x * r * 1.06, y + v * r * 1.06]), CR, -1, { sim: 1 }); c.cola('l', ESCUDO.map(([x, v]) => [d + x * r, y + v * r]), cor, 0, { n: 2, sim: 1 }); c.cola('l', ret(d - r * .2, y - r * .5, d + r * .25, y + r * .45, r * .1), PRETO, 0, { n: 3 }); };
+export const escudoLat = (c, d, y, r, cor) => { c.cola('l', ESCUDO.map(([x, v]) => [d + x * r * 1.06, y + v * r * 1.06]), CR, -1, { sim: 1 }); c.cola('l', ESCUDO.map(([x, v]) => [d + x * r, y + v * r]), cor, 0, { n: 2, sim: 1 }); c.cola('l', ret(d - r * .2, y - r * .5, d + r * .25, y + r * .45, r * .1), PRETO, 0, { n: 3 }); };
 const meia = (c, vista, P, l, cor, aP, o) => c.risco(vista, P, l, cor, aP, o);
 
 // ---------- Porsche 911 Carrera S (992, 2019): 4519 x 1852 x 1298, entre-eixos 2450. Motor atrás do eixo

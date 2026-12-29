@@ -28,7 +28,7 @@ export function comeca(G, v, n = 0) {
   v.caida = 0; G.mont = { v, n, s, fase: 'ir', t: 0, ai: n ? null : v.ai }; if (v.ai && !n) { v.ai = null; v.thr = v.steer = 0; v.hand = 1; }
 }
 export function sai(G, v, n = 0) {
-  const s = [lado(n), -lado(n)].find(s => livre(G, v, s, n)); if (s === undefined) return false; if (n < 2) abre(v, s); const P = G.P; P.setPose('monta'); P.m = { q: 1, r: 0, s, k: tipo(v.t) }; P.vx = P.vz = P.anim = 0; G.mont = { v, n, s, fase: 'sai', t: 0, porta: n < 2 && !!v.porta }; coloca(G, v, s, 1, n); if (!v.t.bike) G.snd.sfx('door'); return true;
+  const s = [lado(n), -lado(n)].find(s => livre(G, v, s, n)); if (s === undefined) return false; if (n < 2) abre(v, s); const P = G.P; P.setPose('monta'); P.m = { q: 1, r: 0, s, k: tipo(v.t), pe: v.t.pe }; P.vx = P.vz = P.anim = 0; G.mont = { v, n, s, fase: 'sai', t: 0, porta: n < 2 && !!v.porta }; coloca(G, v, s, 1, n); if (!v.t.bike) G.snd.sfx('door'); return true;
 }
 export function desiste(G) { const m = G.mont, P = G.P; if (!m) return; G.mont = null; P.m = P.agarra = P.agarra2 = null; if (m.n < 2) fecha(m.v); if (P.pose === 'monta') P.setPose(null); if (m.ai && m.v.driver && !m.v.ai) { m.v.ai = m.ai; m.v.hand = 0; } }
 
@@ -51,7 +51,7 @@ export function passo(G, dt) {
   if (P.pose === 'down' || v.hp <= 0 || !existe(G, v)) return desiste(G);
   if (m.fase === 'ir') {
     const fim = mundo(v, sitio(t, s, n)), d = Math.hypot(fim[0] - P.x, fim[1] - P.z), [x, z] = volta(v, m, s, P) || fim, dx = x - P.x, dz = z - P.z, [ax, ay] = G.axes(); const chega = d < .22 || d < 1.3 && m.t > .7 && (m.ulD ?? 9) - d < .25 * dt || d < 1.3 && m.t > 3; m.ulD = d; if (!chega && m.t > (v.driver ? 5.5 : 4.5) || d > 8 || m.t > .35 && Math.hypot(ax, ay) > .6) return desiste(G);
-    if (chega && v.speed < .8) { m.fase = 'abre'; m.t = 0; m.x = P.x; m.z = P.z; m.h = P.h; P.vx = P.vz = P.anim = 0; P.setPose('monta'); P.m = { q: 0, r: 0, s, k }; return; }
+    if (chega && v.speed < .8) { m.fase = 'abre'; m.t = 0; m.x = P.x; m.z = P.z; m.h = P.h; P.vx = P.vz = P.anim = 0; P.setPose('monta'); P.m = { q: 0, r: 0, s, k, pe: v.t.pe }; return; }
     const sp = Math.min(4.8, 1 + d * 3.4), a = Math.atan2(dx, dz); P.vx = damp(P.vx, Math.sin(a) * sp, 14, dt); P.vz = damp(P.vz, Math.cos(a) * sp, 14, dt); P.x += P.vx * dt; P.z += P.vz * dt; const h = G.w.push(P.x, P.z, .3, P.y + .2); P.x = h.px; P.z = h.pz;
     for (const c of [...G.cars, ...G.online.cars]) if (Math.abs(c.x - P.x) < 5 && Math.abs(c.z - P.z) < 5) { const o = G.carPush(c, P, c === v ? .28 : .3); if (o) { // contorna o carro em vez de ficar preso à esquina
       P.x += o[0]; P.z += o[1]; const l = Math.hypot(...o) || 1, tx = -o[1] / l, tz = o[0] / l, g = Math.sign(tx * dx + tz * dz) || 1; P.x += tx * g * sp * .6 * dt; P.z += tz * g * sp * .6 * dt; } }
@@ -87,9 +87,9 @@ function puxa(G, m, dt) {
 // ---------- os guardas entram e saem do carro com os mesmos gestos. p.dc: { v, n, s, fase: 'sai' | 'bate' | 'abre' | 'entra', t }. Um de cada vez: v.tranca é quem está a usar a porta
 export const portaDe = (G, v, p, n) => { const k = Math.cos(v.h) * (p.x - v.x) - Math.sin(v.h) * (p.z - v.z) >= 0 ? 1 : -1, s = [k, -k].find(s => livre(G, v, s, n)) ?? k; return { s, em: mundo(v, sitio(v.t, s, n)) }; };
 export function desce(G, v, p, n) {
-  const s = [lado(n), -lado(n)].find(s => livre(G, v, s, n)); if (s === undefined) return false; abre(v, s); p.setPose('monta'); p.m = { q: 1, r: 0, s, k: tipo(v.t) }; p.vx = p.vz = p.anim = 0; p.dc = { v, n, s, fase: 'sai', t: 0 }; v.tranca = p; coloca(G, v, s, 1, n, p); if (Math.hypot(v.x - G.focus().x, v.z - G.focus().z) < 45) G.snd.sfx('door'); return true;
+  const s = [lado(n), -lado(n)].find(s => livre(G, v, s, n)); if (s === undefined) return false; abre(v, s); p.setPose('monta'); p.m = { q: 1, r: 0, s, k: tipo(v.t), pe: v.t.pe }; p.vx = p.vz = p.anim = 0; p.dc = { v, n, s, fase: 'sai', t: 0 }; v.tranca = p; coloca(G, v, s, 1, n, p); if (Math.hypot(v.x - G.focus().x, v.z - G.focus().z) < 45) G.snd.sfx('door'); return true;
 }
-export function sobe(G, v, p, n, s) { p.setPose('monta'); p.m = { q: 0, r: 0, s, k: tipo(v.t) }; p.vx = p.vz = p.anim = 0; p.dc = { v, n, s, fase: 'abre', t: 0, x: p.x, z: p.z, h: p.h }; v.tranca = p; }
+export function sobe(G, v, p, n, s) { p.setPose('monta'); p.m = { q: 0, r: 0, s, k: tipo(v.t), pe: v.t.pe }; p.vx = p.vz = p.anim = 0; p.dc = { v, n, s, fase: 'abre', t: 0, x: p.x, z: p.z, h: p.h }; v.tranca = p; }
 export function larga(p) { const m = p.dc; if (!m) return; if (m.v.tranca === p) m.v.tranca = null; if (m.v.porta && m.v.porta.s === m.s) m.v.porta.to = 0; p.dc = p.m = p.agarra = null; if (p.pose === 'monta') p.setPose(null); }
 // devolve 'fora' ou 'dentro' quando acaba
 export function agente(G, p, dt) {

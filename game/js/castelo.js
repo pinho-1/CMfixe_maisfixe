@@ -6,7 +6,8 @@ import { E } from './mats.js';
 import { COR as C, Fac } from './houses.js';
 import { w, H, BT, DT, FT, pb, pole, beam, chao } from './places.js';
 
-const PEDRA = rgb(0xa8947b), BARRO = rgb(0xdbad86), GRANITO = rgb(0x8b8e92), LAJE = rgb(0xa7a8a6), PRETO = rgb(0x1d1e1f), TUBO = rgb(0xaeb0ac), TELHA = rgb(0xa8694c), CANT = rgb(0x8f8272), CAL = rgb(0xf5f3ee), CAL2 = rgb(0xfbfaf6),
+export const BARRO = rgb(0xdbad86);
+const PEDRA = rgb(0xa8947b), GRANITO = rgb(0x8b8e92), LAJE = rgb(0xa7a8a6), PRETO = rgb(0x1d1e1f), TUBO = rgb(0xaeb0ac), TELHA = rgb(0xa8694c), CANT = rgb(0x8f8272), CAL = rgb(0xf5f3ee), CAL2 = rgb(0xfbfaf6),
   CUBO = rgb(0x9f9b91), SECA = rgb(0xb5a268), AZUL = rgb(0x35609f), VAO = rgb(0x23262a), E14 = E(14), UP = [0, 1, 0], TOP = 51.15;
 const uv = (u, v, k, sd = .5) => ({ aF: [u, v, 0, k], aB: [0, 0, 0, sd] });
 
@@ -52,8 +53,8 @@ const arco = (ax, az, dx, dz, a = 3.35, b = 2.55, ext = 2.2, th = 1.15) => {
   const K = [[u, -h], [v, -h], [v, h], [u, h]].map(([m, o]) => { const p = P(m, o, 0); return [p[0], p[2]]; }); for (let i = 0; i < 4; i++) w.addEdge(...K[i], ...K[(i + 1) % 4], y + 2.4, .05);
 };
 // nicho com empena, abóbada e uma fresta ao fundo; (nx, nz) aponta para dentro do terreiro
-const nicho = (cx, cz, nx, nz, hw = 3.25) => {
-  const l = Math.hypot(nx, nz); nx /= l; nz /= l; const tx = -nz, tz = nx, g = BT.at(cx, cz), y = H(cx + nx, cz + nz) + .03, sd = hash(cx, cz), P = (u, d, h) => [cx + tx * u + nx * d, y + h, cz + tz * u + nz * d], aw = 1.7, sp = .95, hv = u => sp + 1.3 * Math.sqrt(Math.max(0, 1 - (u / aw) ** 2)), tp = u => lerp(3.55, 1.78, Math.min(1, Math.abs(u) / hw)), F = .45, B = -2.5, I = -2, e = (u, v) => uv(u + 9, v, 0, sd), N = [nx, 0, nz], M = [-nx, 0, -nz], SOMB = BARRO.map(c => c * .8), q = (a, b, c, d, n, col = BARRO, ea, eb, ec, ed) => g.quad(a, b, c, d, col, ea, eb, ec, ed, n);
+export const nicho = (cx, cz, nx, nz, hw = 3.25, alt) => {
+  const l = Math.hypot(nx, nz); nx /= l; nz /= l; const tx = -nz, tz = nx, g = BT.at(cx, cz), y = alt ?? H(cx + nx, cz + nz) + .03, sd = hash(cx, cz), P = (u, d, h) => [cx + tx * u + nx * d, y + h, cz + tz * u + nz * d], aw = 1.7, sp = .95, hv = u => sp + 1.3 * Math.sqrt(Math.max(0, 1 - (u / aw) ** 2)), tp = u => lerp(3.55, 1.78, Math.min(1, Math.abs(u) / hw)), F = .45, B = -2.5, I = -2, e = (u, v) => uv(u + 9, v, 0, sd), N = [nx, 0, nz], M = [-nx, 0, -nz], SOMB = BARRO.map(c => c * .8), q = (a, b, c, d, n, col = BARRO, ea, eb, ec, ed) => g.quad(a, b, c, d, col, ea, eb, ec, ed, n);
   const fr = (u, v, lo0, lo1, d, n, col, top = tp) => q(P(u, d, lo0), P(v, d, lo1), P(v, d, top(v)), P(u, d, top(u)), n, col, e(u, Math.max(.8, lo0)), e(v, Math.max(.8, lo1)), e(v, top(v)), e(u, top(u)));
   fr(-hw, -aw, -1, -1, F, N); fr(aw, hw, -1, -1, F, N); for (const [a, b] of [[-hw, 0], [0, hw]]) { fr(a, b, -5, -5, B, M); q(P(a, B, tp(a)), P(b, B, tp(b)), P(b, F, tp(b)), P(a, F, tp(a)), [0, 1, 0], BARRO, e(a, 1), e(b, 1), e(b, 4), e(a, 4)); }
   for (const s of [-1, 1]) { q(P(s * hw, B, -5), P(s * hw, F, -1), P(s * hw, F, tp(hw)), P(s * hw, B, tp(hw)), [tx * s, 0, tz * s], BARRO, e(0, .8), e(3, .8), e(3, 2), e(0, 2)); q(P(s * aw, I, -.1), P(s * aw, F, -.1), P(s * aw, F, sp), P(s * aw, I, sp), [-tx * s, 0, -tz * s], SOMB, e(0, .9), e(2, .9), e(2, 2), e(0, 2)); }

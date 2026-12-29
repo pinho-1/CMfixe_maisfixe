@@ -21,6 +21,10 @@ Visto nas três fotografias do Ivan, numa vista a 360 graus de maio de 2021, nas
 - Mega dos Cachorros, na ponta do triângulo de alcatrão, com duas mesas corridas e quatro bancos de madeira. Come-se lá (E). As letras são as do jogo; o emblema redondo do telhado não foi copiado, há uma tabuleta simples com o nome.
 - O parque de campismo não tem rede do lado do santuário: fecham-no as paredes da ermida e da praça (indicação do Ivan).
 
+## Parque de campismo (indicações do Ivan, 29/12/2026)
+- Alargado 15 m para nordeste. Segundo portão, virado para o lado da quinta, com um caminho de terra batida por trás da ermida e rente à casa até ao estacionamento; o murete em curva acaba antes da casa para se passar.
+- Um caminho por dentro liga os dois portões. As tendas (14, de quatro feitios) e os candeeiros estão em TENDAS e POSTES, em `enxara.js`; os sítios são escolhidos por nós.
+
 ## Alturas (pedido do Ivan, 29/12/2026)
 - O largo da ermida fica 5,5 m acima do parque. Segura-o um muro alto, que continua pela rua até acabar em talude; a estrada sobe da ponte até ao estacionamento, e o triângulo entre os dois e o parque é de alcatrão.
 - À volta do muro o relevo tem células de 1,56 m e duas alturas (`muro` em `enxara.json`, `M` em `leste.js`). Para mudar o desnível: LARGO e PARQUE em `ferramentas/enxara.py`.

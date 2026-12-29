@@ -281,7 +281,7 @@ export class Vehicle {
   get speed() { return Math.hypot(this.vx, this.vz); }
   step(dt, solid = true) {
     const t = this.t, w = this.w, on = this.hp > 0; let fx = Math.sin(this.h), fz = Math.cos(this.h), v = this.vx * fx + this.vz * fz, u = this.vx * -fz + this.vz * fx; this.crash = 0; this.ax = this.vx; this.az = this.vz;   // ax, az: como ia antes de bater
-    const steerMax = t.bike ? .5 : .6; this.st = damp(this.st, clamp(this.steer, -1, 1), 9, dt);
+    const steerMax = t.bike ? .5 : .6; if (this.sb > .1 && this.ai) { this.thr = 0; this.steer = (this.sbk & 1 ? -1 : 1) * (this.sbk > 1 ? -1 : 1) * .9; } /* quem vai no trânsito apanha um susto e mexe o volante ao contrário do que devia */ this.st = damp(this.st, clamp(this.steer, -1, 1), 9, dt);
     if (this.fu) esvazia(this, dt); const carro = !t.bike && !t.trator; if (this.cp || this.fu && carro && !this.air) { [v, u] = this.cp ? capota(this, dt) : rodas(this, dt, on && !this.morto ? this.thr : 0); fx = Math.sin(this.h); fz = Math.cos(this.h); if (this.bate) { this.crash = this.bate; this.bate = 0; } }
     else if (!this.air) {
       const th = on ? this.thr : 0; if (th * v < -.5) v += Math.sign(th) * 17 * dt; else if (th) v += th * t.acc * (th < 0 ? .7 : 1) * Math.max(0, 1 - Math.abs(v) / (th < 0 ? 9 : t.max * (this.rough ? .62 : 1))) * dt;

@@ -163,8 +163,8 @@ Travessa dos Combatentes da Grande Guerra | vista | 8/11
 Variante Poente a Campo Maior | fora da vila | 0/0
 Variante Zona Industrial | fora da vila | 0/0
 
-## Lojas que não se conseguiu confirmar se ainda existem
-Assembleia de Deus e Bar dos Bombeiros. (O Rafael confirmou em 29/12/2026 que existem a Santa Casa, a Junta, o Mini Mercado e o Cartório.) Encerradas temporariamente: Ibérica, Aperta.
+## Lojas confirmadas pelo Rafael (29/12/2026)
+Existem: Santa Casa, Junta, Mini Mercado, Cartório Notarial. Já não existem e saíram do jogo: Assembleia de Deus, Bar dos Bombeiros. Encerradas temporariamente: Ibérica, Aperta.
 
 ## Lojas que o Maps mostra e que não estão no jogo
 A frente não se vê como loja no Street View (out. 2024), por isso não entraram: Peixaria Luisa (Rua de Elvas), Mestre Valentim (Travessa dos Combatentes 8A, a porta diz "garagem"), Grupofernandescm (Rua Nova), OC Fitness (Alameda dos Bombeiros), Conceitos de Esquina (Travessa dos Combatentes 2), Móveis Gaminha (Rua de Olivença 3B).

@@ -1,3 +1,4 @@
+import { relevoAltos } from './passeioalto.js';
 import { cafesPorNome } from './cafes.js';
 import { THREE, Geo, Tiles, rgb, clamp, lerp, hash, TAU } from './util.js';
 import { details, signs } from './atlas.js';
@@ -310,6 +311,7 @@ export async function loadWorld(scene, onp, small = false) {
     w.wbox(x, y - .6, z, .36, h + .7, .36, 0, c, k, { notop: true }); w.wbox(x, y + h + .1, z, .46, .08, .46, 0, rgb(0xe4e0d5));
   }
 
+  relevoAltos(w);
   // --- casas, edifícios próprios de Campo Maior e mobiliário das ruas
   await houses(w, tick, SPEC); onp(.68, 'A erguer o castelo e a Matriz'); await tick();
   mobilia(w); places(w); onp(.78, 'A pendurar placas e letreiros'); await tick();

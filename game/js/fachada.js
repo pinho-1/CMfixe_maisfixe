@@ -8,7 +8,7 @@ import { COR, balcony, guarda, unit, lateral, zonaDe } from './houses.js';
 export const tom = c => Array.isArray(c) ? c : COR[c] || (COR[c] = c[0] === '#' ? rgb(parseInt(c.slice(1), 16)) : COR.branco);
 const luz = R => R() < .42 ? .55 + R() * .45 : 0, vezes = (c, m) => [c[0] * m, c[1] * m, c[2] * m];
 const LARG = { w: 1.05, W: 1.75, s: .62, a: 1.05, A: 1.7, d: 1, D: 1.55, G: 2.55, G2: 3.2, V: 2.3, l: 1, o: 1.7, P: 2.3, b: 1.08, ac: .8, az: .5, g: 1.05, ad: 1.1, n: .85, m: .5, '.': 1 };
-const AZU = { verde: [0xdde5d6, 0x3f7d5a], verdeX: [0xdad9c2, 0x8c9c6c], ocre: [0xe7cc90, 0xb8862e], castanho: [0xcfab6c, 0x8a5a2c], losango: [0xeadfc6, 0xc9a860], creme: [0xf1e8d0, 0x9fb0bd] };
+const AZU = { verde: [0xdde5d6, 0x3f7d5a], verdeX: [0xdad9c2, 0x8c9c6c], ocre: [0xe7cc90, 0xb8862e], castanho: [0xcfab6c, 0x8a5a2c], losango: [0xeadfc6, 0xc9a860], creme: [0xf1e8d0, 0x9fb0bd], azul: [0xeef0f2, 0x3c5ba0], mel: [0xc98a3a, 0x96591c], rede: [0xd9dad6, 0x5e6266] };
 const PEDRA = { marm: 1, marmB: 1, marmC: 1, gran: 2, pedraE: 3, mosaico: 3, tijoleira: 3 };
 export const faixa = b => PEDRA[b] || 0;
 export const linha = s => { const o = []; let g = 0, k = ''; for (const t of s.match(/[[\]{}]|[^\s[\]{}]+/g) || []) { if (t === '[' || t === '{') { g++; k = t; } else if (t === ']' || t === '}') k = ''; else o.push({ t, k, g: k ? g : 0 }); } return o; };
@@ -116,7 +116,7 @@ const troca = { '[': ']', ']': '[', '{': '}', '}': '{' }, espelho = t => (t.matc
 export function parecidas(w) {
   const { T } = w, todas = [], idx = new Map(), poe = (k, d) => { if (!idx.has(k)) idx.set(k, []); idx.get(k).push(d); };
   for (const [id, v] of Object.entries(T.vis || {})) {
-    const b = T.b[id]; if (!b || w.hero?.has(+id)) continue; const c = b[4], K = c.length / 2, fs = []; let e = 0, rua = '', mx = 0, X = 0, Z = 0;
+    const b = T.b[id]; if (!b || +id >= (w.T.foraB ?? 1e9) || w.hero?.has(+id)) continue; const c = b[4], K = c.length / 2, fs = []; let e = 0, rua = '', mx = 0, X = 0, Z = 0;
     for (let i = 0; i < K; i++) { const x = c[2 * i] / 10, z = c[2 * i + 1] / 10, L = Math.hypot(c[(2 * i + 2) % (2 * K)] / 10 - x, c[(2 * i + 3) % (2 * K)] / 10 - z); X += x / K; Z += z / K; if (b[3][i] !== '2') continue; const nm = b[5][4 * e++]; if (nm >= 0 && L > mx) { mx = L; rua = w.names[nm]; } const s = v.E?.[i]; if (s && L > 3.6) { const t = limpa(s); if (t.length >= v.n && t[0]) fs.push({ L, t: t.slice(0, v.n) }); } }
     const d = { v, fs, zona: zonaDe(w, rua, X, Z) }; todas.push(d); poe('r' + rua, d); poe('z' + d.zona, d);
   }

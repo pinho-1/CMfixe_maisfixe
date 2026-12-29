@@ -3,7 +3,7 @@
 import { clamp } from './util.js';
 const TRITON = 'https://playerservices.streamtheworld.com/api/livestream-redirect/';
 export const EMISSORAS = [
-  { name: 'RFM', desc: 'em direto, Portugal', u: [TRITON + 'RFMAAC.aac', TRITON + 'RFM.mp3'] },
+  { name: 'RFM', desc: 'em direto, Portugal', u: [TRITON + 'RFM.mp3', TRITON + 'RFMAAC.aac'] },
   { name: 'Rádio Comercial', desc: 'em direto, Portugal', u: ['https://stream-icy.bauermedia.pt/comercial.mp3', 'https://stream-hls.bauermedia.pt/comercial.aac/playlist.m3u8'] },
   { name: 'LOS40', desc: 'em direto, Espanha', u: [TRITON + 'LOS40.mp3'] },
 ];

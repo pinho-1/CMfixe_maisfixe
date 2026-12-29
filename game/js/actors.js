@@ -4,6 +4,7 @@ import { fazGente, SOLTAS } from './gente.js';
 import { U, NOISE, RELEVO } from './mats.js';
 import { PISTOLA, PENTE, ESPINGARDA, CARABINA, CARTUCHO, CANA, FERROLHO, LUNETA, CAPSULA, ferrolho } from './pistola.js';
 import { Reais } from './realista.js';
+import { oculosRealGeo } from './realista_estilo.js';
 import { PUNHO } from './mota.js';
 import { sm, corrida, passeia, altura, voo, cadencia, furtivo } from './movimento.js';
 
@@ -40,9 +41,30 @@ export class Crowd {
  if(uFx.w>0.){ float px=length(fwidth(vLoc)), pele=smoothstep(.02,.12,diffuseColor.r-diffuseColor.g)*smoothstep(.10,.3,diffuseColor.r)*step(diffuseColor.b,diffuseColor.g); vec3 q=vLoc; float a=.020*vn(vec2(q.x*7.+q.z*5.,q.y*13.))+.012*vn(vec2(q.z*17.-q.x*9.,q.y*23.)); normal=relevo(normal,-vViewPosition,a*(1.-pele),(1.-smoothstep(.01,.05,px))*uFx.w); ${`{ float pf=1.-smoothstep(.0008,.004,px); vec3 qq=vLoc*vec3(1.,1.,1.); float po=vn(vec2(qq.x*620.+qq.z*300.,qq.y*640.)), ma=vn(vec2(qq.x*55.+qq.z*30.,qq.y*60.)); diffuseColor.rgb*=mix(vec3(1.),mix(vec3(.965,.935,.925),vec3(1.025,1.015,1.01),ma)*(1.-.06*pf*(1.-po)),pele); normal=relevo(normal,-vViewPosition,.0004*po,pele*pf*.7); }`} diffuseColor.rgb*=mix(1.,.93+.14*vn(vec2(q.x*160.+q.z*90.,q.y*230.)),(1.-smoothstep(.002,.008,px))*(1.-pele)); }`).replace('#include <emissivemap_fragment>', `float orla=pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),3.)*clamp(dot(normalize(vNormal),viewMatrix[1].xyz)*.6+.5,0.,1.); totalEmissiveRadiance+=(diffuseColor.rgb*.5+.05)*orla*mix(vec3(.62,.72,.9),vec3(.10,.13,.24),uNight); if(uFx.w>0.){ vec3 sv=normalize(mat3(viewMatrix)*uSol); float nl=dot(normal,sv), pele=smoothstep(.02,.12,diffuseColor.r-diffuseColor.g)*smoothstep(.10,.3,diffuseColor.r)*step(diffuseColor.b,diffuseColor.g), con=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.5)*clamp(nl*.7+.45,0.,1.); totalEmissiveRadiance+=(diffuseColor.rgb*vec3(.9,.30,.16)*pele*smoothstep(-.45,.05,nl)*smoothstep(.55,.05,nl)*.26+diffuseColor.rgb*vec3(1.,.86,.66)*con*${'.35'})*(1.-uNight*.85)*uFx.w; ${`vec3 hv=normalize(sv+normalize(vViewPosition)); totalEmissiveRadiance+=vec3(1.,.93,.84)*pele*(.10*pow(max(dot(normal,hv),0.),22.)+.05*pow(max(dot(normal,hv),0.),70.))*step(0.,nl)*(1.-uNight*.9);`} }`); };
     // luz de recorte do céu nas orlas, para as pessoas se destacarem do fundo
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), mat3 = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); mat.onBeforeCompile = s => orla(s); mat3.onBeforeCompile = s => orla(s, true); mat3.customProgramCacheKey = () => 'gente';
+    const matOc = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    matOc.onBeforeCompile = s => {
+      s.uniforms.uNight = U.night; s.uniforms.uSol = U.sol; s.uniforms.uCasa = CASA.m; s.uniforms.uCasaOn = CASA.on; s.uniforms.uCasaBox = CASA.box; s.uniforms.uCasaY = CASA.y; s.uniforms.uCasaCor = CASA.cor;
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aS; attribute vec3 iA,iB; uniform mat4 uCasa; varying vec3 vCasa; varying float vSlot;')
+        .replace('#include <color_vertex>', 'vColor=color; vSlot=aS; vColor.rgb*=aS<.5?vec3(1.):aS<1.5?iA:iB;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n' + DENTRO_V);
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uNight,uCasaOn; uniform vec3 uSol,uCasaCor; uniform vec4 uCasaBox; uniform vec2 uCasaY; varying vec3 vCasa; varying float vSlot;')
+        .replace('#include <emissivemap_fragment>', `vec3 vv=normalize(vViewPosition), nn=normalize(vNormal), sv=normalize(mat3(viewMatrix)*uSol), hv=normalize(sv+vv); float fr=pow(1.-clamp(dot(nn,vv),0.,1.),3.); if(vSlot>1.5){ float sp=pow(max(dot(nn,hv),0.),42.)*.55+pow(max(dot(nn,hv),0.),140.)*.45; totalEmissiveRadiance+=(vec3(.78,.86,.95)*fr*.32+vec3(1.,.97,.90)*sp)*(1.-uNight*.7); } else { float sp=pow(max(dot(nn,hv),0.),28.)*.22; totalEmissiveRadiance+=(diffuseColor.rgb*.35+vec3(.25))*fr*.25+vec3(1.,.96,.9)*sp*(1.-uNight*.7); }`)
+        .replace('#include <opaque_fragment>', DENTRO_F);
+    };
+    matOc.customProgramCacheKey = () => 'ocReal';
+    this.scene = scene; this.matOc = matOc;
     for (const k in CORPO) { const m = this.m[k] = new THREE.InstancedMesh(CORPO[k], mat, QUANTAS[k]); m.castShadow = true; m.frustumCulled = false; m.count = 0; m.setColorAt(0, col); scene.add(m); }
     for (const [k, g] of [['pistola', PISTOLA], ['pente', PENTE], ['espingarda', ESPINGARDA], ['carabina', CARABINA], ['cartucho', CARTUCHO], ['cana', CANA], ['ferrolho', FERROLHO], ['luneta', LUNETA], ['capsula', CAPSULA]]) { const m = this.m[k] = new THREE.InstancedMesh(g, mat, 24); m.castShadow = true; m.frustumCulled = false; m.count = 0; m.setColorAt(0, col); scene.add(m); } this.quadro = 0;
     this.real = new Reais(scene, { v: DENTRO_V, f: DENTRO_F, casa: CASA }); this.vazio = Object.fromEntries(['realtronco', 'realanca', 'realperto', 'reallonge', 'mao', 'luva', 'bone', 'boina'].map(k => [k, this.real.nulo])); this.T = fazGente(); const lote = (g, n) => new Lote(g, mat3, n, scene); for (const k in this.T) { const t = this.T[k]; for (const [q, n] of [['perto', 60], ['longe', 90], ['tronco', 110], ['anca', 110], ['saia', 110], ['perto0', 20], ['longe0', 20]]) if (t[q]) this.l[k + q] = lote(t[q], n); if (!t.saia && t.saiaOpt) this.l[k + 'saia'] = lote(t.saiaOpt, 20); if (t.troncos) for (const e in t.troncos) this.l[k + 'tr_' + e] = lote(t.troncos[e], 20); if (t.cabelos) for (const e in t.cabelos) this.l[k + 'cb_' + e] = lote(t.cabelos[e], 20); if (t.barbas) for (const e in t.barbas) this.l[k + 'br_' + e] = lote(t.barbas[e], 20); } for (const k in SOLTAS) this.l[k] = lote(SOLTAS[k](), k === 'mao' ? 120 : k === 'luva' ? 300 : k.startsWith('oc_') ? 24 : 90);
+  }
+  ocReal(fem, estilo, kParte) {
+    const k = `roc_${fem ? 'f' : 'm'}_${estilo}`;
+    if (this.l[k]) return this.l[k];
+    const kp = kParte || this.real.partes.get(fem ? 'm1k' : 'h2k');
+    if (!kp) return null;
+    return this.l[k] = new Lote(oculosRealGeo(kp, estilo), this.matOc, 24, this.scene);
   }
   // invólucros no ar (pistola.js)
   solta(L) { for (const c of L) { const k = c.e * (1 - sm(1.4, 1.7, c.t)); B.makeRotationY(c.s).multiply(R.makeRotationX(c.r)).setPosition(c.x, c.y, c.z).multiply(S.makeScale(k, k, k)); this.put(c.k, B, BRANCO); } }
@@ -195,7 +217,10 @@ export class Crowd {
       if (L.barbaEstilo && L.barbaEstilo !== 'nenhuma' && l[n + 'br_' + L.barbaEstilo]) l[n + 'br_' + L.barbaEstilo].put(D, L.barba || L.hair || CINZA);
     }
     if (!Q.cab) { const g = l[n + 'perto'].m.geometry; g.computeBoundingBox(); const b = g.boundingBox; Q.cab = [b.max.y - .13, clamp((b.min.z + b.max.z) / 2 - .02, .02, .12)]; } this.zona(p, 'cabeca', D, 0, .05, Q.cab[1], 0, Q.cab[0], Q.cab[1], .142 * k);
-    if (!X && L.oculos && l['oc_' + L.oculos]) { const [w, h, f, y, z] = Q.chapeu; S.copy(D).multiply(T.makeTranslation(0, y, z)).multiply(B.makeScale(w, h, f)); l['oc_' + L.oculos].put(S, L.ocCor || OC_ARM, L.ocLente || OC_LEN); }
+    if (L.oculos) {
+      if (X) { const ol = this.ocReal(Q.fem, L.oculos, X.kParte); if (ol) ol.put(D, L.ocCor || OC_ARM, L.ocLente || OC_LEN); }
+      else if (l['oc_' + L.oculos]) { const [w, h, f, y, z] = Q.chapeu; S.copy(D).multiply(T.makeTranslation(0, y, z)).multiply(B.makeScale(w, h, f)); l['oc_' + L.oculos].put(S, L.ocCor || OC_ARM, L.ocLente || OC_LEN); }
+    }
     if (L.hat) { const [w, h, f, y, z] = Q.chapeu; D.multiply(T.makeTranslation(0, y, z)).multiply(B.makeScale(w, h, f)); l[L.boina ? 'boina' : 'bone'].put(D, L.hat); }
     this.X = null;
   }

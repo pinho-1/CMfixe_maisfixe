@@ -7,6 +7,10 @@ import { THREE, hash } from './util.js';
 import { U } from './mats.js';
 import { junta } from './ricochete.js';
 import { PUNHO } from './mota.js';
+import {
+  TOP_CORPO, BOT_CORPO, CAB_REAL, BARBA_ID, PELE_CAB,
+  texPelo, limpaMascaraM4, divideCorpo, calcoesMasc, saiaMasc, extraiCabelo, cabecaLimpaLidia, cabecaCareca, coqueGeo, barbaGeoReal
+} from './realista_estilo.js';
 
 const M = () => new THREE.Matrix4(), V = (x, y, z) => new THREE.Vector3(x, y, z), BAIXO = V(0, -1, 0), NO = 39, LINHAS = 64;
 // ossos, pela ordem dos ficheiros
@@ -48,45 +52,152 @@ const POR = {
 // roupas de quem joga, pela ordem de OUTFITS: [corpo, tingir com as cores da roupa?]
 const ROUPA = { nelo: [['h2', 0], ['h7', 1], ['h9', 1], ['h3', 0], ['h1', 1], ['h1', 0], ['h6', 0]], lidia: [['m1', 0], ['m1', 1], ['m1', 1], ['m1', 1], ['m1', 1], ['m1', 1], ['m1', 1]] };
 const JEITO = { velhote: [.045, .8, ''], avo: [.05, .72, ''], vizinha: [.05, .8, ''], gnr: [.02, 1, 'ancas'], mulher: [.03, .95, ''], lidia: [.03, 1, ''], mecanico: [.045, .9, ''] }, NORMAL = [.025, .95, ''];
-const RISCA = new THREE.Color(0x8f2f2a), sem1 = new WeakMap();
+const RISCA = new THREE.Color(0x8f2f2a), PELE_H = new THREE.Color(PELE_CAB.h2), PELE_M = new THREE.Color(PELE_CAB.m1), sem1 = new WeakMap();
+
 export function escolhe(p) {
-  const L = p.look, t = L.real || (POR[L.tipo] ? L.tipo : 'homem'); if (L.of !== undefined && ROUPA[t]) { const [c, tinge] = ROUPA[t][L.of] || ROUPA[t][0]; return { c, k: ROUPA[t][0][0], cima: tinge, baixo: tinge, cabelo: L.cb >= 0 }; }
-  let d = sem1.get(L); if (!d) { const s = p.sem || Math.round((L.top.r * 91 + L.leg.g * 57 + L.skin.b * 33) * 997), h = n => hash(s % 9973, n), A = POR[t], [c, k] = A[h(1) * A.length | 0], gnr = t === 'gnr'; sem1.set(L, d = { c, k, cima: gnr || t === 'largo' || h(2) < .62, baixo: gnr || t === 'largo' || h(3) < .4, cabelo: gnr && k === 'h13', chapeu: gnr, risca: t === 'largo' }); if (c === 'h11' || c === 'h12' || t === 'dono') d.cima = d.baixo = false; if (c === 'h8') d.cima = false; } return d;
+  const L = p.look, t = L.real || (POR[L.tipo] ? L.tipo : 'homem');
+  if (L.of !== undefined && ROUPA[t]) {
+    const baseC = ROUPA[t][0][0], k = baseC, v = L.vis;
+    if (v) {
+      const hs = v.hs || (t === 'lidia' ? 'comprido' : 'curto'), rs = v.rs || 'nenhuma';
+      if (L.of > 0) {
+        const [c, tinge] = ROUPA[t][L.of] || ROUPA[t][0];
+        return { c, b: c, c0: baseC, k, bMod: '', cima: tinge, baixo: tinge, camada: false, cabelo: true, hs, rs, hero: t };
+      }
+      const c = TOP_CORPO[t]?.[v.ts] || baseC;
+      const b = BOT_CORPO[t]?.[v.bs] || c;
+      const bMod = t === 'nelo' && v.bs === 'calcoes' ? 'calcoes' : t === 'nelo' && v.bs === 'saia' ? 'saia' : '';
+      return { c, b, c0: baseC, k, bMod, cima: true, baixo: true, camada: v.ts === 'colete', cabelo: true, hs, rs, hero: t };
+    }
+    const [c, tinge] = ROUPA[t][L.of] || ROUPA[t][0];
+    return { c, b: c, c0: baseC, k, bMod: '', cima: tinge, baixo: tinge, cabelo: L.cb >= 0, hs: '', rs: '', hero: t };
+  }
+  // NPCs com estilo próprio (ex.: o barbeiro da CÜT)
+  if ((L.cabEstilo || L.barbaEstilo) && ROUPA[t]) {
+    const baseC = ROUPA[t][0][0];
+    const c = L.troncoEstilo === 'gola' && t === 'nelo' ? 'h1' : baseC;
+    return { c, b: c, c0: baseC, k: baseC, bMod: '', cima: true, baixo: true, cabelo: true, hs: L.cabEstilo || '', rs: L.barbaEstilo || '', hero: t };
+  }
+  let d = sem1.get(L);
+  if (!d) {
+    const s = p.sem || Math.round((L.top.r * 91 + L.leg.g * 57 + L.skin.b * 33) * 997), h = n => hash(s % 9973, n), A = POR[t], [c, k] = A[h(1) * A.length | 0], gnr = t === 'gnr';
+    sem1.set(L, d = { c, b: c, c0: c, k, bMod: '', cima: gnr || t === 'largo' || h(2) < .62, baixo: gnr || t === 'largo' || h(3) < .4, cabelo: gnr && k === 'h13', chapeu: gnr, risca: t === 'largo', hs: '', rs: '' });
+    if (c === 'h11' || c === 'h12' || t === 'dono') d.cima = d.baixo = false;
+    if (c === 'h8') d.cima = false;
+  }
+  return d;
 }
 
 // ---------- modelos: vêm em segundo plano, um a um
-const CLAREIA = 'float lu(vec3 c){return dot(c,vec3(.3,.59,.11));} vec3 tinge(vec3 c,vec3 t,float m){return t*clamp(pow(lu(c)/m,.8),.12,2.4);}';
+const CLAREIA = 'float lu(vec3 c){return dot(c,vec3(.3,.59,.11));} vec3 tinge(vec3 c,vec3 t,float m){return t*clamp(pow(lu(c)/m,.8),.12,2.4);} float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}';
+
 export class Reais {
   constructor(cena, dentro) {
     this.cena = cena; this.dentro = dentro; this.simples = matchMedia('(pointer:coarse)').matches; this.partes = new Map(); this.vivos = new Map(); this.q = 0; this.espera = []; this.Q = {}; this.on = true;
     this.nulo = { put() { } };
+    this._matBarba = null;
+    this._matCranio = null;
+    this._matCoque = null;
   }
   // começa a ir buscar; primeiro quem joga e quem está perto do arranque
-  busca(primeiro = []) { const T = ['h2c', 'h2k', 'm1c', 'm1k', 'm3c', 'm3k', 'h1c', 'h1k', 'm2c', 'm2k', 'h13c', 'h13k', 'h4c', 'h4k', 'h3c', 'h3k', 'h7c', 'h9k', 'h9c', 'h10k', 'h11c', 'h8c', 'h8k', 'h5c', 'h5k', 'm4c', 'm4k', 'm5c', 'm5k', 'h6c', 'h6k', 'h12c', 'h12k'], F = [...new Set([...primeiro, ...T])]; this.total = F.length; let n = 0; const vai = async () => { while (n < F.length) { const k = F[n++]; try { this.partes.set(k, await this.traz(k)); } catch (e) { console.warn('pessoa em falta', k, e); } this.espera = this.espera.filter(f => !f(this)); } }; return Promise.all([vai(), vai(), vai()]); }
+  busca(primeiro = []) { const T = ['h2c', 'h2k', 'm1c', 'm1k', 'h9c', 'h1c', 'h4c', 'h7c', 'h3c', 'h5c', 'h6c', 'h1k', 'h3k', 'h5k', 'h6k', 'h10k', 'm2c', 'm3c', 'm4c', 'm5c', 'm2k', 'm3k', 'm4k', 'm5k', 'h13c', 'h13k', 'h4k', 'h9k', 'h11c', 'h8c', 'h8k', 'h12c', 'h12k'], F = [...new Set([...primeiro, ...T])]; this.total = F.length; let n = 0; const vai = async () => { while (n < F.length) { const k = F[n++]; try { this.partes.set(k, await this.traz(k)); } catch (e) { console.warn('pessoa em falta', k, e); } this.espera = this.espera.filter(f => !f(this)); } }; return Promise.all([vai(), vai(), vai()]); }
   async imagem(b, cor) {
     const l = this.simples ? .5 : 1; let i = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); if (l < 1 && i.width > 300) { const p = i; i = await createImageBitmap(p, { resizeWidth: p.width * l, resizeHeight: p.height * l, resizeQuality: 'medium', premultiplyAlpha: 'none' }); p.close(); }
     const t = new THREE.Texture(i); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (cor) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
   }
   async traz(k) {
     const r = await fetch(new URL(`../gente/${k}.bin`, import.meta.url)); if (!r.ok) throw r.status; const b = await r.arrayBuffer(), n = new DataView(b).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n;
-    const I = (m, c) => { const i = H.img[m]; return i ? this.imagem(new Blob([new Uint8Array(b, o + i[0], i[1])], { type: i[2] }), c) : null; }, [cor, rel, mas, cab, eq] = await Promise.all([I('cor', 1), this.simples ? null : I('relevo'), I('mascara'), I('cabelo', 1), I('equip', 1)]);
+    const I = (m, c) => { const i = H.img[m]; return i ? this.imagem(new Blob([new Uint8Array(b, o + i[0], i[1])], { type: i[2] }), c) : null; }, [cor, rel, mas0, cab, eq] = await Promise.all([I('cor', 1), this.simples ? null : I('relevo'), I('mascara'), I('cabelo', 1), I('equip', 1)]);
+    const mas = k === 'm4c' && mas0 ? limpaMascaraM4(mas0) : mas0;
     const geo = q => { const g = new THREE.BufferGeometry(), A = (T, x, c, N) => new THREE.BufferAttribute(new T(b, o + x, q.nv * c), c, N), p = new Float32Array(new Int16Array(b, o + q.p, q.nv * 3)); for (let i = 0; i < p.length; i++) p[i] /= 16000; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', A(Int8Array, q.n, 3, true)); g.setAttribute('uv', A(Uint16Array, q.u, 2, true)); g.setAttribute('skinIndex', A(Uint8Array, q.J, 4, false)); g.setAttribute('skinWeight', A(Uint8Array, q.w, 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + q.i, q.ni), 1)); return g; };
     const P = H.lod[0].map((q, i) => { const c = q.m === 'opacity'; return { nome: q.m, geo: H.lod.map(l => geo(l.find(x => x.m === q.m) || l[i])), mat: this.material(c ? { map: cab, alphaTest: .35, side: THREE.DoubleSide } : q.m === 'equipment' ? { map: eq } : { map: cor, ...(rel ? { normalMap: rel } : 0) }, c ? 2 : q.m === 'body' ? 1 : q.m === 'head' ? 3 : 0, mas, H.lum) }; });
-    return { H, P, fem: k[0] === 'm' };
+    return { id: k.slice(0, -1), H, P, fem: k[0] === 'm', cor, rel, mas, cab };
   }
-  // tipo: 1 corpo, 2 cabelo recortado, 3 cabeça, 0 sem cores
-  material(o, tipo, mas, lum) {
-    const m = new THREE.MeshLambertMaterial(o), D = this.dentro, L = lum.map(v => Math.max(v, .004)); m.onBeforeCompile = s => {
+  // tipo: 1 corpo, 2 cabelo recortado, 3 cabeça (cabelo/careca/fade + barba/stubble), 4 corpo-calções masculinos, 5 cabelo sólido extraído, 6 barba 3D, 7 crânio interior, 0 sem cores
+  material(o, tipo, mas, lum = [.1, .1]) {
+    const m = new THREE.MeshLambertMaterial(o), D = this.dentro, L = lum.map(v => Math.max(v, .004));
+    m.onBeforeCompile = s => {
       Object.assign(s.uniforms, { uNight: U.night, uCasa: D.casa.m, uCasaOn: D.casa.on, uCasaBox: D.casa.box, uCasaY: D.casa.y, uCasaCor: D.casa.cor, uMk: { value: mas } });
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uCasa; varying vec3 vCasa; varying vec4 vTa,vTb,vTc,vTd;').replace('#include <project_vertex>', '#include <project_vertex>\n' + D.v + '\n{ mat4 cz=getBoneMatrix(40.); vTa=cz[0]; vTb=cz[1]; vTc=cz[2]; vTd=cz[3]; }');
-      const cor = tipo === 1 ? `{ vec4 mk=texture2D(uMk,vMapUv); vec3 b=diffuseColor.rgb; if(vTa.w>.5) b=mix(b,vTd.w>.5&&lu(diffuseColor.rgb)>${(L[0] * 3).toFixed(4)}?vTd.rgb:tinge(diffuseColor.rgb,vTa.rgb,${L[0].toFixed(4)}),smoothstep(.35,.65,mk.r)); if(vTb.w>.5) b=mix(b,vTd.w>.5&&lu(diffuseColor.rgb)>${(L[1] * 5).toFixed(4)}?vTd.rgb:tinge(diffuseColor.rgb,vTb.rgb,${L[1].toFixed(4)}),smoothstep(.35,.65,mk.g)); diffuseColor.rgb=b; }` : tipo === 3 ? `if(vTc.w>.5) diffuseColor.rgb=mix(diffuseColor.rgb,tinge(diffuseColor.rgb,vTc.rgb,${L[0].toFixed(4)}),texture2D(uMk,vMapUv).r);` : tipo === 2 ? `if(vTc.w>.5) diffuseColor.rgb=tinge(diffuseColor.rgb,vTc.rgb,${L[0].toFixed(4)});` : '';
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform mat4 uCasa; uniform float uCasaOn; uniform vec4 uCasaBox; uniform vec2 uCasaY; uniform vec3 uCasaCor; uniform sampler2D uMk; varying vec3 vCasa; varying vec4 vTa,vTb,vTc,vTd; ' + CLAREIA).replace('#include <map_fragment>', '#include <map_fragment>\n' + cor).replace('#include <opaque_fragment>', '{ float ol=pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),4.); outgoingLight+=diffuseColor.rgb*ol*mix(.35,.08,uNight); }\n' + D.f);
-    }; m.customProgramCacheKey = () => 'real' + tipo + L.join(); junta(m); return m;
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nuniform mat4 uCasa; varying vec3 vCasa,vLP; varying vec4 vTa,vTb,vTc,vTd,vTe,vTf,vTg;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP=position;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\n' + D.v + '\n{ mat4 cz=getBoneMatrix(40.), c2=getBoneMatrix(41.); vTa=cz[0]; vTb=cz[1]; vTc=cz[2]; vTd=cz[3]; vTe=c2[0]; vTf=c2[1]; vTg=c2[2]; }');
+      let cor = '';
+      if (tipo === 1) {
+        cor = `{ vec4 mk=texture2D(uMk,vMapUv); vec3 b=diffuseColor.rgb; if(vTa.w>.5) b=mix(b,vTd.w>.5&&lu(diffuseColor.rgb)>${(L[0] * 3).toFixed(4)}?vTd.rgb:tinge(diffuseColor.rgb,vTa.rgb,${L[0].toFixed(4)}),smoothstep(.35,.65,mk.r)); if(vTb.w>.5) b=mix(b,vTd.w>.5&&lu(diffuseColor.rgb)>${(L[1] * 5).toFixed(4)}?vTd.rgb:tinge(diffuseColor.rgb,vTb.rgb,${L[1].toFixed(4)}),smoothstep(.35,.65,mk.g)); diffuseColor.rgb=b; }`;
+      } else if (tipo === 4) {
+        // Calções masculinos sobre h9c: acima do joelho tinge o tecido com vTb; abaixo do joelho até ao ténis mostra perna nua com sombra da bainha
+        cor = `{ vec4 mk=texture2D(uMk,vMapUv); vec3 b=diffuseColor.rgb; if(vTb.w>.5) b=mix(b,tinge(diffuseColor.rgb,vTb.rgb,${L[1].toFixed(4)}),smoothstep(.35,.65,mk.g)); float perna=(1.-smoothstep(.486,.496,vLP.y))*smoothstep(.072,.094,vLP.y); float bainha=1.-.34*(1.-smoothstep(.495,.506,vLP.y))*smoothstep(.482,.494,vLP.y); vec3 pele=vTf.rgb*(.76+.26*clamp(lu(diffuseColor.rgb)/${L[1].toFixed(4)},.3,1.25)); b=mix(b,pele,perna)*bainha; diffuseColor.rgb=b; }`;
+      } else if (tipo === 3) {
+        // Cabeça: suporta tinta de cabelo (vTc), careca/fade (vTf), e barba de 3 dias / raiz / barbear rente com cor independente (vTe, vTg)
+        cor = `{ float mk=texture2D(uMk,vMapUv).r;
+          float dy=vLP.y-vTg.y, ax=abs(vLP.x), dz=vLP.z-vTg.z;
+          float isChin=smoothstep(.41,.46,vMapUv.y)*(1.-smoothstep(.12,.22,abs(vMapUv.x-.5)));
+          float isBrow=step(.5,vTg.w)*smoothstep(.014,.022,dy)*(1.-smoothstep(.028,.042,dy))*(1.-smoothstep(.042,.062,ax))*smoothstep(-.02,.005,dz);
+          float isEye=step(.5,vTg.w)*smoothstep(-.018,-.008,dy)*(1.-smoothstep(.010,.020,dy))*(1.-smoothstep(.042,.060,ax))*smoothstep(-.018,.002,dz);
+          float scalp=mk*(1.-isChin)*(1.-isBrow)*(1.-isEye);
+          if(vTf.w>.5&&vTf.w<1.5){
+            float ln=clamp(lu(diffuseColor.rgb)/${L[0].toFixed(4)},.35,1.25);
+            vec3 sk=vTf.rgb*(.91+.10*ln);
+            diffuseColor.rgb=mix(diffuseColor.rgb,sk,smoothstep(.005,.18,scalp));
+            if(vTc.w>.5) diffuseColor.rgb=mix(diffuseColor.rgb,tinge(diffuseColor.rgb,vTc.rgb,${L[0].toFixed(4)}),isBrow*mk*.72);
+          } else {
+            if(vTc.w>.5){
+              float hMask=vTg.w>.5?clamp(scalp+isBrow*mk*.75,0.,1.):mk;
+              diffuseColor.rgb=mix(diffuseColor.rgb,tinge(diffuseColor.rgb,vTc.rgb,${L[0].toFixed(4)}),hMask);
+            }
+            if(vTf.w>1.5){
+              float side=(1.-smoothstep(.012,.072,dy))*smoothstep(.044,.068,max(ax,-dz*.75));
+              diffuseColor.rgb=mix(diffuseColor.rgb,vTf.rgb*.88,smoothstep(.10,.70,scalp)*side*.82);
+            }
+          }
+          if(vTe.w<-.5){
+            diffuseColor.rgb=mix(diffuseColor.rgb,vTf.rgb*.96,isChin*.58);
+          } else if(vTe.w>.01){
+            float bid=vTg.x;
+            float jawLine=-.052+.040*smoothstep(.032,.075,ax);
+            float inFull=(1.-smoothstep(jawLine-.008,jawLine+.014,dy))*smoothstep(-.132,-.105,dy)*smoothstep(-.085,-.032,dz);
+            float mouthD=length(vec2(ax/.024,(dy+.073)/.009));
+            float notMouth=smoothstep(.75,1.25,mouthD);
+            float inStache=(1.-smoothstep(-.056,-.048,dy))*smoothstep(-.072,-.064,dy)*(1.-smoothstep(.018,.032,ax))*smoothstep(-.01,.014,dz);
+            float inChin=(1.-smoothstep(-.086,-.076,dy))*smoothstep(-.125,-.106,dy)*(1.-smoothstep(.020,.036,ax))*smoothstep(-.015,.010,dz);
+            float z=bid<1.5?clamp(inFull*notMouth+inStache,0.,1.):bid<2.5?inStache:bid<3.5?clamp(inStache+inChin,0.,1.):bid<5.5?clamp(inFull*notMouth+inStache,0.,1.):clamp(inStache+inChin*(1.-smoothstep(.012,.026,ax)),0.,1.);
+            float dotN=.55+.45*h21(floor(vMapUv*360.));
+            diffuseColor.rgb=mix(diffuseColor.rgb,mix(diffuseColor.rgb*.42,vTe.rgb,.74),z*vTe.w*dotN);
+          }
+        }`;
+      } else if (tipo === 2 || tipo === 5) {
+        cor = `if(vTc.w>.5) diffuseColor.rgb=tinge(diffuseColor.rgb,vTc.rgb,${L[0].toFixed(4)});`;
+      } else if (tipo === 6) {
+        // Barba 3D com fios: cor independente (vTe.rgb), contraste de fios mesmo em barbas escuras e pontas desfiadas via vColor.r
+        cor = `{ float al=diffuseColor.a*vColor.r; if(al<.26) discard; vec3 bc=max(vTe.rgb,vec3(.028)); float st=clamp(lu(diffuseColor.rgb)/.32,.32,2.1); diffuseColor.rgb=bc*st*vColor.g; }`;
+      } else if (tipo === 7) {
+        // Crânio interior da Lídia: pele na careca e na nuca/pescoço abaixo do cabelo; sombra da cor do cabelo apenas no topo da cabeça
+        cor = `{ float topo=smoothstep(-.062,-.030,vLP.y-vTg.y); diffuseColor.rgb=vTf.w>.5&&vTf.w<1.5?vTf.rgb:mix(vTf.rgb*.96,vTc.rgb*.56,topo); }`;
+      } else if (tipo === 8) {
+        // Coque texturado com fios de cabelo na cor do cabelo (vTc)
+        cor = `diffuseColor.rgb=vTc.rgb*(.58+.60*lu(diffuseColor.rgb));`;
+      }
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uNight; uniform mat4 uCasa; uniform float uCasaOn; uniform vec4 uCasaBox; uniform vec2 uCasaY; uniform vec3 uCasaCor; uniform sampler2D uMk; varying vec3 vCasa,vLP; varying vec4 vTa,vTb,vTc,vTd,vTe,vTf,vTg; ' + CLAREIA)
+        .replace('#include <map_fragment>', '#include <map_fragment>\n' + cor)
+        .replace('#include <color_fragment>', tipo === 6 ? '' : '#include <color_fragment>')
+        .replace('#include <opaque_fragment>', '{ float ol=pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),4.); outgoingLight+=diffuseColor.rgb*ol*mix(.35,.08,uNight); }\n' + D.f);
+    };
+    m.customProgramCacheKey = () => 'real' + tipo + L.join();
+    junta(m);
+    return m;
   }
+  matCalcoes(c) { return c._matCalc ||= this.material({ map: c.cor, ...(c.rel ? { normalMap: c.rel } : 0) }, 4, c.mas, c.H.lum); }
+  matCabSolido(k) { return k._matSol ||= this.material({ map: k.cor, ...(k.rel ? { normalMap: k.rel } : 0), side: THREE.DoubleSide }, 5, k.mas, k.H.lum); }
+  matBarba() { return this._matBarba ||= this.material({ map: texPelo(), vertexColors: true, alphaTest: .05, side: THREE.DoubleSide }, 6, null, [.5]); }
+  matCranio() { return this._matCranio ||= this.material({ side: THREE.DoubleSide }, 7, null, [.5]); }
+  matCoque() { return this._matCoque ||= this.material({ map: texPelo(), side: THREE.DoubleSide }, 8, null, [.5]); }
+
   // medidas do boneco para este esqueleto, com os nomes que o actors.js usa
   medidas(c) {
     if (this.Q[c.fem]) return this.Q[c.fem]; const J = c.H.j, O = J['L Thigh'], h = O[1], om = J['L UpperArm'], pc = J.Neck, q = (h - .075) / .835, d = (a, b) => Math.hypot(...J[a].map((v, i) => v - J[b][i])), tor = J['L Foot'][1] - .075;
-    const Q = { nome: 'real', perna: h, q, px: O[0], lm: 1, coxa: .088, ab: .028, ox: om[0], oy: om[1] - h, oz: om[2] - O[2], py: pc[1] - h, pz: pc[2] - O[2], br: 1, u: d('L UpperArm', 'L Forearm'), v: d('L Forearm', 'L Hand'), mao: 1.25, cab: [.215, .035], chapeu: [1, 1, 1, 0, 0], jeito: NORMAL, saia: null, dois: null, O, tor };
+    const Q = { nome: 'real', fem: c.fem, perna: h, q, px: O[0], lm: 1, coxa: .088, ab: .028, ox: om[0], oy: om[1] - h, oz: om[2] - O[2], py: pc[1] - h, pz: pc[2] - O[2], br: 1, u: d('L UpperArm', 'L Forearm'), v: d('L Forearm', 'L Hand'), mao: 1.25, cab: [.215, .035], chapeu: [1, 1, 1, 0, 0], jeito: NORMAL, saia: null, dois: null, O, tor };
     // de repouso para a posição da peça: cada osso vira para baixo, estica até ao comprimento que a pose usa e passa a contar da junta
     const P = this.P = {}, j = n => V(...J[n]), T = (x, y, z) => M().makeTranslation(x, y, z), vira = (a, b, k = 1) => { const e = j(a), r = new THREE.Quaternion().setFromUnitVectors(j(b).sub(e).normalize(), BAIXO); return { r, m: M().makeScale(1, k, 1).multiply(M().makeRotationFromQuaternion(r)).multiply(T(-e.x, -e.y, -e.z)) }; }, B = Q.B = [];
     const tr = T(0, -h, -O[2]); B[ANCA] = B[MEIO] = B[PEITO] = tr; B[PESCOCO] = B[CABECA] = T(-pc[0], -pc[1], -pc[2]);
@@ -101,27 +212,107 @@ export class Reais {
   async aquece(ren, conta) {
     const K = [...this.partes.keys()], C = K.filter(k => k.endsWith('c')), H = K.filter(k => k.endsWith('k')), V = []; let n = 0;
     for (const k of K) { const p = this.partes.get(k); if (p.H?.j && k.endsWith('c')) this.medidas(p); for (const q of p.P) for (const t of [q.mat.map, q.mat.normalMap]) if (t?.image) ren.initTexture(t); if (++n % 3 === 0) await conta(n / K.length); }
-    for (let i = 0; i < Math.max(C.length, H.length); i++) if (C.length && H.length) { const v = this.nasce({ c: '', k: '' }, this.partes.get(C[i % C.length]), this.partes.get(H[i % H.length])); for (const m of v.m) m.frustumCulled = false; V.push(v); } return () => { for (const v of V) this.larga(v); };
+    for (let i = 0; i < Math.max(C.length, H.length); i++) if (C.length && H.length) { const v = this.nasce({ c: '', b: '', k: '', bMod: '', hs: '', rs: '' }, this.partes.get(C[i % C.length]), this.partes.get(C[i % C.length]), this.partes.get(H[i % H.length])); for (const m of v.m) m.frustumCulled = false; V.push(v); } return () => { for (const v of V) this.larga(v); };
   }
   // para pôr coisas por cima de uma pessoa (vendedor.js): medidas com a superfície do tronco, a contar da anca, e da cabeça, a contar do pescoço
   medidasDe(p) {
     const d = escolhe(p), c = this.partes.get(d.c + 'c'), k = this.partes.get(d.k + 'k'); if (!c || !k) return null; const Q = this.medidas(c), corta = (g, o, ok) => { const r = new THREE.BufferGeometry(), a = g.attributes, I = g.index.array, L = []; for (let i = 0; i < I.length; i += 3) if ([0, 1, 2].every(q => ok(a.skinIndex.getX(I[i + q])))) L.push(I[i], I[i + 1], I[i + 2]); r.setAttribute('position', a.position.clone()); r.translate(-o[0], -o[1], -o[2]); r.setIndex(L); return r; };
     const n = c.H.j.Neck, e = k.H.olho; return { ...Q, tronco: corta(c.P[0].geo[1], [0, Q.perna, Q.O[2]], i => i <= PEITO || i === COXA || i === COXA + 3), perto: corta(k.P[0].geo[0], n, () => true), olho: [Math.abs(e[0]) - n[0], e[1] - n[1], e[2] - n[2] + .002] };
   }
-  // o modelo de uma pessoa, ou nada se ainda não chegou
-  de(p) { if (p.look.pecas) return null;
-    if (!this.on) return null; const d = escolhe(p), c = this.partes.get(d.c + 'c'), k = this.partes.get(d.k + 'k'); if (!c || !k) return null; let v = this.vivos.get(p.id); if (!v || v.d.c !== d.c || v.d.k !== d.k) { if (v) this.larga(v); this.vivos.set(p.id, v = this.nasce(d, c, k)); } v.d = d; return v;
+  // o modelo de uma pessoa, ou nada se o corpo/cabeça de base ainda não chegou
+  de(p) {
+    if (p.look.pecas) return null;
+    if (!this.on) return null;
+    const d = escolhe(p);
+    const cBase = this.partes.get((d.c0 || d.c) + 'c'), k = this.partes.get(d.k + 'k');
+    if (!cBase || !k) return null;
+    // Se uma peça secundária escolhida na boutique/barbearia ainda estiver a descarregar, mantém o corpo realista de base em vez de cair para o boneco antigo!
+    const c = this.partes.get(d.c + 'c') || cBase;
+    const b = this.partes.get((d.b || d.c) + 'c') || c;
+    const bMod = (d.bMod === 'saia' && b.id !== 'm3') ? '' : (d.bMod || '');
+    const cabCfg = d.hs && d.hero ? CAB_REAL[d.hero]?.[d.hs] : null;
+    const hsSrc = cabCfg?.src && cabCfg.src !== 'base' ? this.partes.get(cabCfg.src + 'k') : null;
+    const h10 = (cabCfg?.clean || cabCfg?.bald) ? this.partes.get('h10k') : null;
+    const buildKey = `${c.id}|${b.id}|${bMod}|${k.id}|${d.hs || ''}|${hsSrc ? hsSrc.id : 0}|${h10 ? 1 : 0}|${d.rs || ''}`;
+    let v = this.vivos.get(p.id);
+    if (!v || v.key !== buildKey) {
+      if (v) this.larga(v);
+      this.vivos.set(p.id, v = this.nasce(d, c, b, k, bMod, cabCfg, hsSrc, h10, buildKey));
+    }
+    v.d = d;
+    v.cabCfg = cabCfg;
+    v.kParte = k;
+    return v;
   }
-  nasce(d, c, k) {
+  nasce(d, c, b, k, bMod = '', cabCfg = null, hsSrc = null, h10 = null, key = '') {
     const os = Array.from({ length: 1 }, () => new THREE.Bone()), s = new THREE.Skeleton(os, [M()]); s.boneMatrices = new Float32Array(LINHAS * 16); s.boneTexture = new THREE.DataTexture(s.boneMatrices, 16, 16, THREE.RGBAFormat, THREE.FloatType); s.boneTexture.needsUpdate = true; s.update = () => { };
-    const bola = new THREE.Sphere(V(0, 0, 0), 1.7), m = [...c.P, ...k.P].map(q => { const o = new THREE.SkinnedMesh(q.geo[0], q.mat); o.bindMode = 'detached'; o.skeleton = s; o.matrixAutoUpdate = false; o.boundingSphere = bola; o.castShadow = o.receiveShadow = true; o.geos = q.geo; this.cena.add(o); return o; });
-    return { d, s, m, bola, E: s.boneMatrices, Q: { ...this.medidas(c) }, q: this.q, X: Array.from({ length: 24 }, M), maos: [M(), M()], mao: [null, null] };
+    const bola = new THREE.Sphere(V(0, 0, 0), 1.7), pecas = [];
+    // 1) Corpo: inteiro se topo === baixo sem alteração; senão topo + baixo divididos na cintura
+    if (c === b && !bMod) {
+      pecas.push(...c.P);
+    } else {
+      pecas.push({ geo: divideCorpo(c, true, c.id), mat: c.P[0].mat });
+      if (bMod === 'calcoes') {
+        pecas.push({ geo: calcoesMasc(b, b.id), mat: this.matCalcoes(b) });
+      } else if (bMod === 'saia') {
+        pecas.push({ geo: saiaMasc(b, c), mat: b.P[0].mat });
+      } else {
+        pecas.push({ geo: divideCorpo(b, false, b.id), mat: b.P[0].mat });
+      }
+      if (c.P.length > 1) pecas.push(...c.P.slice(1));
+    }
+    // 2) Cabeça e cabelo
+    if (!cabCfg || (cabCfg.src === 'base' && !cabCfg.bun)) {
+      pecas.push(...k.P);
+    } else if (cabCfg.src === 'base' && cabCfg.bun) {
+      pecas.push(...k.P);
+      const bg = coqueGeo(k);
+      pecas.push({ geo: [bg, bg, bg], mat: this.matCoque() });
+    } else {
+      // Lídia noutro penteado: retira o cabelo comprido pendurado de m1k e fecha a nuca com o crânio liso de h10k
+      if (cabCfg.clean && h10) {
+        const cl = cabecaLimpaLidia(k, h10);
+        pecas.push({ geo: cl.faceGeos, mat: k.P[0].mat });
+        pecas.push({ geo: cabCfg.bald ? cl.skullBald : cl.skullUnder, mat: this.matCranio() });
+      } else if (cabCfg.bald && h10) {
+        // Nelo careca: projeta o couro cabeludo de h2k sobre o crânio liso de h10k para perder o volume do cabelo
+        pecas.push({ geo: cabecaCareca(k, h10), mat: k.P[0].mat });
+      } else {
+        // Nelo (ou Lídia antes de h10k chegar): usa o próprio head (sem opacity de origem)
+        pecas.push(k.P[0]);
+      }
+      if (hsSrc) {
+        const tr = extraiCabelo(hsSrc, k, cabCfg);
+        if (cabCfg.solid && tr.solidGeos) pecas.push({ geo: tr.solidGeos, mat: this.matCabSolido(hsSrc) });
+        if (cabCfg.op && tr.opGeos) {
+          const opP = hsSrc.P.find(q => q.nome === 'opacity');
+          if (opP) pecas.push({ geo: tr.opGeos, mat: opP.mat });
+        }
+        if (cabCfg.bun) {
+          const bg = coqueGeo(k);
+          pecas.push({ geo: [bg, bg, bg], mat: this.matCoque() });
+        }
+      }
+    }
+    // 3) Barba 3D moldada à face (para estilos com volume; 'curta3' e raízes vêm do shader da cabeça)
+    if (d.rs && d.rs !== 'nenhuma' && d.rs !== 'curta3') {
+      const bg = barbaGeoReal(k, d.rs);
+      pecas.push({ geo: [bg, bg, bg], mat: this.matBarba() });
+    }
+
+    const m = pecas.map(q => {
+      const o = new THREE.SkinnedMesh(q.geo[0], q.mat);
+      o.bindMode = 'detached'; o.skeleton = s; o.matrixAutoUpdate = false; o.boundingSphere = bola; o.castShadow = o.receiveShadow = true; o.geos = q.geo;
+      this.cena.add(o);
+      return o;
+    });
+    return { key, d, cabCfg, kParte: k, s, m, bola, E: s.boneMatrices, Q: { ...this.medidas(c) }, q: this.q, X: Array.from({ length: 24 }, M), maos: [M(), M()], mao: [null, null] };
   }
   larga(v) { for (const o of v.m) this.cena.remove(o); v.s.boneTexture.dispose(); }
   begin() { this.q++; }
   end() { for (const [id, v] of this.vivos) { const on = v.q === this.q; for (const o of v.m) o.visible = on; if (this.q - v.q > 900) { this.larga(v); this.vivos.delete(id); } } }
   // ---------- uma pessoa, peça a peça, pela ordem em que o actors.js as calcula
-  abre(v, p, A, d) { v.q = this.q; v.pn = v.bn = 0; v.lod = Math.min(2, (d < 81 ? 0 : d < 900 ? 1 : 2) + (this.simples ? 1 : 0)); v.X[0].copy(A); v.bola.center.setFromMatrixPosition(A); v.pega = [0, 0]; v.mao = [null, null]; const Q = v.Q; Q.jeito = JEITO[p.look.tipo] || NORMAL; for (const o of v.m) o.geometry = o.geos[v.lod]; this.v = v; }
+  abre(v, p, A, d) { v.q = this.q; v.pn = v.bn = 0; v.lod = Math.min(2, (d < 81 ? 0 : d < 900 ? 1 : 2) + (this.simples ? 1 : 0)); v.X[0].copy(A); v.bola.center.setFromMatrixPosition(A); v.pega = [0, 0]; v.mao = [null, null]; const Q = v.Q; Q.jeito = JEITO[p.look.tipo] || NORMAL; for (const o of v.m) o.geometry = o.geos[Math.min(v.lod, o.geos.length - 1)]; this.v = v; }
   peca(k, m) { const v = this.v; if (k === 'coxa') v.X[1 + v.pn * 3].copy(m); else if (k === 'canela') v.X[2 + v.pn * 3].copy(m); else if (k === 'sapato') v.X[3 + v.pn++ * 3].copy(m); else if (k === 'manga' || k === 'braco') v.X[8 + v.bn * 2].copy(m); else if (k === 'punho' || k === 'antebraco') v.X[9 + v.bn++ * 2].copy(m); }
   // matriz da mão que pega num objeto: ob é a matriz dele, g o lado (-1 direita). E o contrário: onde fica o objeto que a mão leva
   naMao(k, g, ob, out) { return out.multiplyMatrices(ob, PEGAS[k][g].m); }
@@ -134,6 +325,24 @@ export class Reais {
     for (let i = 0; i < 2; i++) { const a = COXA + i * 3; osso(a, X[1 + i * 3], B[a]); osso(a + 1, X[2 + i * 3], B[a + 1]); osso(a + 2, X[3 + i * 3], B[a + 2]); }   // a primeira perna é a esquerda
     for (let i = 0; i < 2; i++) { const l = 1 - i, b = BRACO + l * 3, o = X[8 + i * 2], f = X[9 + i * 2]; W.multiplyMatrices(o, B[b]); poe(b, W); R.multiplyMatrices(C, B[PEITO]); poe(CLAV + l, mist(R, W, .3)); osso(b + 1, f, B[b + 1]); W.copy(f).multiply(R.makeTranslation(0, -Q.v, 0)); if (v.mao[i]) W.copy(v.mao[i]); osso(b + 2, W, B[b + 2]); const Z = Q['dedos' + l][+v.pega[i]]; for (let k = 0; k < 10; k++) osso(DEDOS + l * 10 + k, W, v.lod > 1 ? B[b + 2] : Z[k]); }   // e o primeiro braço é o direito
     const H = X[14].multiplyMatrices(D, B[CABECA]); poe(CABECA, H); poe(PESCOCO, mist(R.multiplyMatrices(C, B[PEITO]), H, .5));
-    const L = p.look, d = v.d, t = 40 * 16, cor = (o, c, on) => { E[t + o] = c.r; E[t + o + 1] = c.g; E[t + o + 2] = c.b; E[t + o + 3] = on ? 1 : 0; }; cor(0, L.top, d.cima); cor(4, L.leg, d.baixo); cor(8, d.chapeu && L.hat || L.hair || L.top, d.cabelo); cor(12, RISCA, d.risca); v.s.boneTexture.needsUpdate = true;
+    const L = p.look, d = v.d, t = 40 * 16, t2 = 41 * 16;
+    const cor = (base, o, c, w) => { E[base + o] = c.r; E[base + o + 1] = c.g; E[base + o + 2] = c.b; E[base + o + 3] = w; };
+    const topCor = d.camada && L.vest ? L.vest : L.top;
+    cor(t, 0, topCor, d.cima ? 1 : 0);
+    cor(t, 4, L.leg, d.baixo ? 1 : 0);
+    cor(t, 8, d.chapeu && L.hat || L.hair || L.top, d.cabelo ? 1 : 0);
+    cor(t, 12, RISCA, d.risca ? 1 : 0);
+    // Linha 41: cor independente da barba + modo de cabelo (careca/fade) + máscara da barba
+    const bCor = L.barba || L.hair || topCor;
+    const bid = d.rs ? (BARBA_ID[d.rs] ?? 0) : -1;
+    const stubW = bid < 0 ? 0 : bid === 0 ? -1 : bid === 1 ? .62 : bid === 4 || bid === 5 ? .46 : .34;
+    const pele = Q.fem ? PELE_M : PELE_H;
+    const cabModo = v.cabCfg?.bald ? 1 : v.cabCfg?.fade ? 2 : 0;
+    const eye = v.kParte?.H?.olho || [0, 1.65, .06];
+    cor(t2, 0, bCor, stubW);
+    cor(t2, 4, pele, cabModo);
+    E[t2 + 8] = Math.max(0, bid); E[t2 + 9] = eye[1]; E[t2 + 10] = eye[2]; E[t2 + 11] = d.hero ? 1 : 0;
+    E[t2 + 12] = E[t2 + 13] = E[t2 + 14] = E[t2 + 15] = 0;
+    v.s.boneTexture.needsUpdate = true;
   }
 }

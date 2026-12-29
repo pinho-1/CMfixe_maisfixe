@@ -121,6 +121,6 @@ export function coviran() {
   for (const [x, z] of [[464.7, -793.4], [468.4, zS + 1.3]]) { const y = yP, s = z > zS; beam(DT, s ? [x, y + .92, zS + .3] : [bx0 + .1, y + .92, z], s ? [x, y + .45, zS + 1.75] : [bx0 - 1.2, y + .45, z], .03, PRETO); for (const t of [0, 1]) { const X = s ? x : lerp(bx0 + .1, bx0 - 1.2, t), Z = s ? lerp(zS + .3, zS + 1.75, t) : z; pole(X, y - .5 * t, Z, .92, .025, PRETO, DT, 6); } }
   for (const z of [-802.6, -801, -797.6, -796]) { pole(bx0 - 1.1, H(bx0 - 1.1, z) + .1, z, .85, .06, PRETO, FT, 8); } const xR = bx0 - 1.3; chao([[xR - 3.2, -824], [xR + .2, -824], [xR + .2, zS + 2], [xR - 3.2, zS + 2]], 20, rgb(0xc9bda6), .195);
   // lojas: entrada do supermercado, CTT e drogaria
-  w.T.shops.forEach((s, i) => { if (s[2] !== 2481) return; const cov = s[0] === 'Coviran', f = cov ? T : P2, u = cov ? 10.95 : s[0] === 'Ponto CTT' ? 6 : 2.6, x = f.x(u, 1.2), z = f.z(u, 1.2); if (!cov) f.sign('t' + i, u - 1, u + 1, yP + 3, yP + 3 + 2 / S['t' + i].k, .06); w.shopAt.push({ i, text: s[0], type: s[1], f, u, a: u - 1, b: u + 1, x, z, h: Math.atan2(-f.nx, -f.nz), y: yP }); });
+  w.T.shops.forEach((s, i) => { if (s[2] !== 2481 || s[1] === 'x') return; const cov = s[0] === 'Coviran', f = cov ? T : P2, u = cov ? 10.95 : s[0] === 'Ponto CTT' ? 6 : 2.6, x = f.x(u, 1.2), z = f.z(u, 1.2); if (!cov) f.sign('t' + i, u - 1, u + 1, yP + 3, yP + 3 + 2 / S['t' + i].k, .06); w.shopAt.push({ i, text: s[0], type: s[1], f, u, a: u - 1, b: u + 1, x, z, h: Math.atan2(-f.nx, -f.nz), y: yP }); });
   w.coviran = { x: T.x(9, 4), z: T.z(9, 4) };
 }

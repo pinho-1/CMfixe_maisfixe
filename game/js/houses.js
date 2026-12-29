@@ -113,7 +113,7 @@ const unidades = (L, fz, old) => Math.max(1, Math.round(L / (fz ? old ? 7 : 9.6 
 const TELHA = { cinza: 0x74777a, preta: 0x3b3735, musgo: 0x9a7f5e };
 const daCasa = V => ({ roof: V.r === 'flat' ? 'flat' : V.r, par: V.r === 'flat' ? V.pb ? .14 : V.p : 0, one: 1, over: V.r === 'flat' ? 0 : V.ov, ...(V.tc ? { rc: rgb(TELHA[V.tc] || TELHA.musgo) } : {}), ...(V.luc ? { sl: .62, over: .5 } : {}) });
 export async function houses(w, tick, SPEC = {}) {
-  const { T, BT, DT, FT, LT } = w, G0 = w.T0, C = COR; w.doors = []; w.soleiras = []; w.shopAt = []; w.B = {}; const PAR = parecidas(w); const sh = new Map(); T.shops.forEach((s, i) => { const k = CAFES[i]?.ed ?? s[2]; let a = sh.get(k); if (!a) sh.set(k, a = []); const e = [i, ...s]; if (CAFES[i]?.ar != null) e[4] = CAFES[i].ar; a.push(e); }); const hero = new Map(Object.entries(T.hero).map(([k, v]) => [v, k]));
+  const { T, BT, DT, FT, LT } = w, G0 = w.T0, C = COR; w.doors = []; w.soleiras = []; w.shopAt = []; w.B = {}; const PAR = parecidas(w); const sh = new Map(); T.shops.forEach((s, i) => { if (s[1] === 'x') return; const k = CAFES[i]?.ed ?? s[2]; let a = sh.get(k); if (!a) sh.set(k, a = []); const e = [i, ...s]; if (CAFES[i]?.ar != null) e[4] = CAFES[i].ar; a.push(e); }); const hero = new Map(Object.entries(T.hero).map(([k, v]) => [v, k]));
   const ROOF = [0xc4603a, 0xcc6b40, 0xb85838, 0xc9714a, 0xad553a, 0xd0784e].map(rgb), ROLD = [0xb4684a, 0xa9654a, 0xc07450, 0xb87a5c, 0x9f5f48].map(rgb), W0 = C.branco;
   for (let bi = 0; bi < T.b.length; bi++) {
     if (bi % 600 === 599) await tick();

@@ -52,6 +52,14 @@ C.limita = (q, m, W) => {
 export const preparaCaia = T => { if (!C.on) return; const o0 = T.b.length; for (const c of J.casas) { const n = c.length / 2; let a = 0, l = 0, k = 0, an = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = c[2 * j] - c[2 * i], dz = c[2 * j + 1] - c[2 * i + 1], q = Math.hypot(dx, dz) / 10; a += c[2 * i] * c[2 * j + 1] - c[2 * j] * c[2 * i + 1]; if (q > l) { l = q; k = i; an = Math.atan2(dz, dx) * 180 / Math.PI; } } a = Math.abs(a / 200); const h = hash(c[0], c[1]), t = a < 34 ? 3 : a > 330 ? 1 : 0; T.b.push([t, t === 3 ? 26 + h * 5 : t ? 50 + h * 14 : 34 + h * 5, an, Array.from({ length: n }, (_, i) => t === 0 && (i === k || i === (k + (n >> 1)) % n) ? 2 : 1).join(''), c, t ? [-1, 0, 0, 0] : [-1, 0, 0, 0, -1, 0, 0, 0]]); } C.casas = [o0, T.b.length]; };
 
 // liga o relevo e os pisos daqui ao mundo da vila
+// planta para o mapa e o radar: desenhada em linhas, porque a barragem fica longe de mais para uma imagem
+export function planta() {
+  if (!C.on) return []; const L = [], cam = (P, fecha, p = new Path2D()) => { for (let i = 0; i < P.length; i += 2) i ? p.lineTo(P[i] / 10, P[i + 1] / 10) : p.moveTo(P[i] / 10, P[i + 1] / 10); if (fecha) p.closePath(); return p; };
+  const lago = new Path2D(); for (const r of J.lago) cam(r, 1, lago); L.push([lago, '#4f87a0']); const rio = new Path2D(); for (const r of J.rio) cam(r, 0, rio); L.push([rio, '#4f87a0', 4]);
+  const T = { t: new Path2D(), n: new Path2D(), m: new Path2D() }, qual = r => r.cls === 'track' || !r.drive ? 't' : ['primary', 'secondary', 'tertiary'].includes(r.cls) ? 'm' : 'n'; for (const r of w.roads) if (r.pts.some(p => p.x < -1400)) r.pts.forEach((p, i) => i ? T[qual(r)].lineTo(p.x, p.z) : T[qual(r)].moveTo(p.x, p.z));
+  for (const [k, l] of [['t', 5], ['n', 7.5], ['m', 10]]) L.push([T[k], '#1c2122', l]); for (const [k, c, l] of [['t', '#6a6452', 3], ['n', '#a3a7a6', 5.4], ['m', '#c2a468', 7.4]]) L.push([T[k], c, l]);
+  const casas = new Path2D(); for (const c of J.casas) cam(c, 1, casas); L.push([casas, '#5e5852']); return L;
+}
 export function ligaCaia(W) { w = W; } C.alt = altura; C.chao = chaoC;
 
 // ---------- estradas: entram no mapa só depois de a vila ter os seus candeeiros, placas e passeios

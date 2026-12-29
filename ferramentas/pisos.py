@@ -20,7 +20,7 @@ R = {
  'Costanilha de Baixo': ('c', 'q', ''), 'Rua Aldeia de Pastor': ('c', 'q', ''), 'Largo dos Carvajais': ('c', 'b', ''), 'Rua Cândido dos Reis': ('c', 'b', ''), 'Rua General Rodrigues da Costa': ('c', '0', ''),
  'Avenida da Liberdade': ('c', 'b', ''), 'Rua de Santa Cruz': ('ag', '0', ''), 'Rua do Castelo': ('cc', '0', ''), 'Ladeirinha de São João': ('ag', 'i', ''), 'Praça Velha': ('s', 'q', ''),
  'Ruínha de Santo António': ('cm', '0', ''), 'Largo da Misericórdia': ('cm', '0', ''), 'Rua Doutor Agrela': ('c', 'i', ''), 'Rua das Cavalariças': ('cc', '0', ''), 'Praça da República': ('c', 'b', ''),
- 'Estrada das Poças': ('a', 'r', ''), 'Rua dos Torneiros': ('c', '0', ''), 'Rua do Poço': ('cm', '0', ''), 'Largo dos Quartéis do Tronco': ('cm', '0', ''), 'Travessa da Praça': ('c', '0', ''),
+ 'Estrada das Poças': ('a', 'r', ''), 'Rua dos Torneiros': ('c', '0', ''), 'Rua do Poço': ('cm', '0', ''), 'Largo dos Quartéis do Tronco': ('p', '0', ''), 'Travessa da Praça': ('c', '0', ''),
  'Travessa do Picadeiro': ('c', '0', ''), 'Caleja de São João': ('c', '0', ''), 'Caleja': ('c', '0', ''), 'Bocada da Praça': ('c', '0', ''), 'Beco Militar': ('c', '0', ''), 'Beco de Santa Cruz': ('ag', '0', ''),
  # à volta
  'Avenida Calouste Gulbenkian': ('c', 'b', ''), 'Rua de Elvas': ('cc', 'b', ''), 'Rua da Moagem': ('c', 'b', ''), 'Rua de Badajoz': ('cc', 'b', ''), 'Rua de Portalegre': ('cc', 'i', ''), 'Rua Afonso Costa': ('cc', 'b', ''),
@@ -36,6 +36,7 @@ R = {
  'Rua de Timor': ('a', 'i', ''), 'Rua Rui Nabeiro': ('a', 'l', ''), 'Rua da Esperança': ('al', 'p', ''), 'Praceta Macau': ('a', 'l', ''), 'Rua da Guiné': ('a', 'l', ''), 'Rua Antero de Quental': ('ag', 'l', ''), 'Rua de Cabo Verde': ('a', 'i', ''),
  'Rua Zeca Afonso': ('a', 'l', ''), 'Avenida António Sérgio': ('a', 'l', ''), 'Rua Gil Vicente': ('a', 'l', ''), 'Rua Doutor Carvalho Pereira': ('ac', 'l', ''), 'Rua de Albuquerque': ('a', 'l', ''),
  'Rua Pedro Álvares Cabral': ('c', 'l', ''), 'Rua Amadeu da Silva': ('ac', 'l', ''), 'Avenida dos Bombeiros Voluntários': ('al', 'l', ''), 'Rua 25 de Abril': ('cc', 'b', ''), 'Rua do Emigrante': ('a', 'i', ''),
+ 'Rua dos Cooperantes': ('c', 'i', ''), 'Rua Ausenda Mourato': ('a', 'i', ''), 'Rua Vitorino Nemésio': ('a', 'i', ''), 'Rua Marciano Cipriano': ('a', 'i', ''),
 }
 # troços com piso diferente do resto da rua: (rua, x0, z0, x1, z1, piso, passeio)
 TROCO = [('', -372, -640, -300, -446, 'al', 'p'), ('Avenida Humberto Delgado', -330, -320, -262, -290, 'ag', 'l'), ('Rua Doutor Tello da Gama', 0, -585, 200, -420, 'cc', 'b'), ('Rua Dom João de Portugal', 440, -560, 700, -330, 'cc', 'i'), ('Estrada das Poças', 100, 215, 215, 300, 'cc', 'r'),

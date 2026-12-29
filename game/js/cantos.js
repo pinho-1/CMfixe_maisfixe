@@ -50,4 +50,43 @@ function arvoredo() {
   chao([[869.7, -797.3], [894.9, -797.3], [894.9, -788.8], [869.7, -788.8]], 17, RELVA, .05); [[872.3, -791.2], [876.6, -794.8], [881, -791.4], [885.2, -795], [889.4, -791.3], [893, -794.6]].forEach(([x, z], i) => w.extraTrees.push([x, 4, z, 1.15 + hash(i, 5) * .3]));
 }
 
-export function cantos() { for (const f of [carvajais, chafariz, negras, arvoredo]) f(); }
+// Central de betão da zona industrial: depósitos deitados debaixo de um telheiro, atrás de uma vedação de chapa verde
+function betao() {
+  const F = w.B[2380]?.F[0]; if (!F) return; const L = F.L, g = F.gy(L / 2), VD = rgb(0x2f6b4c), AC = rgb(0x8d9290), CZ = rgb(0xb9b6ab), OC = rgb(0xc9a24a), T = g + 5.1, e = E(14);
+  F.box(BT, 0, L, g - .5, g + .32, -.08, .12, OC, 'ftb'); for (let u = 0; u < L - .1; u += .5) F.box(DT, u, Math.min(L, u + .44), g + .32, g + 2.3, 0, .05, VD, 'fl'); F.box(DT, 0, L, g + .32, g + 2.3, -.03, 0, VD, 't'); F.plain(DT, 0, L, g + .32, g + 2.3, .005, VD.map(c => c * .75));
+  F.box(DT, -.5, L + .5, T, T + .4, -6.4, .5, AC); for (const u of [.3, L / 2, L - .3]) for (const d of [-.2, -5.9]) pole(F.x(u, d), g - .4, F.z(u, d), T - g + .4, .1, VD);
+  const N = 14, pr = [[-.55, 0], [-.68, .75], [-1.05, 1.25], [-1.6, 1.5], [-4.6, 1.5], [-5.15, 1.25], [-5.5, .75], [-5.62, 0]], q = BT.at(F.mx, F.mz);
+  for (let k = 0; k < 4; k++) {
+    const u = 2 + k * (L - 4) / 3, y = g + 2.25, P = (i, a) => { const [d, r] = pr[i], v = u + Math.cos(a) * r; return [F.x(v, d), y + Math.sin(a) * r, F.z(v, d)]; };
+    for (let i = 0; i + 1 < pr.length; i++) for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2, b = (j + 1) / N * Math.PI * 2, m = (a + b) / 2, c = Math.cos(m), n = i < 3 ? (3 - i) / 3 : i > 3 ? -(i - 3) / 3 : 0, h = Math.sqrt(1 - n * n * .9);
+      q.quad(P(i, b), P(i, a), P(i + 1, a), P(i + 1, b), CZ, e, e, e, e, [F.dx * c * h + F.nx * n, Math.sin(m) * h, F.dz * c * h + F.nz * n]); }
+    F.box(BT, u - .3, u + .3, y + 1.45, T, -3.3, -2.7, OC, 'fblr'); for (const d of [-1.9, -4.3]) F.box(BT, u - 1.1, u + 1.1, g - .3, y - 1.1, d - .15, d + .15, CZ, 'ftblr');
+  }
+}
+
+// Quartel do Tronco: fila de chaminés caiadas, grossas, ao longo da parede da rua
+function tronco() {
+  const B = w.B[131], F = B?.F[2]; if (!F) return; const n = 8, W = C.branco;
+  for (let i = 0; i < n; i++) { const u = (i + .5) * F.L / n + 1.1, y = B.eave; F.box(BT, u - .8, u + .8, y - .5, y + 2, -1.05, -.25, W, 'ftlr'); F.box(BT, u - .8, u + .8, y - .5, y + 2, -1.05, -1.05, W, 'b'); F.box(BT, u - .9, u + .9, y + 1.62, y + 1.78, -1.15, -.15, W); F.plain(DT, u - .5, u + .5, y + 1.86, y + 1.94, -.24, PRETO); }
+}
+
+// Silveira: a faixa vermelha a toda a largura, por cima das janelas
+function silveira() { const B = w.B[2174], F = B?.F[0]; if (F) F.box(BT, -.12, F.L + .12, B.eave - .35, B.eave + 1.15, .02, .3, rgb(0xb3262c)); }
+
+// Portão da quinta no Largo Dr. Alberto Santos: arco caiado com frisos cor de barro, pináculos e portão azul
+function quinta() {
+  const F = new Fac(w, [867.6, -688.18], [861.55, -689.3]), L = F.L, g = F.gy(L / 2), W = rgb(0xf1ece0), OC = rgb(0xcf9a5c), AZ = rgb(0x2257b8), a = 1.15, b = L - 1.15, m = L / 2, r = (b - a) / 2, K = 20;
+  const cima = u => g + 4.35 + .75 * Math.cos((u - m) / (L / 2) * Math.PI / 2) ** 2, vao = u => g + 2.5 + Math.sqrt(Math.max(0, r * r - (u - m) ** 2)) * .62;
+  for (const [p, q] of [[0, a], [b, L]]) { F.box(BT, p, q, g - .6, g + 4.35, -.32, .32, W); F.box(BT, p - .06, q + .06, g - .6, g + .55, -.38, .38, OC, 'ftblr'); F.box(BT, p - .08, q + .08, g + 4.2, g + 4.42, -.42, .42, OC); }
+  for (let i = 0; i < K; i++) { const p = a + (b - a) * i / K, q = a + (b - a) * (i + 1) / K, c = (p + q) / 2, y = vao(c), t = cima(c); F.box(BT, p, q, y, t, -.3, .3, W, 'ftb'); F.box(BT, p, q, y, t, -.3, -.3, W, 'b'); F.box(BT, p, q, t, t + .14, -.36, .36, OC, 'ftb'); F.box(BT, p, q, y, y + .16, .3, .35, OC, 'fb'); F.box(DT, p, q, g + .1, Math.min(y, g + 2.75), -.04, .04, AZ, 'ft'); }
+  const G = new Fac(w, F.q, F.p); for (let i = 0; i < K; i++) { const p = L - b + (b - a) * i / K, q = p + (b - a) / K, c = L - (p + q) / 2; G.box(BT, p, q, vao(c), cima(c), -.3, .3, W, 'f'); G.box(DT, p, q, g + .1, Math.min(vao(c), g + 2.75), 0, .05, AZ, 'f'); }
+  for (let u = a; u < b - .05; u += .24) F.plain(DT, u, u + .03, g + .15, g + 2.5, .046, rgb(0x173f8c));
+  for (const [u, y] of [[a / 2, g + 4.42], [L - a / 2, g + 4.42], [m, cima(m) + .14]]) BT.at(F.mx, F.mz).lathe(F.x(u), y, F.z(u), [[.24, 0], [.24, .22], [.1, .3], [.1, .42], [.22, .62], [.2, .8], [.04, 1.15], [0, 1.2]], 10, OC, E(14));
+  solid(F, 0, L, -.35, .35, g + 4.5);
+}
+
+// o muro da quinta começa a seguir ao portão
+export function preparaCantos(T) { for (const q of T.walls) if (q[1] === 8615 && q[2] === -6893) q.splice(1, 2); }
+
+export const CANTOS = { 2380: { skip: 1 } };
+export function cantos() { for (const f of [carvajais, chafariz, negras, arvoredo, betao, tronco, silveira, quinta]) f(); }

@@ -41,3 +41,23 @@ O BMW 118d cinzento, com a risca vermelha por baixo da grelha, e o Fiat Panda pr
 - `cada.js`: o 118d e o Panda voltam ao lugar 5 minutos depois.
 - `corrida.js`: a missão da volta à vila até ao fim. `duocar.mjs`: fluidez contra a versão do site (precisa de `game/v2`). `sons.mjs` e `sons.py`: grava cada motor e mede-o.
 - `folha.sh "tipo:cor tipo:cor"`: folha com cada carro em várias vistas. Precisa de `oficina.html` copiado para `game/_oficina.html`; apagar antes de enviar.
+
+## Desportivos (0.42)
+`desportivos.js`: Skyline R34, Supra MK4, 350Z, RX-7, Lancer Evo IX, Impreza WRX STI, M4 e Mustang GT, à venda no stand (não andam no trânsito nem estacionados, para o preço valer a pena). Tudo pelas medidas de fábrica, emblemas à mão.
+- `asa(c, d, y, l, p, {pe, base, lat, cor})`: asa traseira em cima de dois pés; se `pe` ficar para fora de `tampa[0]` a asa não sobe com a mala (Supra).
+- Os copos dos faróis (`farol`, lista O) têm de ficar com x abaixo de cerca de .80: mais para o canto furam o vidro e veem-se de lado.
+- Painéis de lado a lado que passam por x = 0 fazem-se com `cola`, não com `farol` (a reentrância abre uma linha ao meio), e com contorno convexo. Luzes por cima com `n: 3`; dizer a posição da luz em `c.m.luz.t`.
+
+## Jipes (0.43)
+`jipes.js`: G63, X6 E71, Range Rover Sport L494, Cayenne 958, Wrangler JK de duas portas e Land Cruiser J150, só à venda no stand.
+- Helpers: `suplente(c, y, r, {capa})` roda na porta de trás (sobe com a tampa se ficar toda acima de `tampa[1]`), `cavas(c, l, cor)` rebordo das cavas, `caixas(c, lista)` peças soltas aos pares (dobradiças, estribos, para-choques).
+- Wrangler: a caixa é mais estreita do que as rodas (`planta` .81, `larg` para o interior) e os guarda-lamas são `pala` de `utilitarios.js`; `chapaFora` põe as matrículas nos para-choques.
+- `corTeto` pinta toda a cabine por cima da cintura (Range Rover). Para pintar só uma parte: `cola` com `g: ['teto' | 'gl']` ou vista `pt`.
+- As paredes de dentro das cavas das rodas param agora na altura da carroçaria (`baixo`): antes viam-se penduradas por baixo dos carros altos.
+
+## Últimos supercarros e lista completa (0.44)
+`supercarros2.js`: Huracán, 458 Italia, SF90 e Veyron (duas cores: o meio do capô, a cabine e a tampa do motor são sempre pretos). Com estes ficam feitos os 48 veículos da lista do Rafael.
+- São 60 modelos de carro. Cada um só se desenha quando é preciso pela primeira vez: as medidas de `TYPES[k]` (`w`, `cab`, `porta`...) e a malha são propriedades que se fazem ao ler (`tardio` em `vehicles.js`). Os que andam no trânsito e estacionados fazem-se logo à abertura (`garage.aquece`), os outros quando aparecem, no máximo dois por imagem. Não ler medidas de todos os tipos num ciclo sem necessidade: isso desenha-os todos.
+- `el` em `motor.js` é só para motores mesmo elétricos (quase sem som): um híbrido não o leva.
+- `nome()` chega a palavra um nada para o lado se uma letra calhar em cima do meio do carro, onde seria cortada.
+

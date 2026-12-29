@@ -7,7 +7,13 @@ import { pontoM as P, LUGARES_M as L, RUMO, CHAO } from './mirandacar.js';
 import { MOTOR, topo } from './motor.js';
 import { PRECOS, MAX_CARROS, compra, vende, valor, nomeCor } from './garagem.js';
 
-export const CATEGORIAS = [['Renault', ['grilo', 'sardinha', 'cegonha', 'carrinha']], ['Opel', ['corsa', 'raposa', 'ceifeira']], ['Audi', ['a4', 'lebre', 'aguia']], ['BMW', ['serie3', 'javali', 'falcao']], ['Mercedes', ['classea', 'lobo']], ['Supercarros', ['gtr', 'porsche', 'urus', 'ferrari', 'mclaren', 'lambo', 'f40', 'bugatti']], ['Motas', ['zorra', 'zorra125']]];
+export const CATEGORIAS = [
+  ['Pequenos', ['uno', 'grilo', 'c2cv', 'saxo', 'corsa', 'punto', 'sardinha', 'fiesta', 'p206', 'ibiza', 'raposa', 'golf4']],
+  ['Familiares', ['cegonha', 'carrinha', 'serie3', 'passat', 'lebre', 'classec', 'a4', 'focus', 'octavia', 'classea', 'serie5', 'golf7', 'lobo', 'a6']],
+  ['Desportivos', ['z350', 'falcao', 'impreza', 'evo', 'rx7', 'mustang', 'skyline', 'm4', 'supra', 'gtr', 'porsche']],
+  ['Jipes', ['ceifeira', 'wrangler', 'landcruiser', 'javali', 'x6', 'range', 'cayenne', 'g63', 'urus']],
+  ['Supercarros', ['aguia', 'f458', 'huracan', 'ferrari', 'mclaren', 'lambo', 'sf90', 'f40', 'veyron', 'bugatti']],
+  ['Motas', ['zorra', 'zorra125']]].map(([n, L]) => [n, L.filter(t => TYPES[t])]);
 const BRANCO = new THREE.Color(0xf4f6ff), CINZA = new THREE.Color(0x9a9da2), eur = n => n.toLocaleString('pt-PT', { useGrouping: 'always' }) + ' €', FRASES = ['Anda à vontade, que ver não paga.', 'Esse ali entrou ontem, está impecável.', 'Aqui não se vende gato por lebre.', 'Queres ver o catálogo? Chega aqui ao balcão.'];
 const el = (n, c, t, p) => { const e = document.createElement(n); if (c) e.className = c; if (t !== undefined) e.textContent = t; if (p) p.append(e); return e; };
 const toca = (b, f) => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(e); });

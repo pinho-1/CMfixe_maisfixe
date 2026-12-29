@@ -38,3 +38,11 @@ Visto a olho no Street View e nas fotografias do Google Maps. Nada foi copiado: 
 ## Ruas
 - Rua Doutor Tello da Gama: sinal de lomba junto a (85, -489); a rua sobe para norte até à passadeira, por volta de (95, -555), e depois é quase de nível. O passeio nascente fica num muro que chega a 80 cm.
 - Não se viram lombas artificiais nas avenidas António Sérgio, Calouste Gulbenkian, Bombeiros, Humberto Delgado, nem na Estrada Militar, Estrada de Ouguela, Variante da Zona Industrial, Rua do Estádio, Dom João de Portugal e Salgueiro Maia.
+- A lomba do jogo está na passadeira da Tello da Gama (sobrelevada 8,5 cm), onde o sinal avisa. É a única lomba com sinal que se encontrou.
+- Inclinações acertadas a olho: Tello da Gama (cerca de 4 % até à António Sérgio), Avenida dos Bombeiros Voluntários (-1,2 %), Estrada das Poças (-3 %). As outras, fora da parte velha, saem da comparação de dois relevos de satélite (`ferramentas/ladeiras.py`): só mudam onde os dois concordam. Debaixo de árvores os dois enganam-se: a Rua de Degolados é plana na rua e os satélites dizem que não.
+- Rotunda da António Sérgio com a Tello da Gama: anel de cubos, calçada clara ao meio, aros de granito, duas placas de informação. Não tem fonte nem relva.
+
+## O que é inventado no jogo
+- A divisão da sala do Sunset Bar, a cozinha, as casas de banho, os quadros e o barman.
+- Todo o interior do centro de saúde, nos dois pisos, e o pessoal.
+- O fundo da albufeira e as profundidades junto à praia.

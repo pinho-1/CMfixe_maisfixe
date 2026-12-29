@@ -7,7 +7,10 @@ export const $ = i => document.getElementById(i);
 const fmt = v => v.toLocaleString('pt-PT') + ' €';
 
 export class Hud {
-  constructor(G) { this.G = G; this.last = {}; this.mini = $('mini').getContext('2d'); this.big = $('bigmap'); this.zoom = 1; this.cx = 0; this.cz = 0; }
+  constructor(G) { this.G = G; this.last = {}; this.mini = $('mini').getContext('2d'); this.big = $('bigmap'); this.zoom = 1; this.cx = 0; this.cz = 0;
+    // abaixo do limite de aproximação do game.js: afasta até caber a barragem, a seis quilómetros da vila
+    this.big.addEventListener('wheel', e => { if (this.zoom > .36) return; e.preventDefault(); e.stopImmediatePropagation(); this.zoom = clamp(this.zoom * (e.deltaY < 0 ? 1.18 : .85), .08, 5); this.drawBig(); }, { passive: false, capture: true });
+  }
   set(id, v, html) { if (this.last[id] === v) return; this.last[id] = v; $(id).textContent = v; }
   cls(id, c, on) { const k = id + c; if (this.last[k] === on) return; this.last[k] = on; $(id).classList.toggle(c, on); }
   // Planta da vila, desenhada uma vez com os mesmos dados do chão e das casas

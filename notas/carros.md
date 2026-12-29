@@ -55,3 +55,9 @@ O BMW 118d cinzento, com a risca vermelha por baixo da grelha, e o Fiat Panda pr
 - `corTeto` pinta toda a cabine por cima da cintura (Range Rover). Para pintar só uma parte: `cola` com `g: ['teto' | 'gl']` ou vista `pt`.
 - As paredes de dentro das cavas das rodas param agora na altura da carroçaria (`baixo`): antes viam-se penduradas por baixo dos carros altos.
 
+## Últimos supercarros e lista completa (0.44)
+`supercarros2.js`: Huracán, 458 Italia, SF90 e Veyron (duas cores: o meio do capô, a cabine e a tampa do motor são sempre pretos). Com estes ficam feitos os 48 veículos da lista do Rafael.
+- São 60 modelos de carro. Cada um só se desenha quando é preciso pela primeira vez: as medidas de `TYPES[k]` (`w`, `cab`, `porta`...) e a malha são propriedades que se fazem ao ler (`tardio` em `vehicles.js`). Os que andam no trânsito e estacionados fazem-se logo à abertura (`garage.aquece`), os outros quando aparecem, no máximo dois por imagem. Não ler medidas de todos os tipos num ciclo sem necessidade: isso desenha-os todos.
+- `el` em `motor.js` é só para motores mesmo elétricos (quase sem som): um híbrido não o leva.
+- `nome()` chega a palavra um nada para o lado se uma letra calhar em cima do meio do carro, onde seria cortada.
+

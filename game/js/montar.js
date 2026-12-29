@@ -25,7 +25,7 @@ const lado = n => n === 1 || n === 3 ? -1 : 1, existe = (G, v) => G.cars.include
 export function comeca(G, v, n = 0) {
   const P = G.P, k = -Math.cos(v.h) * (P.x - v.x) + Math.sin(v.h) * (P.z - v.z) < 0 ? 1 : -1, aqui = Math.cos(v.h) * (P.x - v.x) - Math.sin(v.h) * (P.z - v.z) >= 0 ? 1 : -1, serve = s => s === aqui || livre(G, v, s, n), s = v.t.bike || v.t.open ? [k, -k].find(s => livre(G, v, s, n)) : (n ? [lado(n)] : [1, -1]).find(serve);   // do lado onde já estou, a porta serve sempre, mesmo que haja pouco espaço if (P.pose) P.setPose(null); P.air = P.prep = P.cai = P.agacha = P.baixo = P.baixa = 0;
   if (s === undefined) { G.senta(v, n); return; } // encostado dos dois lados: entra como dantes
-  G.mont = { v, n, s, fase: 'ir', t: 0, ai: n ? null : v.ai }; if (v.ai && !n) { v.ai = null; v.thr = v.steer = 0; v.hand = 1; }
+  v.caida = 0; G.mont = { v, n, s, fase: 'ir', t: 0, ai: n ? null : v.ai }; if (v.ai && !n) { v.ai = null; v.thr = v.steer = 0; v.hand = 1; }
 }
 export function sai(G, v, n = 0) {
   const s = [lado(n), -lado(n)].find(s => livre(G, v, s, n)); if (s === undefined) return false; if (n < 2) abre(v, s); const P = G.P; P.setPose('monta'); P.m = { q: 1, r: 0, s, k: tipo(v.t) }; P.vx = P.vz = P.anim = 0; G.mont = { v, n, s, fase: 'sai', t: 0, porta: n < 2 && !!v.porta }; coloca(G, v, s, 1, n); if (!v.t.bike) G.snd.sfx('door'); return true;

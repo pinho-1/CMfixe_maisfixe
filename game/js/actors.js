@@ -23,6 +23,11 @@ const IV = M(), P3 = new THREE.Vector3(); export const braco = (par, o, u, v, al
   const U = n.map((q, i) => q * c + b[i] / m * s), F = n.map((q, i) => (q * l - U[i] * u) / v), z = Math.asin(clamp(U[0], -1, 1)), a = Math.atan2(-U[2], -U[1]), y1 = F[1] * Math.cos(a) + F[2] * Math.sin(a), z1 = -F[1] * Math.sin(a) + F[2] * Math.cos(a), x2 = F[0] * Math.cos(z) + y1 * Math.sin(z), y2 = -F[0] * Math.sin(z) + y1 * Math.cos(z);
   return [a, z, Math.atan2(-z1, -y2), Math.asin(clamp(x2, -1, 1))];
 };
+// quadros da queda e do levantar: [quando, [corpo todo, tronco, cabeça, coxa e joelho de cada lado, ombro e cotovelo de cada lado, braços afastados, pernas afastadas]]
+const COSTAS = [-1.5, 0, 0, -.3, .6, .15, .2, .02, -.25, .06, -.1, .75, .4, .4], volta = q => [q[0] + Math.PI * 2, ...q.slice(1)];
+const CAI = [[0, [.1, .3, -.2, -1.2, 1.25, -1.2, 1.25, -1.3, -.4, -1.3, -.4, .1, .1, .16]], [.35, [1.5, .25, -.3, -.5, 1.1, .3, .8, -2.5, -.35, -2.1, -.6, .5, .7, .3]], [.7, [3.5, .55, .5, -1.35, 1.6, -.7, 1.3, -1.7, -.9, -1.2, -.7, .8, .6, .35]], [1, volta(COSTAS)]];
+const ERGUE = [[0, COSTAS], [.16, [-1.45, .3, .45, -.6, 1.1, -.05, .3, .35, -1.1, .45, -1.1, .3, .3, .35]], [.36, [-.25, .35, .15, -1.75, 1.35, -1.35, .4, -1.0, -.5, .75, -.1, .1, .35, .22]], [.44, [.1, .5, 0, -1.85, 1.45, -1.55, 2.5, -1.0, -.5, .2, -.1, .1, .3, .18]], [.53, [.3, .55, -.15, -1.8, 1.65, -.85, 2.0, -1.1, -.6, -.75, -.1, .1, .2, .16]], [.67, [0, .42, .1, -1.45, 1.45, .05, 1.5, -.95, -.8, -.45, -.3, .08, .1, .1]], [.85, [0, .7, -.3, -.95, 1.05, .3, .5, -.75, -.5, -.45, -.4, .1, .1, .08]], [1, [0, 0, 0, 0, 0, 0, 0, .03, -.2, .03, -.2, 0, 0, .06]]];
+const quadros = (K, t) => { let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const [a, A] = K[i], [b, B] = K[i + 1], u = clamp((t - a) / (b - a), 0, 1), v = lerp(u, sm(0, 1, u), .55); return A.map((x, j) => lerp(x, B[j], v)); };
 const LONGE = 18, BRANCO = new THREE.Color(1, 1, 1);
 
 // dentro do Café Fidalgo (sala.js) as pessoas apanham a luz das salas, e não a do sol. m leva do mundo às medidas da casa
@@ -72,6 +77,11 @@ export class Crowd {
       const w = 1 - rb, y = .075 + (ca + cn) * (1 - .3 * cr), m = sm(0, .25, cr) * w, [L1, K1] = alcanca(y - .075, .07, ca, cn), [L2, K2] = alcanca(y - .075, -.05, ca, cn), z = p.prep ? .8 : -.35; hip = lerp(hip, y, m); l1 = lerp(l1, L1, m); k1 = lerp(k1, K1, m); l2 = lerp(l2, L2, m); k2 = lerp(k2, K2, m); pf = Math.max(pf, m); if (rb < .01) r1 = r2 = 0;
       lean += .5 * cr * w; nod -= .25 * cr * w; a1 = lerp(a1, z * cr, m); a2 = lerp(a2, z * cr, m); e1 = lerp(e1, -.55, m); e2 = lerp(e2, -.55, m); z1 += (p.prep ? .05 : .3) * cr * w; z2 += (p.prep ? .05 : .3) * cr * w;
     }
+    // a que altura fica a anca para o corpo, na pose em que está, tocar no chão sem o atravessar
+    const assenta = () => {
+      const co = Math.cos(root), se = Math.sin(root), cl = Math.cos(lean), sl = Math.sin(lean), T3 = (y, z) => [y * cl - z * sl, y * sl + z * cl], cy = Q.py + .16 * Math.cos(nod) - .05 * Math.sin(nod), cz = Q.pz + .16 * Math.sin(nod) + .05 * Math.cos(nod), P7 = [[0, 0, Q.coxa + .05], [...T3(Q.oy, Q.oz), .15], [...T3(Q.oy * .5, 0), .2], [...T3(cy, cz), .17]]; for (const [l, q] of [[l1, k1], [l2, k2]]) { const y = -ca * Math.cos(l), z = -ca * Math.sin(l); P7.push([y, z, .08], [y - cn * Math.cos(l + q), z - cn * Math.sin(l + q), .075]); }
+      let h = 0; for (const [y, z, r] of P7) h = Math.max(h, r - (y * co - z * se)); return h;
+    };
     const st = p.pose, calmo = !st && !p.air && !(p.punch > 0) && !(p.kick > 0); let baston = 0, some = 0; const de = st && st !== 'aim' ? 0 : p.deita || 0, pist = (st === 'aim' || de > .5 && !st && p.arma && !(p.recarga > 0) && !(p.comeT > 0)) && !(ro > .12 && ro < .84) && (p.arma || p.look.tipo === 'gnr'), rec = p.arma && p.recarga > 0 && (!st || st === 'aim') ? p.recarga : 0, longa = p.arma > 1, traz = longa && (calmo || p.air) && !pist && de < .5 && !rec && !p.nada && !p.agarra && !(p.comeT > 0) && !ro;
     // cada um tem o seu modo de estar parado: mãos nas ancas, no bolso ou apoiado na bengala
     if (calmo && sp < .1) { if (parado === 'ancas') { z1 = z2 = .72; f1 = f2 = -1.5; a1 = a2 = .12; e1 = e2 = -.35; } else if (parado === 'bolso') { a1 = .22; e1 = -.62; z1 = .16; f1 = -.2; some = 1; } }
@@ -102,7 +112,10 @@ export class Crowd {
       if (p.m.alvo) { // inclina-se para o puxador e depois recua o ombro e o cotovelo com o peso do corpo
         const v = 1 - vo, al = r * (1 - puxa); maos[g] = { alvo: p.m.alvo, w: p.m.garra, polo: [g * .75, -.35, -.7] }; lean += (.42 * al + .05 * puxa) * v; nod -= (.2 * al - .12 * puxa) * v; tw = -g * (.32 * al - .42 * puxa) * v; const b = .16 * al * v; if (q < .02) { const [L, K] = alcanca((ca + cn) * (1 - b * .5), .1, ca, cn), [L2, K2] = alcanca((ca + cn) * (1 - b * .5), -.12, ca, cn), m = sm(0, .3, r); hip = lerp(hip, .075 + (ca + cn) * (1 - b * .5), m); [[l1, k1], [l2, k2]] = g > 0 ? [[lerp(0, L, m), lerp(0, K, m)], [lerp(0, L2, m), lerp(0, K2, m)]] : [[lerp(0, L2, m), lerp(0, K2, m)], [lerp(0, L, m), lerp(0, K, m)]]; } } }
     else if (st === 'bench') { hip = Math.min(.5, .1 + .43 * Q.q); l1 = l2 = -1.5; k1 = k2 = 1.45; a1 = a2 = -.5; e1 = e2 = -.7; bob = 0; }
-    else if (st === 'down') { root = -1.5 * clamp(p.poseT * 3.4, 0, 1); hip = lerp(Q.perna, .16, clamp(p.poseT * 3.4, 0, 1)); l1 = -.3; l2 = .15; k1 = .6; k2 = .2; a1 = -.6; a2 = .5; sx = .4; bob = 0; lean = 0; }
+    else if (st === 'down') { // no chão, de costas. cai: vai pelo ar às voltas (0 a 1); ergue: senta-se, põe um joelho no chão e levanta-se (0 a 1)
+      const c = p.cai || 0, g = p.ergue || 0, q = c ? 1 : clamp(p.poseT * 3.4, 0, 1); bob = 0;
+      if (g > 0 || c > 0 && c < 1) { [root, lean, nod, l1, k1, l2, k2, a1, e1, a2, e2, z1, z2, sx] = quadros(g > 0 ? ERGUE : CAI, g || c); if (g > 0) { hip = lerp(.16, assenta(), sm(0, .12, g)); pf = sm(.3, .6, g); r1 = -root; r2 = lerp(-root, .75, sm(.4, .55, g) * (1 - sm(.8, .97, g))); } else hip = lerp(.25, .16, c); }
+      else { root = -1.5 * q; hip = lerp(Q.perna, .16, q); [l1, k1, l2, k2, a1, e1, a2, e2, z1, z2, sx] = COSTAS.slice(3); lean = 0; } }
     else if (st === 'hands') { const q = sm(0, .3, p.poseT), x = Math.sin(p.t * 2.1 + p.id) * .03; a1 = lerp(a1, -2.62 + x, q); a2 = lerp(a2, -2.62 - x, q); e1 = e2 = lerp(-.18, -.62, q); z1 = z2 = .34 * q; nod += .08 * q; }
     else if (st === 'trepa') { // pendurado, puxa-se com os braços a empurrar o muro com os pés, passa um joelho por cima e põe-se de pé
       const u = p.trepa ? p.tr : clamp(p.poseT / 1.25, 0, 1), sino = (a, b) => Math.sin(Math.PI * clamp((u - a) / (b - a), 0, 1)), pen = sm(0, .16, u) * (1 - sm(.6, .75, u)), so = sino(.62, 1); hip = lerp(Q.perna, Q.perna - .34, sino(.74, 1.04)); bob = 0; a1 = a2 = lerp(-2.95, -.5, sm(.35, .75, u)); e1 = e2 = lerp(-.1, -.7, sino(.3, .9));
@@ -137,8 +150,7 @@ export class Crowd {
     if (ro) { // rolamento: encolhe-se, dá a volta sobre as costas e a altura da anca vem do ponto do corpo que toca no chão
       const w = sm(0, .2, ro) * (1 - sm(.74, 1, ro)), f = (a, b) => lerp(a, b, w); l1 = f(l1, -1.72); k1 = f(k1, 2.35); l2 = f(l2, -1.5); k2 = f(k2, 2.2); pf = 1; r1 = r2 = 0; lean = f(lean, 1.05 + .15 * Math.sin(Math.PI * ro) ** 2); nod = f(nod, .7 + .55 * Math.sin(Math.PI * ro) ** 2); tw = f(tw, -.25); olha = 0; some = 0; a1 = f(a1, -1.05); e1 = f(e1, -1.45); a2 = f(a2, -1.1); e2 = f(e2, -1.75); z1 = f(z1, .12); z2 = f(z2, .1);
       root = TAU * sm(.05, .86, ro) * (p.rolaT || 1); inc += .28 * Math.sin(Math.PI * clamp(ro / .8, 0, 1)); bob = 0;
-      const co = Math.cos(root), se = Math.sin(root), cl = Math.cos(lean), sl = Math.sin(lean), T3 = (y, z) => [y * cl - z * sl, y * sl + z * cl], cy = Q.py + .16 * Math.cos(nod) - .05 * Math.sin(nod), cz = Q.pz + .16 * Math.sin(nod) + .05 * Math.cos(nod), P7 = [[0, 0, Q.coxa + .05], [...T3(Q.oy, Q.oz), .15], [...T3(Q.oy * .5, 0), .2], [...T3(cy, cz), .17]]; for (const [l, q] of [[l1, k1], [l2, k2]]) { const y = -ca * Math.cos(l), z = -ca * Math.sin(l); P7.push([y, z, .08], [y - cn * Math.cos(l + q), z - cn * Math.sin(l + q), .075]); }
-      let h = 0; for (const [y, z, r] of P7) h = Math.max(h, r - (y * co - z * se)); hip = lerp(hip, h, rl);
+      hip = lerp(hip, assenta(), rl);
     }
     if (rec) { some = 0; nod += .3 * sm(.02, .15, rec) * (1 - sm(.7, .9, rec)); }
     const gin = (calmo ? s * bal * am * 1.6 * (1 - rb * .5) : 0) - (p.inc || 0); A.makeRotationY(p.h + pel); A.setPosition(p.x, p.y + (hip + bob) * k, p.z); if (p.roll || gin || inc) A.multiply(R.makeRotationZ((p.roll || 0) + gin + inc)); if (anca) A.multiply(T.makeTranslation(anca, 0, 0)); if (p.pitch) A.multiply(R.makeRotationX(p.pitch)); if (root) A.multiply(R.makeRotationX(root)); A.multiply(R.makeScale(k * larg, k, k * larg));
@@ -193,7 +205,7 @@ let ID = 0;
 export class Person {
   constructor(x, z, look, o = {}) { const sem = look ? 0 : o.sem || 1 + Math.random() * 999999 | 0; Object.assign(this, { sem, x, z, y: 0, h: rnd(TAU), look: look || randomLook({}, sem), t: rnd(10), id: ++ID, phase: rnd(6), anim: 0, pose: null, poseT: 0, punch: 0, hp: 60, vx: 0, vz: 0, vy: 0, say: null, scale: look ? rnd(.95, 1.05) : .95 + (sem % 101) / 1000 }, o); }
   tick(dt) { this.t += dt; this.poseT += dt; this.phase += dt * cadencia(this.anim, this.baixa > .5) * (this.re || 1); if (this.punch > 0) this.punch -= dt; if (this.kick > 0) this.kick -= dt; }
-  setPose(p) { if (this.pose !== p) { this.pose = p; this.poseT = 0; } }
+  setPose(p) { if (this.pose !== p) { this.pose = p; this.poseT = 0; this.cai = this.ergue = 0; } }
 }
 
 // Partículas: um conjunto aditivo (luzes, faíscas, fogo de artifício) e um normal (fumo, pó, pétalas)

@@ -29,7 +29,7 @@ export const ITENS = {
 };
 // preços em euros. As munições vendem-se à unidade e a conta arredonda para cima. As armas estão à mesma escala dos preços reais: cerca de um quinto do que custam numa espingardaria
 export const PRECO = { erva: 10, pastilhas: 12, compensam: 3, analgesicos: 6, piti: 5, glock: 150, balas: .5, espingarda: 240, cartuchos: .8, carabina: 280, balas308: 3, luneta: 80, cana: 35, isco: 3, engodo: 4 };
-export const LUGARES = 8; const MAX = 5, cheio = id => ITENS[id].max || MAX;
+export const LUGARES = 8; const MAX = 5; export const cheio = id => ITENS[id].max || MAX;
 export const vazio = () => Array(LUGARES).fill(null);
 // lê o que estava gravado, sem confiar no que lá vem
 export const abre = L => vazio().map((_, i) => { const q = Array.isArray(L) ? L[i] : null; return Array.isArray(q) && Object.hasOwn(ITENS, q[0]) && q[1] >= 1 ? [q[0], Math.min(cheio(q[0]), q[1] | 0)] : null; });

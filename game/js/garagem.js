@@ -3,6 +3,8 @@
 import { TYPES, Vehicle, lugares } from './vehicles.js';
 import { dist, pick } from './util.js';
 import { texto } from './rede.js';
+import { poePneus } from './pneus.js';
+import { abreMala, temCoisas } from './mala.js';
 
 export const PRECOS = { zorra: 350, grilo: 600, sardinha: 950, zorra125: 1400, raposa: 1500, carrinha: 2200, cegonha: 2400, lebre: 3400, ceifeira: 3600, lobo: 5800, javali: 7500, falcao: 9000, aguia: 16000 }, MAX_CARROS = 8;
 const LETRAS = 'ABCDEFGHJLMNPQRSTUVXZ', le = () => { try { return localStorage.getItem('cmfixe-id'); } catch { return null; } };
@@ -10,8 +12,8 @@ export const euSou = (() => { let id = le(); if (!/^[a-z0-9]{8,20}$/.test(id || 
 const matricula = () => { const l = () => pick([...LETRAS]) + pick([...LETRAS]); return `${l()}-${String(Math.random() * 100 | 0).padStart(2, '0')}-${l()}`; };
 // o que vem da rede ou do que está gravado
 export const donoDe = d => Array.isArray(d) && typeof d[0] === 'string' && /^[A-Z]{2}-\d\d-[A-Z]{2}$/.test(d[2]) ? [d[0].slice(0, 20), texto(d[1], 16) || 'Jogador', d[2]] : null;
-export const abreGaragem = L => (Array.isArray(L) ? L : []).filter(q => q && Object.hasOwn(PRECOS, q.t) && /^[A-Z]{2}-\d\d-[A-Z]{2}$/.test(q.p)).slice(0, MAX_CARROS).map(q => ({ t: q.t, c: q.c & 0xffffff, p: q.p, av: q.av ? 1 : 0, hp: q.hp > 0 && q.hp <= 1 ? q.hp : 1, vd: Array.isArray(q.vd) ? q.vd.slice(0, 18) : 0, ...([q.x, q.z, q.h].every(Number.isFinite) ? { x: q.x, z: q.z, h: q.h } : null) }));
-const estado = (G, v) => Object.assign(v.meu, { hp: Math.round(Math.max(.15, Math.min(1, v.hp / v.t.hp)) * 100) / 100, vd: G.online?.vidros(v) || 0 });   // chapa e vidros ficam como estão até irem à oficina
+export const abreGaragem = L => (Array.isArray(L) ? L : []).filter(q => q && Object.hasOwn(PRECOS, q.t) && /^[A-Z]{2}-\d\d-[A-Z]{2}$/.test(q.p)).slice(0, MAX_CARROS).map(q => ({ t: q.t, c: q.c & 0xffffff, p: q.p, av: q.av ? 1 : 0, hp: q.hp > 0 && q.hp <= 1 ? q.hp : 1, vd: Array.isArray(q.vd) ? q.vd.slice(0, 18) : 0, pn: Array.isArray(q.pn) ? q.pn.slice(0, 2) : 0, ma: Array.isArray(q.ma) ? abreMala(q.t, q.ma) : 0, ...([q.x, q.z, q.h].every(Number.isFinite) ? { x: q.x, z: q.z, h: q.h } : null) }));
+const estado = (G, v) => Object.assign(v.meu, { hp: Math.round(Math.max(.15, Math.min(1, v.hp / v.t.hp)) * 100) / 100, vd: G.online?.vidros(v) || 0, pn: v.fu ? [v.fu, v.ja || 0] : 0, ma: temCoisas(v) ? v.ml : 0 });   // chapa, vidros e pneus ficam como estão até irem à oficina
 export const grava = G => { for (const v of G.cars) if (v.meu) Object.assign(estado(G, v), { x: Math.round(v.x * 10) / 10, z: Math.round(v.z * 10) / 10, h: Math.round(v.h * 100) / 100 }); return G.garagem; };
 export const conduz = v => !v.dono || v.dono[0] === euSou;
 export const recusa = (G, v) => G.hud.toast(`Este carro é de ${v.dono[1]} (${v.dono[2]}). Só o dono o conduz.`, 'bad');
@@ -21,13 +23,13 @@ const nome = G => texto(G.online?.nome, 16) || 'Jogador';
 // põe um carro meu na rua, em (x, z), e tira-o de onde estava
 export function poeNaRua(G, q, s) {
   for (const v of [...G.cars]) if (v.meu === q) { estado(G, v); G.rm(v); } for (const o of [...G.cars]) if (o !== G.dentro && !o.keep && !o.meu && dist(o, s) < 4.6) G.rm(o);
-  const v = new Vehicle(q.t, s.x, s.z, s.h, G.w, q.c); v.meu = q; v.dono = [euSou, nome(G), q.p]; v.hand = 1; v.left = G.time; v.hp = v.t.hp * (q.hp || 1); if (q.vd) G.online.poeVidros(v, q.vd); G.cars.push(v); return v;
+  const v = new Vehicle(q.t, s.x, s.z, s.h, G.w, q.c); v.meu = q; v.dono = [euSou, nome(G), q.p]; v.hand = 1; v.left = G.time; v.hp = v.t.hp * (q.hp || 1); if (q.vd) G.online.poeVidros(v, q.vd); if (q.pn) poePneus(v, q.pn[0] | 0, q.pn[1] | 0); if (q.ma) v.ml = abreMala(q.t, q.ma); G.cars.push(v); return v;
 }
 // ao começar a jogar, os carros aparecem onde ficaram
 export function estaciona(G) { if (G.owned.has('falcao')) { G.owned.delete('falcao'); if (G.garagem.length < MAX_CARROS) G.garagem.push({ t: 'falcao', c: 0xe0a818, p: matricula(), av: 0 }); } for (const q of G.garagem) if (q.x !== undefined && !q.av && !G.w.push(q.x, q.z, .6).n && !G.cars.some(v => v.meu === q || dist(v, q) < 3)) poeNaRua(G, q, q); }
 export const naRua = (G, q) => G.cars.find(v => v.meu === q);
 // ardeu: fica por arranjar até se pagar
-export function perdeu(G, v) { if (!v.meu) return; v.meu.av = 1; v.meu.hp = 1; v.meu.vd = 0; delete v.meu.x; delete v.meu.z; delete v.meu.h; const q = v.meu; v.meu = null; G.hud.toast(`O teu ${TYPES[q.t].name} ardeu. Paga o arranjo no telemóvel, em Garagem.`, 'bad'); G.save(); }
+export function perdeu(G, v) { if (!v.meu) return; v.meu.av = 1; v.meu.hp = 1; v.meu.vd = v.meu.pn = v.meu.ma = 0; delete v.meu.x; delete v.meu.z; delete v.meu.h; const q = v.meu; v.meu = null; G.hud.toast(`O teu ${TYPES[q.t].name} ardeu. Paga o arranjo no telemóvel, em Garagem.`, 'bad'); G.save(); }
 export const arranjo = q => Math.max(30, Math.round(PRECOS[q.t] * .08));
 
 // pelo telemóvel: trazem-no para a rua mais perto
@@ -45,4 +47,4 @@ export const valor = q => Math.round(PRECOS[q.t] * (q.av ? .3 : .5));
 export function compra(G, t, cor, s) {
   if (G.garagem.length >= MAX_CARROS || !G.paga(PRECOS[t])) return false; const r = { t, c: cor, p: matricula(), av: 0 }; G.garagem.push(r); poeNaRua(G, r, s); G.way = { x: s.x, z: s.z }; G.gps = null; G.navigate(); G.snd.sfx('ok'); G.hud.banner(TYPES[t].name, `Matrícula ${r.p}, em nome de ${nome(G)}`, 'win'); G.hud.toast('Está lá fora, à saída do stand. No telemóvel, em Garagem, podes pedi-lo onde estiveres.', 'good'); G.save(); return true;
 }
-export function vende(G, q) { const v = naRua(G, q); if (v && v === G.dentro) return; const p = valor(q); if (v) G.rm(v); G.garagem = G.garagem.filter(o => o !== q); G.addMoney(p); G.hud.toast(`Vendeste o ${TYPES[q.t].name} por ${p} €.`, 'good'); G.save(); }
+export function vende(G, q) { const v = naRua(G, q); if (v && v === G.dentro) return; if ((v ? v.ml : q.ma)?.some?.(Boolean)) { G.hud.toast('Tira primeiro as coisas da mala.', 'bad'); return; } const p = valor(q); if (v) G.rm(v); G.garagem = G.garagem.filter(o => o !== q); G.addMoney(p); G.hud.toast(`Vendeste o ${TYPES[q.t].name} por ${p} €.`, 'good'); G.save(); }

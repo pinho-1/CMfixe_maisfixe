@@ -1,5 +1,6 @@
 import { quantas, gasta } from './inventario.js';
 import { tiroNoCarro, parteVidro } from './vehicles.js';
+import { fura, estoira } from './pneus.js';
 import { sm } from './movimento.js';
 import { vulto } from './escala.js';
 import { armadoNoCarro, posArma, furaVidro, coneNoCarro, gastaCarro } from './janela.js';
@@ -84,7 +85,7 @@ const capsula = (o, d, z) => { // distância a que a linha o + d·t entra na cá
 export function raio(G, o, d, max) {
   const w = G.w, vid = [], r = { t: max, tipo: null }, m = w.ray(o.x, o.z, o.x + d.x * max, o.z + d.z * max, o.y, o.y + d.y * max); if (m < 1) { r.t = m * max; r.tipo = 'parede'; }
   if (d.y < .15) for (let t = 0, p = 0; t <= r.t; p = t, t += .75) if (o.y + d.y * t < w.H(o.x + d.x * t, o.z + d.z * t, o.y)) { let a = p, b = t; for (let i = 0; i < 6; i++) { const c = (a + b) / 2; o.y + d.y * c < w.H(o.x + d.x * c, o.z + d.z * c, o.y) ? b = c : a = c; } r.t = b; r.tipo = 'chao'; break; }
-  for (const v of [...G.cars, ...G.online.cars]) { if (v === G.dentro || Math.hypot(v.x - o.x, v.z - o.z) > r.t + 6) continue; const q = tiroNoCarro(v, o, d); if (q.t < r.t) { r.t = q.t; r.tipo = 'carro'; r.v = v; } for (const e of q.vid) vid.push({ ...e, v }); }
+  for (const v of [...G.cars, ...G.online.cars]) { if (v === G.dentro || Math.hypot(v.x - o.x, v.z - o.z) > r.t + 6) continue; const q = tiroNoCarro(v, o, d); if (q.t < r.t) { r.t = q.t; r.tipo = 'carro'; r.v = v; r.pneu = q.pneu; } for (const e of q.vid) vid.push({ ...e, v }); }
   const gente = (p, npc, carro) => { if (!p.zonas || p.zonaQ < G.crowd.quadro || (p.x - o.x) * d.x + (p.z - o.z) * d.z < -2) return; for (const z of p.zonas) { const t = capsula(o, d, z); if (t < r.t) { r.t = t; r.tipo = 'pessoa'; r.p = p; r.zona = z[0]; r.meio = z[7] > .1 ? LD : 1; r.npc = npc; r.carro = carro; } } };
   for (const p of G.peds) if (!p.morto) gente(p, p.fixed); for (const k in G.npc) gente(G.npc[k], true); for (const v of [...G.cars, ...G.online.cars]) if (v !== G.dentro && v.driver && v.driver !== G.P && !v.driver.morto) gente(v.driver, false, v); for (const p of G.online.list) if (!p.car && !(p.banco && p.banco.v === G.dentro)) gente(p); for (const p of G.online.agentes) if (!p.morto) gente(p); r.vid = vid.filter(e => e.t < r.t); return r;   // a bala atravessa os vidros e parte-os
 }
@@ -154,7 +155,7 @@ function dispara(G) {
     const L = dist3(boca, q), n = Math.min(W.chumbos ? 3 : 10, L | 0), u = rumo(boca, q); if (!zoom || L > 20) for (let i = 1; i <= n; i++) G.glow.emit({ ...mais(boca, u, L * i / (n + 1)), life: .05, s: W.chumbos ? .05 : .09, r: 1, gg: .85, b: .55 });
     for (const e of r.vid) { G.desprende(e.v); const k = e.v.type + e.v.x + '|' + e.k, m = furos.get(k) || 0; if (m > 1) continue; furos.set(k, m + 1); if (!m) G.snd.sfx('vidro', W.chumbos ? .7 : 1); parteVidro(e.v, e.k, e.u, e.w); G.online.vidro(e.v, e.k, e.u, e.w); if (e.v.ai?.kind === 'traffic') e.v.ai.scared = 8; }
     if (r.tipo === 'pessoa') { const g = golpe(W, r), h = quem.get(r.p); if (!h) quem.set(r.p, { r, q, d, g, m: g }); else { h.g += g; if (g > h.m) { h.m = g; h.r = r; h.q = q; } } continue; } if (!r.tipo) continue;
-    const t = r.tipo === 'chao' ? [.62, .55, .45] : [.8, .78, .73]; if (r.tipo === 'carro') { G.desprende(r.v); r.v.hp -= W.carro; chapas.set(r.v, (chapas.get(r.v) || 0) + W.carro); if (r.v.driver && r.v.ai?.kind === 'traffic') r.v.ai.scared = 6; }
+    const t = r.tipo === 'chao' ? [.62, .55, .45] : [.8, .78, .73]; if (r.tipo === 'carro' && r.pneu >= 0) { G.desprende(r.v); const de = W.boca > 1 ? .35 : 2.6; if (r.v.ai?.kind === 'traffic') r.v.ai.scared = 8; r.v.puT = performance.now(); if (fura(r.v, r.pneu, de)) { estoira(G, r.v, r.pneu, de); G.online.pneu(r.v, r.pneu, de); } } else if (r.tipo === 'carro') { G.desprende(r.v); r.v.hp -= W.carro; chapas.set(r.v, (chapas.get(r.v) || 0) + W.carro); if (r.v.driver && r.v.ai?.kind === 'traffic') r.v.ai.scared = 6; }
     for (let i = 0; i < (W.chumbos ? 1 : 4); i++) G.smoke.emit({ ...q, vx: rnd(-1, 1) - d.x, vy: rnd(.3, 1.6), vz: rnd(-1, 1) - d.z, g: 3, life: rnd(.25, .5), s: .1, grow: .5, a: .7, r: t[0], gg: t[1], b: t[2] }); if (r.tipo === 'carro') for (let i = 0; i < (W.chumbos ? 1 : 5); i++) G.glow.emit({ ...q, vx: rnd(-3, 3), vy: rnd(0, 3), vz: rnd(-3, 3), g: 9, life: .2, s: .08, r: 1, gg: .8, b: .4 });
   }
   for (const [v, n] of chapas) G.online.chapa(v, n); for (const h of quem.values()) acerta(G, h);

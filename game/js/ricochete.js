@@ -1,7 +1,7 @@
 // Luz indireta: um mapa visto de cima diz onde bate o sol (chão e fachadas) e quanto céu se vê em cada sítio; as superfícies à volta recebem essa luz de volta.
 import { THREE } from './util.js';
 import { U } from './mats.js';
-import { VIS } from './visual.js';
+import { VIS } from './aspeto.js';
 import { PU, chave, defs, LUZ_F, FOG_F, PV_PARS } from './realce.js';
 const L = 220, N = 512, VS = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 export const GI = { gH: { value: null }, gA: { value: null }, gB: { value: null }, gC: { value: new THREE.Vector4(0, 0, L, 0) }, gS: { value: new THREE.Color() }, gL: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uVn: U.vNo, gF: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, gD: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) } };

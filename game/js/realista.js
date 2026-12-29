@@ -77,10 +77,10 @@ export class Reais {
   // tipo: 1 corpo, 2 cabelo recortado, 3 cabeça, 0 sem cores
   material(o, tipo, mas, lum) {
     const m = new THREE.MeshLambertMaterial(o), D = this.dentro, L = lum.map(v => Math.max(v, .004)); m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { uNight: U.night, uCasa: D.casa.m, uCasaOn: D.casa.on, uMk: { value: mas } });
+      Object.assign(s.uniforms, { uNight: U.night, uCasa: D.casa.m, uCasaOn: D.casa.on, uCasaBox: D.casa.box, uCasaY: D.casa.y, uCasaCor: D.casa.cor, uMk: { value: mas } });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform mat4 uCasa; varying vec3 vCasa; varying vec4 vTa,vTb,vTc,vTd;').replace('#include <project_vertex>', '#include <project_vertex>\n' + D.v + '\n{ mat4 cz=getBoneMatrix(40.); vTa=cz[0]; vTb=cz[1]; vTc=cz[2]; vTd=cz[3]; }');
       const cor = tipo === 1 ? `{ vec4 mk=texture2D(uMk,vMapUv); vec3 b=diffuseColor.rgb; if(vTa.w>.5) b=mix(b,vTd.w>.5&&lu(diffuseColor.rgb)>${(L[0] * 3).toFixed(4)}?vTd.rgb:tinge(diffuseColor.rgb,vTa.rgb,${L[0].toFixed(4)}),smoothstep(.35,.65,mk.r)); if(vTb.w>.5) b=mix(b,vTd.w>.5&&lu(diffuseColor.rgb)>${(L[1] * 5).toFixed(4)}?vTd.rgb:tinge(diffuseColor.rgb,vTb.rgb,${L[1].toFixed(4)}),smoothstep(.35,.65,mk.g)); diffuseColor.rgb=b; }` : tipo === 3 ? `if(vTc.w>.5) diffuseColor.rgb=mix(diffuseColor.rgb,tinge(diffuseColor.rgb,vTc.rgb,${L[0].toFixed(4)}),texture2D(uMk,vMapUv).r);` : tipo === 2 ? `if(vTc.w>.5) diffuseColor.rgb=tinge(diffuseColor.rgb,vTc.rgb,${L[0].toFixed(4)});` : '';
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform mat4 uCasa; uniform float uCasaOn; uniform sampler2D uMk; varying vec3 vCasa; varying vec4 vTa,vTb,vTc,vTd; ' + CLAREIA).replace('#include <map_fragment>', '#include <map_fragment>\n' + cor).replace('#include <opaque_fragment>', '{ float ol=pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),4.); outgoingLight+=diffuseColor.rgb*ol*mix(.35,.08,uNight); }\n' + D.f);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform mat4 uCasa; uniform float uCasaOn; uniform vec4 uCasaBox; uniform vec2 uCasaY; uniform vec3 uCasaCor; uniform sampler2D uMk; varying vec3 vCasa; varying vec4 vTa,vTb,vTc,vTd; ' + CLAREIA).replace('#include <map_fragment>', '#include <map_fragment>\n' + cor).replace('#include <opaque_fragment>', '{ float ol=pow(1.-clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.),4.); outgoingLight+=diffuseColor.rgb*ol*mix(.35,.08,uNight); }\n' + D.f);
     }; m.customProgramCacheKey = () => 'real' + tipo + L.join(); junta(m); return m;
   }
   // medidas do boneco para este esqueleto, com os nomes que o actors.js usa
@@ -109,7 +109,7 @@ export class Reais {
     const n = c.H.j.Neck, e = k.H.olho; return { ...Q, tronco: corta(c.P[0].geo[1], [0, Q.perna, Q.O[2]], i => i <= PEITO || i === COXA || i === COXA + 3), perto: corta(k.P[0].geo[0], n, () => true), olho: [Math.abs(e[0]) - n[0], e[1] - n[1], e[2] - n[2] + .002] };
   }
   // o modelo de uma pessoa, ou nada se ainda não chegou
-  de(p) {
+  de(p) { if (p.look.pecas) return null;
     if (!this.on) return null; const d = escolhe(p), c = this.partes.get(d.c + 'c'), k = this.partes.get(d.k + 'k'); if (!c || !k) return null; let v = this.vivos.get(p.id); if (!v || v.d.c !== d.c || v.d.k !== d.k) { if (v) this.larga(v); this.vivos.set(p.id, v = this.nasce(d, c, k)); } v.d = d; return v;
   }
   nasce(d, c, k) {

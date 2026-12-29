@@ -1,5 +1,5 @@
 // árvores com tronco torto, pernadas e ramos, e copas feitas de muitos tufos pequenos em cachos
-import { VIS } from './visual.js';
+import { VIS } from './aspeto.js';
 import { rgb, lerp, clamp, hash, TAU } from './util.js';
 export function treeGeo2(w, [leaf, th, tr, crowns, tc, lc, sz], k, lo, g) {
   const A = w.A.r, r = A[leaf], one = { uv: w.one }, C = rgb(tc), L = rgb(lc), rc = (i, j) => ({ uv: [i ? r[2] : r[0], j ? r[3] : r[1]] }), ad = (a, b, t = 1) => a.map((v, i) => v + b[i] * t), len = a => Math.hypot(...a) || 1, nor = a => a.map(v => v / len(a)), cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; let sem = k * 7 + 1; const R = () => hash(sem++, k + .37);

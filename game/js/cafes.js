@@ -16,7 +16,7 @@ const CX = { alu: ALU, branco: BCO, preto: PTO, bronze: BRZ, verde: VRD, madeira
 // e: esplanada {n mesas, cad, ps chapéu, d afastamento, guarda, relva, coberta, pos}; m: outras peças [nome, u, d]
 export const CAFES = {
   // --- vistos na rua
-  1: { ar: 3, u: 9.3, v: 'D1.8 -.9 T2.5 -.4 T2.4', h: 2.55, cx: 'bronze', t: ['braco', 0x26282a, 3], l: ['sanefa', 2.6, 0], i: { chao: 0xcbb894, par: 0xf1e2c4, balc: 0x6b4327, costas: 'prat', mesas: 2, luz: 'pend' }, e: { n: 5, cad: 'rat', guarda: ['grade', 0x8d9396], d: 1.25, s: 1.95 }, m: [['ementa', 7.55, 0], ['gelad', 13.9, 0]] },
+  1: { ar: 3, u: 9.3, ml: .15, v: 'D1.8 -.9 T2.5 -.4 T2.4', h: 2.55, cx: 'bronze', t: ['braco', 0x26282a, 3], l: ['sanefa', 2.6, 0], i: { chao: 0xcbb894, par: 0xf1e2c4, balc: 0x6b4327, costas: 'prat', mesas: 2, luz: 'pend' }, e: { n: 5, cad: 'rat', guarda: ['grade', 0x8d9396], d: 1.25, s: 1.95 }, m: [['ementa', 7.55, 0], ['gelad', 13.9, 0]] },
   71: { u: 2.31, v: 'Z1.6', h: 2.35, cx: 'verde', l: ['placa', 1.9, .06], i: { chao: 0x9c5a44, par: 0xf3ead6, balc: 0x6b4327, costas: 'prat', mesas: 1, luz: 'pend' }, e: { n: 2, cad: 'verm' }, m: [['ementa', 3.75, 0]] },
   82: { u: 4.95, h: 2.35, v: 'M2.8 -2.75 D1.7', cx: 'alu', l: ['caixa', 3.6, .08], i: { chao: 0xd8cfbd, par: 0xf6ecd8, balc: 0xa9793f, costas: 'prat', mesas: 2 }, e: { n: 5, livre: 1, cad: 'alu', ps: 'verm', d: 2.3 }, m: [['gelad', 5.2, 0], ['arca', 4.55, .4]] },
   97: { u: 5.2, h: 2.2, v: 'J1.6 -.8 D1.7 -.8 J1.6', cx: 'vinho', mold: 0x8c1d25, l: ['letras', 3.4, .1], i: { chao: 0xc9c2b4, par: 0xf4efe6, balc: 0xb3202a, costas: 'prat', mesas: 2 }, e: { n: 3, cad: 'verm', ps: 'verm' }, m: [['bandeiras', 9.2, 0]] },
@@ -26,6 +26,9 @@ export const CAFES = {
   113: { u: 4.6, h: 2.15, v: 'J1.1 -1 Z1.4 -1 J1.1', cx: 'castC', l: ['placa', 2.3, .1], i: { chao: 0x9c5a44, par: 0xf1e8d2, balc: 0x5f6a35, costas: 'prat', mesas: 2, luz: 'pend' }, e: { n: 5, livre: 1, cad: 'mad', ps: 'bege', d: 3.6, eixo: 1, s: 2.9 }, m: [['barrica', 5.75, .5], ['ementa', 3.35, 0], ['vaso', 1.1, .4]] },
   114: { ed: -1, u: 1.6, h: 2.15, v: 'K2.5', cx: 'alu', t: ['braco', 0xb8182a, 1.1], i: { chao: 0xcfc8ba, par: 0xf3eee2, balc: 0xb3202a, costas: 'prat', mesas: 0 }, e: { n: 0 }, m: [['arca', 3.9, -.3], ['cavalete', -.6, .9]] },
   115: { oca: 1, alto: .13, ar: 2, u: 3.825, h: 2.5, v: 'D1.4 -2.45 D1.8', cx: 'verdeP', i: { chao: 0x9b8f7c, par: 0xefe6d2, balc: 0x4a3324, costas: 'prat', mesas: 2, luz: 'pend' }, e: { n: 0 }, m: [] },   // Café Fidalgo: o resto da frente está em fidalgo.js
+  'Cervejaria Bom Ambiente': { u: 2.3, h: 2.35, v: 'Z1.9', cx: 'verde', t: ['braco', 0xe6d8bd, 1.3], l: ['sanefa', 2.7, 0], i: { chao: 0xb9a88c, par: 0xf4ead2, balc: 0x7a4c2a, costas: 'prat', mesas: 2 }, e: { n: 0 }, m: [['ementa', 3.75, 0]] },
+  'Pizaria Cardoso': { u: 3.2, h: 2.35, v: 'P.95 -.5 J1 E1.7 J.9', cx: 'vinho', l: ['letras', 2.4, .1], i: { chao: 0xb08a68, par: 0xf3e4c6, balc: 0x7c1f27, costas: 'prat', mesas: 2 }, e: { n: 0 }, m: [] },
+  "Germano's Bar": { u: 5.9, h: 2.3, v: 'J1.2 Q1.1 -.1 W1.2', cx: 'verde', t: ['braco', 0xefe9da, 1.5], l: ['sanefa', 2.9, 0], i: { chao: 0x9c5a44, par: 0xf1e6cc, balc: 0x4a3324, costas: 'prat', mesas: 1 }, e: { n: 1, cad: 'alu' }, m: [] },
   // --- por confirmar na rua
   22: { v: 'M1.55 -.75 E1.4', cx: 'preto', l: ['letras', 2.1, .1], rev: [0x3a3d40, 0, 14, .3], i: { chao: 0x6e5a48, par: 0x8a6f5a, balc: 0x33261c, costas: 'prat', mesas: 1, luz: 'pend' }, e: { n: 2, cad: 'preto', ps: 'preto' }, m: [['ementa', 2.375, 0]] },
   76: { u: 2.45, v: 'T1.9 D1.6', cx: 'preto', l: ['caixa', 2.6, .2], i: { chao: 0x7f6a55, par: 0xd9c8ae, balc: 0x3b2c22, costas: 'prat', mesas: 1, luz: 'pend' }, e: { n: 5, cad: 'preto', coberta: [-.6, 4.7, 1.8, 5.3], relva: 1 }, m: [['cavalete', 5.6, .8]] },
@@ -54,6 +57,9 @@ export const CAFES = {
   94: { v: 'M2.4 -.2 P1', cx: 'branco', t: ['braco', 'awnR', 1.2], l: ['caixa', 3.2, .1], i: { chao: 0xcfc0a4, par: 0xf4e2bf, balc: 0x2f8f57, costas: 'prat', mesas: 1 }, e: { n: 2, cad: 'bca' }, m: [['ementa', 44.14, 0]] },
 };
 
+// quem está escrito pelo nome passa a responder também pelo número da loja
+export function cafesPorNome(T) { T.shops.forEach((s, i) => { if (CAFES[s[0]]) CAFES[i] = CAFES[s[0]]; }); }
+
 // ---------- medidas de uma frente: vãos, soleira e altura
 const chaoEm = (f, u, d) => { const x = f.x(u, d), z = f.z(u, d); return Math.max(f.w.T0(x, z) + .09, f.w.H(x, z) + .015); };   // terreno ou calçada, o que ficar por cima
 export function medida(f, s, top) {
@@ -81,7 +87,7 @@ export const vidro = (f, u0, u1, y0, y1, d) => (f.w.vidros ||= []).push([f.x(u0,
 // a sala que se vê pela montra: chão de ladrilho, balcão com vitrina, prateleiras, máquina de café, mesas, candeeiros e televisão
 function sala(f, M, sem, funda) {
   const N0 = M.N, dec = (() => { let k = 0; for (let u = M.a - .5; u < M.b + .6; u += .5) for (let d = .6; d < Math.min(funda, 4.2); d += .4) k = Math.max(k, (chaoEm(f, u, -d) - N0) / d); return Math.min(k, .16); })(), piso = d => N0 - d * dec;   // d é negativo para dentro
-  const { w } = f, DT = w.IT, FT = w.IT, k = M.K.i, H = (a, b = 0) => hash(sem + a * 1.7, b + 3.1), D = Math.min(funda, 4.2), A = Math.max(.14, M.a - .7), B = Math.min(f.L - .14, M.b + .7), L = B - A, N = piso(-D + 1.4), T = M.y1 + .32, par = rgb(k.par), ch = rgb(k.chao), bal = rgb(k.balc), tet = rgb(0xf1ece0), esc = v => v.map(t => t * .5);
+  const { w } = f, DT = w.IT, FT = w.IT, k = M.K.i, H = (a, b = 0) => hash(sem + a * 1.7, b + 3.1), D = Math.min(funda, 4.2), A = Math.max(.14, M.a - (M.K.ml ?? .7)), B = Math.min(f.L - .14, M.b + .7), L = B - A, N = piso(-D + 1.4), T = M.y1 + .32, par = rgb(k.par), ch = rgb(k.chao), bal = rgb(k.balc), tet = rgb(0xf1ece0), esc = v => v.map(t => t * .5);
   // caixa da sala: abre em leque a partir dos vãos, para que nenhuma face fique de perfil mesmo atrás da parede (via-se um risco)
   const V1 = -.75, F1 = -.6, a0 = M.a - .01, b0_ = M.b + .01, y0 = N0 - .03, tt = M.y1 + .005, X = (u, y, d) => [f.x(u, d), y, f.z(u, d)];
   for (const [g, e, esb, m] of [[f.g(w.BT), E(0, .4), esc, .03], [f.g(DT), texel(w), c => lum(w, c, .85), 0]]) {

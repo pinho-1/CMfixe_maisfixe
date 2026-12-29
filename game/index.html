@@ -63,6 +63,7 @@ select{min-height:44px;border:1px solid var(--lin);border-radius:4px;background:
 <link rel="stylesheet" href="css/fabrica.css">
 <link rel="stylesheet" href="css/stand.css">
 <link rel="stylesheet" href="css/mala.css">
+<link rel="stylesheet" href="css/estilo.css">
 </head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
@@ -72,11 +73,13 @@ select{min-height:44px;border:1px solid var(--lin);border-radius:4px;background:
   <div id="car"><b id="spd">0</b> <span>km/h</span><div id="vh"><i id="vhb"></i></div></div><div id="street"></div>
   <div id="obj"></div><div id="prompt"></div><div id="toasts" role="status"></div><div id="banner" hidden><div id="bt"></div><div id="bs"></div></div>
   <div id="dlg" hidden data-k="KeyE"><div id="dw"></div><div id="dt"></div></div>
-  <div id="carta" hidden><div id="cartah"><b id="cartat"></b><span id="cartas"></span><button id="cartax" aria-label="Fechar">✕</button></div><div id="cartal"></div><div id="cartaf" class="kb">Número ou setas e E para comprar. Q para sair</div></div>  <div id="chatw" hidden><input id="chat" maxlength="80" placeholder="Fala com quem está por perto" aria-label="Falar"></div>
+  <div id="carta" hidden><div id="cartah"><b id="cartat"></b><span id="cartas"></span><button id="cartax" aria-label="Fechar">✕</button></div><div id="cartal"></div><div id="cartaf" class="kb">Número ou setas e E para comprar. Q para sair</div></div>
+  <aside id="estilo" hidden aria-label="Personalização"></aside>
+  <div id="chatw" hidden><input id="chat" maxlength="80" placeholder="Fala com quem está por perto" aria-label="Falar"></div>
   <div id="inv"><div id="invn"></div><div id="slots" role="toolbar" aria-label="Inventário"></div></div>
-  <button id="tel-btn" type="button" aria-label="Abrir telemóvel (T)"></button>
-  <button id="tel-notif" type="button" aria-live="polite"></button>
-  <aside id="tel" aria-label="Telemóvel" aria-hidden="true"></aside>
+  <button id="tel-btn" type="button" aria-label="Abrir iPhone (T)"></button>
+  <div id="tel-notif" role="status" aria-live="polite"></div>
+  <aside id="tel" aria-label="iPhone" aria-hidden="true"></aside>
   <div id="tc"><div id="stick"><div id="knob"></div></div><div class="tm"><button data-k="KeyM">Mapa</button><button id="tel-tb" type="button">Telemóvel</button><button data-k="KeyP">Pausa</button><button data-k="KeyJ">Trabalho</button><button class="f" data-k="KeyZ">Deitar</button><button class="f" data-k="KeyX">Render</button></div>
     <div class="tb"><button class="f" id="rec" data-k="KeyR">Recarga</button><button class="f" id="mirar">Mirar</button><button class="f" id="agb" data-k="ControlLeft">Agachar</button><button data-k="KeyF">Carro</button><button data-k="KeyE">Usar</button><button class="f" id="fire" data-k="Fire">Bater</button><button class="v dir" data-k="KeyH">Buzina</button><button class="f" id="trocar" data-k="KeyQ">Trocar</button><button class="f" id="salt" data-k="Space">Saltar</button><button class="f" data-k="ShiftLeft">Correr</button><button class="v dir" data-k="Space">Drift</button><button class="v dir" data-k="Brk">Travar</button><button class="v dir" data-k="Gas">Acelerar</button><button id="lugb" data-k="KeyG">Lugar</button></div></div>
 </div>
@@ -93,7 +96,7 @@ select{min-height:44px;border:1px solid var(--lin);border-radius:4px;background:
   <details><summary>Personagem, gráficos e comandos</summary>
   <div class="row"><button class="hero" data-hero="nelo" aria-pressed="true">Nelo</button><button class="hero" data-hero="lidia" aria-pressed="false">Lídia</button></div>
   <button id="new" hidden>Começar do zero</button>
-  <dl class="keys kb"><dt>WASD</dt><dd>andar e conduzir</dd><dt>Rato</dt><dd>olhar, clicar para rematar, bater ou disparar; botão direito para apontar</dd><dt>Shift, Espaço</dt><dd>correr, saltar ou travão de mão</dd><dt>Ctrl</dt><dd>agachar: um toque, ou segurar</dd><dt>Espaço contra um muro</dt><dd>agarrar e subir, também para telhados baixos</dd><dt>Z, X</dt><dd>deitar no chão; mãos no ar, em rendição</dd><dt>F, E</dt><dd>entrar no carro pela porta mais perto; falar, comer</dd><dt>M, J, H</dt><dd>mapa, trabalho, buzina</dd><dt>Espaço a mirar</dt><dd>rolar para onde se anda</dd><dt>R</dt><dd>recarregar a arma, ou mudar o rádio no carro</dd><dt>1 a 8, Q</dt><dd>inventário: escolher, e outra vez para usar ou guardar</dd><dt>G num carro</dt><dd>passar para o volante ou mudar de lugar (ou 1 a 4); cá fora, entrar como passageiro</dd><dt>Q no carro ou na mota</dt><dd>sacar a pistola; também sai ao apontar com o botão direito</dd><dt>G, Enter</dt><dd>dançar, falar em voz alta</dd><dt>T</dt><dd>telemóvel: mensagens da sala, conversas privadas e GPS</dd></dl>
+  <dl class="keys kb"><dt>WASD</dt><dd>andar e conduzir</dd><dt>Rato</dt><dd>olhar, clicar para rematar, bater ou disparar; botão direito para apontar</dd><dt>Shift, Espaço</dt><dd>correr, saltar ou travão de mão</dd><dt>Ctrl</dt><dd>agachar: um toque, ou segurar</dd><dt>Espaço contra um muro</dt><dd>agarrar e subir, também para telhados baixos</dd><dt>Z, X</dt><dd>deitar no chão; mãos no ar, em rendição</dd><dt>F, E</dt><dd>entrar no carro pela porta mais perto; falar, comer</dd><dt>M, J, H</dt><dd>mapa, trabalho, buzina</dd><dt>Espaço a mirar</dt><dd>rolar para onde se anda</dd><dt>R</dt><dd>recarregar a arma, ou mudar o rádio no carro</dd><dt>1 a 8, Q</dt><dd>inventário: escolher, e outra vez para usar ou guardar</dd><dt>G num carro</dt><dd>passar para o volante ou mudar de lugar (ou 1 a 4); cá fora, entrar como passageiro</dd><dt>Q no carro ou na mota</dt><dd>sacar a pistola; também sai ao apontar com o botão direito</dd><dt>G, Enter</dt><dd>dançar, falar em voz alta</dd><dt>T</dt><dd>iPhone: mensagens, chamadas, trocar contactos (E por perto) e partilhar localização</dd></dl>
   <button id="mgra" type="button">Gráficos</button>
   </details>
   <p id="ipnota" class="nota" hidden>Nas salas, os jogadores ligam-se diretamente uns aos outros, por isso o endereço IP de cada um fica visível para os outros. Usa uma alcunha em vez do teu nome completo.</p>

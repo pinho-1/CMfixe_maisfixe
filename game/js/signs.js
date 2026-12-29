@@ -27,6 +27,7 @@ const CASA = {
   'Pastelaria Ibérica': G('ibérica', 'PASTELARIA', '#ecebe8', '#474b50', 's', { w: 206, h: 96, st: '' }), 'Vila Bar': G('VILA BAR', 'CAFÉ', '#1f5b3a', '#ffffff', 's', ic(copo)), 'Cafetaria J': G('CAFETARIA J', '', '#e2d9c6', '#35373a', 's', { w: 330, h: 52, st: '' }), 'Quiosque D. João I': G('Quiosque D. João I', 'CAFÉ · JORNAIS · REVISTAS', '#1d4f91', '#ffffff', 't'),
   'Sabores do Ti Pereira': G('Sabores do Ti Pereira', 'PÃO · BOLOS', '#f3e3c3', '#6b3a17', 'e', ic(espiga)), 'Casa do Benfica': G('CASA DO BENFICA', 'EM CAMPO MAIOR', '', '#b81324', 's'), 'Bar dos Bombeiros': G('BAR DOS BOMBEIROS', '', '#b5151f', '#ffffff', 's', { h: 64 }),
   'Plano B': G('PLANO B', 'RESTAURANTE', '#23402f', '#f0e6c8', 't'), 'Restaurante Trindade': G('Trindade', 'RESTAURANTE', '#23402f', '#f3d98a', 'e'), 'Super Doner Kebab': G('SUPER DONER KEBAB', '', '#f2c230', '#b3121f', 'b', { st: '', h: 72 }), 'À do Toni': G('À do Toni', 'MERCEARIA', '#f3ead6', '#6b2a1c', 'e'), 'Pizzaria Sabor Brazil': G('Sabor Brazil', 'PIZZARIA', '#1f8a4a', '#ffe34d', 't', ic(fatia)),
+  'Cervejaria Bom Ambiente': G('Cervejaria BOM AMBIENTE', '', '', '#5a4a34', 't', { h: 46 }), 'Pizaria Cardoso': G('PIZARIA CARDOSO', '', '', '#a01f26', 't', { w: 330, h: 46 }), "Germano's Bar": G("Germano's Bar", '', '', '#4a4a48', 't', { w: 300, h: 46, st: '' }),
   'Grab & Go': G('Grab & Go', 'FOOD / DRINKS', '#e2602a', '#ffffff', 't', { w: 460, h: 110 }), 'Perinuga': G('PERINUGA', 'Café Concerto', '#e6e9f0', '#3b56b8', 'b', { st: '', w: 340, h: 96 }),
   'Taberna O Ministro': G('O Ministro', 'TABERNA', '#3a2112', '#f1d9a6', 'e'), 'Raízes do Alentejo': G('Raízes do Alentejo', 'RESTAURANTE', '', '#7a3a1c', 'e'), 'Petiscos do Bairro': G('Petiscos do Bairro', '', '#8a1f1b', '#f6e7c4', 'e', { h: 64 }), 'Pizzaria Lagartini': G('Lagartini', 'PIZZARIA', '#1f7a3a', '#ffffff', 't', ic(fatia)), 'Pantanal Grill': G('Pantanal', 'GRILL', '#1f3d2b', '#f2b632', 'e'),
   'Frangos da Vila': G('Frangos da Vila', 'CHURRASQUEIRA', '#f2b632', '#8a1f1b', 't', ic(talher)), 'Hospedaria Jardim': G('Jardim', 'GELATARIA · HOSPEDARIA', '#fbf0ee', '#a83b5a', 'e', { st: 'italic bold' }), 'Palacete Encanto Maior': G('Encanto Maior', 'PALACETE', '', '#f3e2c0', 'e', { st: 'italic bold', h: 52 }), 'Restaurante Primavera': G('Primavera', 'RESTAURANTE', '#f8f4ea', '#2f7a43', 't'), 'Restaurante O Faisão': G('O Faisão', 'RESTAURANTE', '', '#5a2a17', 'e'),
@@ -34,9 +35,11 @@ const CASA = {
   'O Tarro': G('O Tarro', 'RESTAURANTE', '#6b3f20', '#f4e3b8', 'e'), 'O Forno': G('O Forno', 'RESTAURANTE', '#8a3a1c', '#fbe9c4', 'e'), 'Encontros Improváveis': G('"ENCONTROS IMPROVÁVEIS"', '', '#17181a', '#f4f4f2', 's', { h: 46 }), 'Aperta Restaurante': G('APERTA', 'RESTAURANTE', '', '#23262a', 't'), 'Bella Vitta Pizzas': G('Bella Vitta', 'PIZZAS', '#ffffff', '#c4202a', 'e', ic(fatia)), 'Car Zone copas & tapas': G('CAR ZONE', 'COPAS & TAPAS', '#1b1d1f', '#f2b632', 'b', { st: '' })
 };
 const OWN = { 'B travel': { t: 'B  travel', bg: '#1556c8', fg: '#ffffff' }, 'Papelaria Raminhas': { t: 'PAPELARIA RAMINHAS', bg: '#1f6a4a', fg: '#f2f2ea' },
+  'Talho Isabel Maria': { t: 'TALHO', bg: '#1f6a4a', fg: '#f2f2ea' }, 'K84 Barbearia': { t: 'K84 BARBEARIA', bg: '#33373b', fg: '#f2f2ee' }, 'Barbearia JR': { t: 'JR BARBEARIA', bg: '#1b1c1e', fg: '#e8dcc0' }, 'Novo Banco': { t: 'novobanco', bg: '#12808a', fg: '#ffffff' }, 'Little Katy Land': { bg: '#cdbd9c', fg: '#ffffff', f: 'e' }, 'Loja Chinesa': { t: 'LOJA CHINESA', bg: '#c8202a', fg: '#ffe34d' },
   'CTT Correios': { bg: '#df0024', fg: '#ffffff' }, 'Ponto CTT': { bg: '#df0024', fg: '#ffffff' }, 'Crédito Agrícola': { bg: '#ffffff', fg: '#0a7d3e' }, 'Caixa Geral de Depósitos': { bg: '#0a63a8', fg: '#ffffff' }, 'Universal Seguros': { bg: '#1d3f8c', fg: '#ffffff', t: 'UNIVERSAL' },
   'Amanhecer': { bg: '#1f8a3f', fg: '#ffe34d' }, 'Coviran': { bg: '#ffffff', fg: '#0a7a3b' }, 'Fidelidade': { bg: '#ffffff', fg: '#d3121f' }, 'Junta de Freguesia': { bg: '#f1ece0', fg: '#2a2724', f: 'e', t: 'JUNTA DE FREGUESIA' }, 'Camponesa Cafés': { bg: '#5b2f16', fg: '#f4d9a0', f: 'e' }, 'Cafés Silveira': { bg: '#20140d', fg: '#e9b949', f: 'e' },
-  'Casa do Benfica': { bg: '#c4122a', fg: '#ffffff' }, 'Rádio Campo Maior': { bg: '#143a6b', fg: '#ffffff' }, 'Santa Casa da Misericórdia': { bg: '#f1ece0', fg: '#5a1f1c', f: 'e' }, 'Bar dos Bombeiros': { bg: '#b5151f', fg: '#ffffff' }, 'Encanto Maior': { bg: '#f7f1e2', fg: '#7a4b25', f: 'c' }, 'Taberna O Ministro': { bg: '#3a2112', fg: '#f1d9a6', f: 'e' }
+  'Casa do Benfica': { bg: '#c4122a', fg: '#ffffff' }, 'Rádio Campo Maior': { bg: '#143a6b', fg: '#ffffff' }, 'Santa Casa da Misericórdia': { bg: '#f1ece0', fg: '#5a1f1c', f: 'e' }, 'Bar dos Bombeiros': { bg: '#b5151f', fg: '#ffffff' }, 'Encanto Maior': { bg: '#f7f1e2', fg: '#7a4b25', f: 'c' }, 'Taberna O Ministro': { bg: '#3a2112', fg: '#f1d9a6', f: 'e' },
+  'Boutique Pérola': { bg: '#276d53', fg: '#ffffff', f: 't' }
 };
 // Caça e Pesca. Letra gótica desenhada à pena: cada traço é uma linha seguida com um aparo largo a 40 graus. [largura, traços], com a linha de baixo em y = 0 e o topo das maiúsculas em 10
 const GOT = {
@@ -52,13 +55,47 @@ const MARCAS = [['TRUTA', '#1f4fa8', '#fff'], ['LEBRE', '#fff', '#c8202a'], ['RI
 const colados = (W, H, sem, l, a) => (c, w, h) => { c.save(); c.beginPath(); c.rect(-3, -3, w + 6, h + 6); c.clip(); let n = sem * 50; for (let v = 0; v < 2; v++) for (let y = -a * .3; y < h + a * .4; y += a * .62) for (let x = -l * .4; x < w + l * .3;) { const r = k => hash(++n, k), [t, f, k] = MARCAS[r(3) * MARCAS.length | 0], q = l * (.55 + r(5) * .6), b = a * (.45 + r(7) * .5); if (v && r(9) < .45) { x += q * .8; continue; } c.save(); c.translate(x + q / 2, y + a / 2 + (r(11) - .5) * a * .4); c.rotate((r(13) - .5) * .16); c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-q / 2 + 1, -b / 2 + 1.5, q, b); c.fillStyle = f; if (r(15) < .16) { c.beginPath(); c.ellipse(0, 0, q / 2, b / 2, 0, 0, 7); c.fill(); } else c.fillRect(-q / 2, -b / 2, q, b); c.strokeStyle = k; c.lineWidth = 1.4; if (r(17) < .4) c.strokeRect(-q / 2 + 2.5, -b / 2 + 2.5, q - 5, b - 5); c.fillStyle = k; let s = b * .62; c.textAlign = 'center'; c.textBaseline = 'middle'; const e = r(19) < .4 ? 'italic ' : ''; do { c.font = `${e}bold ${s}px Arial,Helvetica,sans-serif`; s *= .92; } while (c.measureText(t).width > q * .84 && s > 4); c.fillText(t, 0, 1); c.restore(); x += q * .84; } c.restore(); };
 const cartaz = (c, w, h) => { c.fillStyle = '#3c8a46'; c.fillRect(0, h * .62, w, h * .38); c.fillStyle = '#2f6a8a'; c.beginPath(); c.ellipse(w * .5, h * .48, 52, 19, -.1, 0, 7); c.fill(); c.beginPath(); c.moveTo(w * .24, h * .52); c.lineTo(w * .08, h * .34); c.lineTo(w * .1, h * .72); c.fill(); c.fillStyle = '#cfe0e4'; c.beginPath(); c.ellipse(w * .5, h * .55, 44, 9, -.08, 0, 7); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(w * .69, h * .42, 3.5, 0, 7); c.fill(); c.fillStyle = '#1d5a2c'; c.textAlign = 'center'; c.font = 'bold 17px Arial,Helvetica,sans-serif'; c.fillText('BOA PESCARIA', w / 2, 18); c.fillStyle = '#f6f3e0'; c.font = 'bold 13px Arial,Helvetica,sans-serif'; c.fillText('ISCO VIVO', w / 2, h - 12); };
 
+// Letreiro da barbearia CÜT (baseado na fotografia real): "hairstyle for man   CÜT   estética & bem-estar"
+const cutLogo = (c, w, h) => {
+  const cx = w * .455, y0 = h * .11, H = h * .79, st = Math.max(4, h * .095);
+  c.fillStyle = '#1f2124';
+  // C alto e estreito
+  const cw = h * .46, cx0 = cx - h * .95;
+  c.fillRect(cx0, y0, st, H);
+  c.fillRect(cx0, y0, cw, st);
+  c.fillRect(cx0, y0 + H - st, cw, st);
+  // Ü alto e estreito com dois pontos quadrados em cima
+  const uw = h * .46, ux0 = cx - uw / 2, dot = st * 1.15, uy0 = y0 + dot + st * .7;
+  c.fillRect(ux0 + st * .55, y0, dot, dot);
+  c.fillRect(ux0 + uw - st * .55 - dot, y0, dot, dot);
+  c.fillRect(ux0, uy0, st, y0 + H - uy0);
+  c.fillRect(ux0 + uw - st, uy0, st, y0 + H - uy0);
+  c.fillRect(ux0, y0 + H - st, uw, st);
+  // T alto e estreito
+  const tw = h * .48, tx0 = cx + h * .48;
+  c.fillRect(tx0, y0, tw, st);
+  c.fillRect(tx0 + tw / 2 - st / 2, y0, st, H);
+  // Textos laterais finos em cinzento
+  c.fillStyle = '#6c7075';
+  c.textBaseline = 'middle';
+  c.font = `300 ${Math.round(h * .25)}px "Segoe UI","Helvetica Neue",Arial,sans-serif`;
+  c.textAlign = 'right';
+  c.fillText('hairstyle for man', cx0 - h * .28, h * .53);
+  c.textAlign = 'left';
+  c.fillText('estética & bem-estar', tx0 + tw + h * .28, h * .53);
+};
 // Edifícios de referência: [chave, texto, estilo]
 const HERO = [
+  ['h_cut', '', { w: 720, h: 76, bg: '#f6f6f3', pre: cutLogo }],
+  ['h_22b', '22 B', { w: 78, h: 36, fg: '#ffffff', f: 's', st: 'bold' }],
+  ['h_cutmat', 'CÜT', { w: 120, h: 52, bg: '#1e2022', fg: '#cfd3d6', f: 's' }],
+  ['h_dhl', 'DHL', { w: 72, h: 28, bg: '#f2c400', fg: '#c8102e', f: 'b', st: 'italic' }],
+  ['h_perola', 'Boutique Pérola', { w: 360, h: 64, bg: '#276d53', fg: '#f6efe2', f: 't', bd: '#c8a45a' }],
   ['h_cont', 'CONTINENTE', { w: 700, h: 104, fg: '#e2001a', f: 'b', st: '' }], ['h_contt', 'CONTINENTE', { w: 300, h: 60, bg: '#e2001a', fg: '#ffffff', f: 'b', st: '' }], ['h_inter', 'Intermarché', { w: 520, h: 110, bg: '#f4f4f2', fg: '#d8121e', f: 'b', st: '' }], ['h_intert', 'SUPER', { w: 160, h: 50, bg: '#20201f', fg: '#ffffff' }],
   ['h_galp', 'galp', { w: 220, h: 90, bg: '#f26a1b', fg: '#ffffff', f: 't' }], ['h_sauto', 'serviço auto', { w: 460, h: 74, bg: '#f26a1b', fg: '#ffffff', f: 't', bd: '#1f5b3a' }], ['h_fds', 'Fim de semana + desconto', { w: 460, h: 80, bg: '#f7c915', fg: '#3a2c86', f: 'b' }], ['h_preco', '95   1,739\nG    1,612', { w: 180, h: 110, bg: '#15181a', fg: '#ffb43a' }], ['h_delta', 'Delta Cafés', { w: 440, h: 110, bg: '#c4122a', fg: '#ffffff', f: 'e' }], ['h_deltar', 'Delta Cafés', { w: 440, h: 100, fg: '#c4122a', f: 'e' }], ['h_par', 'Delta Cafés      Delta Cafés', { w: 512, h: 34, bg: '#b9101f', fg: '#ffffff', f: 'e' }],
   ['h_gnr', 'GUARDA NACIONAL REPUBLICANA', { w: 560, h: 46, bg: '#f3f1ea', fg: '#1d3b2a' }], ['h_gnr2', 'GNR', { w: 150, h: 80, bg: '#1e5a37', fg: '#ffffff', bd: '#e8c64a' }], ['h_cult', 'CENTRO CULTURAL', { w: 620, h: 70, fg: '#3a332b', f: 'e' }], ['h_nab', 'NABEIRO', { w: 420, h: 84, fg: '#1f7a43', f: 'b', st: '' }], ['h_tec', 'TecniDelta', { w: 360, h: 84, bg: '#5d7280', fg: '#ffffff' }],
   ['h_cub', 'CAFÉS CUBANO', { w: 560, h: 84, fg: '#e2b53c', f: 'e' }], ['h_esc', 'ESCOLA SECUNDÁRIA DE CAMPO MAIOR', { w: 640, h: 48, bg: '#eef2f5', fg: '#1d3f6c' }], ['h_cesc', 'CENTRO ESCOLAR\nCOMENDADOR RUI NABEIRO', { w: 520, h: 100, bg: '#f7f5ee', fg: '#39424a' }], ['h_pisc', 'PISCINAS MUNICIPAIS', { w: 480, h: 58, bg: '#f7f7f4', fg: '#0f6d9c' }], ['h_pcob', 'PISCINA COBERTA', { w: 440, h: 58, fg: '#0f6d9c' }],
-  ['h_est', 'ESTÁDIO CAPITÃO CÉSAR CORREIA', { w: 640, h: 56, bg: '#f7f5ee', fg: '#9c1420' }], ['h_scc', 'S. C. CAMPOMAIORENSE', { w: 460, h: 56, bg: '#a4131f', fg: '#ffffff' }], ['h_bomb', 'BOMBEIROS VOLUNTÁRIOS DE CAMPO MAIOR', { w: 640, h: 48, bg: '#f7f5ee', fg: '#b5151f' }], ['h_hotel', 'HOTEL CAMPO MAIOR', { w: 460, h: 64, fg: '#3a3f44', f: 'e' }], ['h_cc', 'CENTRO COMUNITÁRIO', { w: 440, h: 52, fg: '#1d4f9c' }],
+  ['h_pav', 'PAVILHÃO RUI NABEIRO', { w: 420, h: 40, fg: '#3f4448' }], ['h_est', 'ESTÁDIO CAPITÃO CÉSAR CORREIA', { w: 640, h: 56, bg: '#f7f5ee', fg: '#9c1420' }], ['h_scc', 'S. C. CAMPOMAIORENSE', { w: 460, h: 56, bg: '#a4131f', fg: '#ffffff' }], ['h_bomb', 'BOMBEIROS VOLUNTÁRIOS DE CAMPO MAIOR', { w: 640, h: 48, bg: '#f7f5ee', fg: '#b5151f' }], ['h_hotel', 'HOTEL CAMPO MAIOR', { w: 460, h: 64, fg: '#3a3f44', f: 'e' }], ['h_cc', 'CENTRO COMUNITÁRIO', { w: 440, h: 52, fg: '#1d4f9c' }],
   ['h_tur', 'POSTO DE TURISMO', { w: 400, h: 52, bg: '#f4efe2', fg: '#7a3a1c', f: 'e' }], ['h_lojac', 'LOJA DO CIDADÃO', { w: 400, h: 52, fg: '#20466f' }], ['h_cam', 'CÂMARA MUNICIPAL', { w: 400, h: 44, fg: '#4a4238', f: 'e' }], ['h_mus', 'MUSEU ABERTO', { w: 360, h: 50, fg: '#5a4630', f: 'e' }], ['h_lag', 'LAGAR MUSEU', { w: 320, h: 50, fg: '#5a4630', f: 'e' }], ['h_bib', 'BIBLIOTECA MUNICIPAL', { w: 420, h: 48, fg: '#5a4630', f: 'e' }],
   ['h_despt', 'O Despertar', { w: 420, h: 112, fg: '#d8402a', f: 'c', st: '' }], ['h_jinf', 'JARDIM DE INFÂNCIA', { w: 380, h: 40, fg: '#4a4f55' }], ['h_scm', 'Santa Casa da Misericórdia\nde\nCAMPO MAIOR', { w: 420, h: 104, fg: '#33383d', f: 'e' }],
   ['h_dep', 'Delta Cafés\nDepartamento Comercial', { w: 440, h: 110, bg: '#f5f3ee', fg: '#c4122a', f: 'e' }], ['h_cct', 'Contact Center Delta', { w: 400, h: 60, bg: '#c4122a', fg: '#ffffff' }], ['h_campus', 'CAMPUS RUI NABEIRO', { w: 440, h: 56, fg: '#7a2a1c' }], ['h_ji', 'O DESPERTAR\nJARDIM DE INFÂNCIA', { w: 360, h: 90, bg: '#ffffff', fg: '#d0692a', f: 't' }], ['h_clube', 'CLUBE DE SAÚDE', { w: 380, h: 56, fg: '#a4131f' }], ['h_hutch', 'HUTCHINSON', { w: 460, h: 70, fg: '#1d3f8c', f: 'b', st: '' }],

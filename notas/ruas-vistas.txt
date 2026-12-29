@@ -1,0 +1,176 @@
+# Ruas da vila, uma a uma: o que foi visto no Street View (só a olho)
+# Fecho a 29 de dezembro. A maior parte das imagens é de outubro de 2024; na Praça da República e na Bocada da Praça são de setembro de 2020.
+# rua | estado | casas anotadas de perto / casas com frente para a rua. As que não estão anotadas seguem o estilo da rua.
+
+Alcoutinas de Santa Cruz | vista | 7/49
+Avenida António Sérgio | vista | 10/17
+Avenida Calouste Gulbenkian | vista | 76/79
+Avenida Fonte das Negras | vista | 11/30
+Avenida Humberto Delgado | vista | 11/20
+Avenida da Liberdade | vista | 12/20
+Avenida dos Bombeiros Voluntários | vista | 0/1
+Avenida dos Combatentes da Grande Guerra | vista | 14/30
+Bairro da Misericórdia | vista | 2/15
+Beco Militar | sem imagens (só se vê a entrada) | 0/11
+Beco de Santa Cruz | em parte (vista a partir do Largo de Santa Cruz) | 4/6
+Beco do Chafariz | vista | 4/7
+Bocada da Praça | vista | 4/4
+Caleja | em parte (só a entrada pela Rua de Olivença) | 0/0
+Caleja de São João | em parte (só a entrada pelo Largo do Barata) | 6/11
+Costanilha de Baixo | vista | 0/9
+Estrada Militar | vista | 15/63
+Estrada da Figueira | fora da vila | 1/1
+Estrada da Senhora da Saúde | fora da vila | 2/2
+Estrada das Poças | vista | 0/15
+Estrada de Ouguela | fora da vila | 1/1
+Estrada do Bicho | fora da vila | 2/2
+Ladeira do Quartel do Tronco | vista | 0/0
+Ladeirinha de São João | vista | 5/15
+Largo Doutor Alberto Santos | vista | 1/1
+Largo Doutor António José de Almeida | vista | 4/21
+Largo Doutor Regalla | vista | 8/19
+Largo da Misericórdia | vista | 4/7
+Largo do Barata | vista | 6/19
+Largo do Barão de Barcelinhos | vista | 3/9
+Largo dos Carvajais | vista | 3/5
+Largo dos Quartéis do Tronco | vista | 1/3
+Praceta 25 de Abril | vista | 5/9
+Praceta Macau | vista | 3/5
+Praceta Saramago | vista | 5/7
+Praça Velha | vista | 8/10
+Praça da República | vista | 13/15
+Rotunda do Colégio de São João | vista | 0/0
+Rua 13 de Dezembro | vista | 13/49
+Rua 1º de Maio | vista | 17/44
+Rua 25 de Abril | vista | 69/73
+Rua 30 de Outubro | vista | 8/16
+Rua 5 de Outubro | vista | 3/17
+Rua A 1 | vista | 0/0
+Rua A 2 | vista | 0/3
+Rua A 3 | vista | 0/1
+Rua A 4 | vista | 0/3
+Rua Afonso Costa | vista | 7/32
+Rua Afonso Monroyo | vista | 3/20
+Rua Aldeia de Pastor | vista | 1/18
+Rua Amadeu da Silva | vista | 4/8
+Rua Amália Rodrigues | vista | 4/4
+Rua Antero de Quental | vista | 6/7
+Rua António Janeiro | vista | 5/10
+Rua Aristides de Sousa Mendes | vista | 1/12
+Rua Artur Bual | vista | 5/6
+Rua Ary dos Santos | vista | 4/7
+Rua Ausenda Mourato | vista | 5/6
+Rua B 5 | vista | 0/0
+Rua Bartolomeu Joannes | vista | 6/14
+Rua Canhão Botelho | vista | 4/11
+Rua Capitão Manuel António Vieira | vista | 7/24
+Rua Conde D'Avila | vista | 7/19
+Rua Cândido dos Reis | vista | 1/7
+Rua Direita | vista | 22/75
+Rua Dom Dinis | vista | 23/77
+Rua Dom João I | vista | 19/51
+Rua Dom João de Portugal | vista | 46/85
+Rua Dom Manuel de Menezes | vista | 4/12
+Rua Doutor Agrela | vista | 4/5
+Rua Doutor Carvalho Pereira | vista | 6/35
+Rua Doutor Henrique Santos | vista | 8/38
+Rua Doutor Luis Abranches | vista | 5/19
+Rua Doutor Tello da Gama | vista | 14/101
+Rua Esplanada da Fonte das Negras | vista | 5/33
+Rua Estreita | vista | 5/24
+Rua Fernando Pessoa | vista | 6/16
+Rua Filipe Pardal | vista | 4/23
+Rua Francisco Marchã | vista | 10/25
+Rua Francisco Xara | vista | 7/73
+Rua General Magalhães | vista | 6/36
+Rua General Moura e Azevedo | vista | 4/17
+Rua General Rodrigues da Costa | vista | 6/19
+Rua Gil Eanes | vista | 6/7
+Rua Gil Vicente | vista | 0/12
+Rua Gonçalves Zarco | vista | 5/29
+Rua Heróis do Ultramar | vista | 37/107
+Rua João Dubraz | vista | 3/24
+Rua João Gama Guerra | vista | 5/16
+Rua João Minas | vista | 7/44
+Rua João Rosado | vista | 4/19
+Rua João Ruivo | vista | 6/15
+Rua João de Deus | vista | 9/34
+Rua Lourenço Caiola | vista | 3/11
+Rua Luis de Camões | vista | 7/22
+Rua Major Talaya | vista | 6/26
+Rua Manuel Henrique Sardinha | vista | 7/13
+Rua Manuel Lavadinho Mourato | vista | 10/12
+Rua Marciano Cipriano | vista | 3/7
+Rua Miguel Bombarda | vista | 9/33
+Rua Nova | vista | 5/13
+Rua Pedro Álvares Cabral | vista | 1/2
+Rua Principal da Zona Industrial | vista | 2/11
+Rua Rui Nabeiro | vista | 2/18
+Rua Salgado Zenha | vista | 10/31
+Rua Salgueiro Maia | vista | 14/83
+Rua Tomás Pilar | vista | 8/27
+Rua Vasco Romão | vista | 1/18
+Rua Vasco Sardinha | vista | 6/14
+Rua Vasco da Gama | vista | 4/8
+Rua Visconde de Seabra | vista | 18/47
+Rua Vitorino Nemésio | vista | 6/7
+Rua Zeca Afonso | vista | 5/22
+Rua da Alagoa | vista | 4/26
+Rua da Costanilha Alta | vista | 13/26
+Rua da Esperança | vista | 2/7
+Rua da Guiné | vista | 3/4
+Rua da Misericórdia | vista | 6/20
+Rua da Moagem | vista | 10/66
+Rua da Poterna | vista | 4/33
+Rua da Soalheira | vista | 10/46
+Rua das Cavalariças | sem imagens (carro do Google não entra: só se veem as pontas) | 5/29
+Rua das Escolas da Fonte Nova | vista | 1/10
+Rua de Albuquerque | vista | 4/8
+Rua de Angola | vista | 6/15
+Rua de Arronches | vista | 9/20
+Rua de Badajoz | vista | 19/67
+Rua de Cabo Verde | vista | 6/7
+Rua de Degolados | vista | 3/11
+Rua de Elvas | vista | 20/94
+Rua de Moçambique | vista | 15/49
+Rua de Olivença | vista | 12/27
+Rua de Ouguela | vista | 19/48
+Rua de Portalegre | vista | 18/54
+Rua de Ramires | vista | 3/17
+Rua de Santa Beatriz da Silva | vista | 8/17
+Rua de Santa Cruz | vista | 4/8
+Rua de São Francisco | vista | 6/22
+Rua de São João | vista | 15/32
+Rua de Timor | vista | 3/5
+Rua do Brasil | vista | 4/14
+Rua do Campo da Feira | vista | 3/20
+Rua do Castelo | vista | 0/2
+Rua do Cavaleiro | vista | 4/14
+Rua do Convento | vista | 2/31
+Rua do Emigrante | vista | 29/33
+Rua do Estádio | vista | 12/42
+Rua do Nordeste | vista | 6/21
+Rua do Poço | sem imagens (só se veem as pontas e uma foto ao pé da igreja) | 5/15
+Rua dos Cooperantes | vista | 9/12
+Rua dos Quartéis | vista | 4/25
+Rua dos Torneiros | sem imagens (só se veem as pontas) | 3/18
+Ruínha de Santo António | vista | 1/5
+Travessa 25 de Abril | vista | 1/1
+Travessa Luis de Camões | vista | 2/11
+Travessa da Praça | vista | 8/8
+Travessa do Picadeiro | vista | 5/7
+Travessa dos Combatentes da Grande Guerra | vista | 8/11
+Variante Poente a Campo Maior | fora da vila | 0/0
+Variante Zona Industrial | fora da vila | 0/0
+
+## Lojas que não se conseguiu confirmar se ainda existem
+Assembleia de Deus e Bar dos Bombeiros. (O Rafael confirmou em 29/12/2026 que existem a Santa Casa, a Junta, o Mini Mercado e o Cartório.) Encerradas temporariamente: Ibérica, Aperta.
+
+## Lojas que o Maps mostra e que não estão no jogo
+A frente não se vê como loja no Street View (out. 2024), por isso não entraram: Peixaria Luisa (Rua de Elvas), Mestre Valentim (Travessa dos Combatentes 8A, a porta diz "garagem"), Grupofernandescm (Rua Nova), OC Fitness (Alameda dos Bombeiros), Conceitos de Esquina (Travessa dos Combatentes 2), Móveis Gaminha (Rua de Olivença 3B).
+Postas em 2026-12-29: Talho Isabel Maria, K84 Barbearia, JR Barbearia, Novo Banco, Loja Chinesa, Little Katy Land, Pizaria Cardoso, Germano's Bar. Na 0.24 entra-se no Novo Banco e na Loja Chinesa (interiores inventados).
+
+## Subidas das ruas, vistas a olho no Street View (29/12/2026)
+As percentagens estão em ferramentas/relevo.py (SUBIDAS). Mais inclinadas do que o jogo mostrava: Costanilha Alta, Aldeia de Pastor (com escadaria e corrimão), Vasco Romão (corrimão ao meio), General Rodrigues da Costa, do Poço, Lourenço Caiola, Major Talaya, de Ramires, Direita, Bocada da Praça, Conde D'Avila, Estrada Militar, 5 de Outubro.
+Menos inclinadas ou de nível: Vasco Sardinha, do Cavaleiro, Avenida dos Combatentes, Estrada Militar junto à Rua 13 de Dezembro.
+Já batiam certo: Ladeirinha de São João, de São João, de Santa Cruz, da Poterna, da Misericórdia, de Olivença, do Castelo, Alcoutinas, de São Francisco e as ruas novas a norte e a nascente.

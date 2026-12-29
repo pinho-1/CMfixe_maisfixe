@@ -1532,7 +1532,7 @@ export class Telemovel {
     const t = texto(d.t || '', 240);
     let loc = null;
     if (Array.isArray(d.loc) && num(d.loc[0]) && num(d.loc[1])) {
-      loc = [clamp(Math.round(d.loc[0]), -1500, 1500), clamp(Math.round(d.loc[1]), -1700, 1300), texto(d.loc[2] || 'Localização', 48) || 'Localização'];
+      loc = [clamp(Math.round(d.loc[0]), -7800, 3400), clamp(Math.round(d.loc[1]), -4800, 2300), texto(d.loc[2] || 'Localização', 48) || 'Localização'];
     }
     if (!t && !loc) return;
 
@@ -2889,6 +2889,7 @@ export class Telemovel {
       ...(G.w.hutchTrabalho ? [['Hutchinson', G.w.hutchTrabalho.entrada[0], G.w.hutchTrabalho.entrada[1], 'Trabalho na fábrica']] : []),
       ['Posto da GNR', G.post.x, G.post.z, 'Guarda'],
       ['Centro de saúde', G.hosp.x, G.hosp.z, 'Tratamentos'],
+      ...(G.w.enxara ? [['Santuário da Enxara', G.w.enxara.x, G.w.enxara.z, 'Ermida, praça e parque junto ao Xévora']] : []),
       ...G.marcos.slice(0, 6).map(m => [m.n, m.x, m.z, 'Marco da vila']),
     ];
     const vistos = new Set();

@@ -1,7 +1,7 @@
 // Número da versão, à vista no menu. Sobe sempre em cada atualização, mesmo pequena, para se saber se já foi aplicada e se estão todos na mesma.
 // É um número inteiro, para se poder comparar; no ecrã lê-se 0.6, 0.7, ... 0.10, 0.11.
-export const VERSAO = 44, versao = n => '0.' + n;
+export const VERSAO = 49, versao = n => '0.' + n;
 // o site já tem uma versão mais nova do que a que está aberta?
-export async function haNova() { try { const t = await (await fetch(new URL('versao.js', import.meta.url), { cache: 'no-store' })).text(), m = /VERSAO = 44(\d+)/.exec(t); return m && +m[1] > VERSAO ? +m[1] : 0; } catch { return 0; } }
+export async function haNova() { try { const t = await (await fetch(new URL('versao.js', import.meta.url), { cache: 'no-store' })).text(), m = /VERSAO\s*=\s*(\d+)/.exec(t); return m && +m[1] > VERSAO ? +m[1] : 0; } catch { return 0; } }
 // volta a pedir todos os ficheiros do jogo, em vez dos que o browser guardou, e recarrega
 export async function atualiza() { const L = new Set([location.href.split('#')[0], ...performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(new URL('..', import.meta.url).href))]); await Promise.allSettled([...L].map(u => fetch(u, { cache: 'reload' }))); location.reload(); }

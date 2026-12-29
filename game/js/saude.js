@@ -7,7 +7,7 @@ import { planta } from './expo.js';
 import { fac, fachada, laje, piso, guarda, trava, disco, quadro } from './entrar.js';
 import { w, BT, DT, FT, pb, beam, chao, H } from './places.js';
 import { LISO, contentor } from './casco.js';
-import { Y, Y2, X, PL, dentroSaude } from './saudedentro.js';
+import { Y, Y2, X, PL, dentroSaude, MACAS } from './saudedentro.js';
 
 const CASA = 2075; export const SAUDE = { [CASA]: { skip: 1, open: 1, nof: Array.from({ length: 24 }, (_, i) => i) } };
 const W = rgb(0xf1efe9), CZ = rgb(0x9da1a1), CZE = rgb(0x6d7375), BET = rgb(0xb9b6ae), TELHA = rgb(0xb5613a), GRAN = rgb(0xaaa398), CAPA = rgb(0x55534f), AL = rgb(0xe4e6e5), AZC = rgb(0x7f95a4), VERDE = rgb(0x1f7a55), VERM = rgb(0xc23a34), FER = rgb(0x7a4a33), PTO = rgb(0x26282a), REDE = rgb(0x9fb0a6);
@@ -34,7 +34,7 @@ export function saude() {
   const F = fac(X(0, 0), X(40, 0)), q = planta(F, Y); terreiro(); alaBaixa(); corpoAlto(); norte(); pala(); anexo(); garagem(); muros(); pt(); dentroSaude(q);
   // chão: tudo ao mesmo nível por dentro e na galeria
   piso([[4.2, 8], [17, 8], [17, 13.3], [25.4, 13.3], [26.6, 34], [26.6, 38], [25.5, 38], [25.5, 50.8], [14.1, 50.8], [14.1, 38], [4.2, 38]].map(p => X(...p)), Y); piso([[5.6, 3.2], [12.3, 3.2], [12.3, 8], [5.6, 8]].map(p => X(...p)), Y);
-  const [x, z] = X(9, 11.4); w.saude = { x, z, y: Y, rec: X(13.4, 13.6), fora: { x: X(8.6, 1.6)[0], z: X(8.6, 1.6)[1] } };
+  const [x, z] = X(9, 11.4); w.saude = { x, z, y: Y, macas: MACAS, rec: X(13.4, 13.6), fora: { x: X(8.6, 1.6)[0], z: X(8.6, 1.6)[1] } };
 }
 
 // ---------- chão do recinto

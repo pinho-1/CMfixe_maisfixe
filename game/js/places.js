@@ -72,6 +72,7 @@ export const MUROS = [
   [-307, -312, -254, -296, .95, .22, rgb(0xaca79c), 1, rgb(0xbdb8ad), 'cob', .55, rgb(0xb9b4a9)], [260, -856, 284, -785, .3, .2, CONC, 1, rgb(0xaeaaa0), 'mesh', 1.5, STEEL],
   [60, -815, 165, -690, 1.75, .3, BRICK, 0, rgb(0xa04a30)], [290, -760, 430, -540, .55, .28, W, 0, rgb(0xe6e2d8), 'bars', 1.75, STEEL], [470, -40, 505, 34, .6, .25, W, 0, rgb(0xe6e2d8), 'bars', 1.2, rgb(0xa8222a)],
   [240, -122, 316, -80, .55, .28, rgb(0x9a978f), 0, rgb(0x8d8a83), 'bars', 1.5, rgb(0x202224)],   // pátio de gravilha da Avenida dos Combatentes
+  [-360, -298, -306, -286, .5, .24, W, 0, rgb(0xe6e2d8), 'balu', .8, W], [-361, -286, -350, -281, .5, .24, W, 0, rgb(0xe6e2d8), 'balu', .8, W],   // muro da Loja Chinesa
   [-75, -765, -40, -735, .8, .3, CONC, 0, rgb(0xaeaaa0), 'mesh', 1.7, STEEL], [815, -60, 905, 60, 2.3, .4, W, 0, rgb(0xe0dcd2)], [415, 4, 480, 40, .75, .26, W, 0, rgb(0xe6e2d8), 'bars', 1.15, rgb(0x5a6064)]
 ];
 

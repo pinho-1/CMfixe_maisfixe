@@ -19,13 +19,14 @@ class Buf {
   need(k) { if (this.n + k > this.a.length) { const b = new this.a.constructor(Math.max(this.a.length * 2, this.n + k)); b.set(this.a); this.a = b; } }
   cut() { return this.a.slice(0, this.n); }
 }
+const ZERO = [0, 0, 0, 0];
 export class Geo {
   constructor(extra = {}) { this.p = new Buf(Float32Array); this.nr = new Buf(Int8Array); this.c = new Buf(Uint8Array); this.i = new Buf(Uint32Array); this.x = {}; this.sz = {}; this.nv = 0; for (const k in extra) { const b = typeof extra[k] === 'string'; this.sz[k] = b ? +extra[k][1] : extra[k]; this.x[k] = new Buf(b ? Uint8Array : Float32Array); } }
   vert(p, n, c, e = {}) {
     let b = this.p; b.need(3); b.a[b.n++] = p[0]; b.a[b.n++] = p[1]; b.a[b.n++] = p[2];
     b = this.nr; b.need(4); for (let i = 0; i < 3; i++) b.a[b.n++] = Math.round(clamp(n[i], -1, 1) * 127); b.a[b.n++] = 0;
     b = this.c; b.need(4); for (let i = 0; i < 3; i++) b.a[b.n++] = clamp(c[i] * 255 + .5, 0, 255); b.a[b.n++] = c.length > 3 ? clamp(c[3] * 255 + .5, 0, 255) : 255;
-    for (const k in this.sz) { const v = e[k], q = this.sz[k]; b = this.x[k]; b.need(q); const u8 = b.a instanceof Uint8Array; for (let i = 0; i < q; i++) { const w = q === 1 ? v : v[i]; b.a[b.n++] = u8 ? clamp(w * 255 + .5, 0, 255) : w; } }
+    for (const k in this.sz) { const v = e[k] ?? ZERO, q = this.sz[k]; b = this.x[k]; b.need(q); const u8 = b.a instanceof Uint8Array; for (let i = 0; i < q; i++) { const w = q === 1 ? v : v[i]; b.a[b.n++] = u8 ? clamp(w * 255 + .5, 0, 255) : w; } }
     return this.nv++;
   }
   idx(a, b, c) { const q = this.i; q.need(3); q.a[q.n++] = a; q.a[q.n++] = b; q.a[q.n++] = c; }

@@ -62,7 +62,7 @@ export const zonaDe = (w, name, x, z) => w.old(x, z) ? NOBRE.has(name) ? 'velho'
 export function styleFor(w, name, x, z, R) { const h = hash(x, z); if (RUA[name]) return RUA[name](R, x, h); return ZONA[zonaDe(w, name, x, z)](R, x, h); }
 
 const floorsOf = h => h < 4.6 ? 1 : h < 7.9 ? 2 : h < 10.8 ? 3 : Math.round(h / 3);
-const lit = R => R() < .42 ? .55 + R() * .45 : 0;
+const lit = R => { const a = R(); return a < .42 ? .55 + R() * .45 : a < .62 ? .05 + (a - .42) * .25 : 0; };   // os valores pequenos só acendem com a noite iluminada (VIS.noite)
 
 // Uma casa de rua: r/c com porta, janelas ou garagem, e pisos de cima com janelas e sacadas.
 export function unit(w, f, u0, u1, s, R, o) {

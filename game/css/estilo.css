@@ -1,0 +1,445 @@
+/* Painel de personalização em direto da Boutique Pérola e da CÜT Barbearia */
+#estilo {
+  position: absolute;
+  right: max(18px, 3vw);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(404px, calc(100vw - 24px));
+  max-height: calc(100vh - 28px);
+  display: flex;
+  flex-direction: column;
+  background: #0d1014eb;
+  border: 1px solid #ffffff24;
+  border-top: 4px solid var(--est-acc, #d9a441);
+  border-radius: 6px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62);
+  color: var(--cal, #ece7da);
+  text-shadow: none;
+  pointer-events: auto;
+  overflow: hidden;
+  z-index: 25;
+}
+
+#estilo.boutique {
+  --est-acc: #2f8b69;
+  --est-acc2: #41b187;
+  --est-soft: rgba(47, 139, 105, 0.22);
+}
+
+#estilo.barbearia {
+  --est-acc: #d9a441;
+  --est-acc2: #ebb95c;
+  --est-soft: rgba(217, 164, 65, 0.2);
+}
+
+.est-head {
+  position: relative;
+  padding: 13px 50px 10px 16px;
+  border-bottom: 1px solid #ffffff1a;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent);
+  flex-shrink: 0;
+}
+
+.est-head h2 {
+  font: 700 30px/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #f3efe4;
+  margin: 0;
+}
+
+.est-sub {
+  font-size: 15px;
+  color: #ffffff96;
+  margin-top: 3px;
+}
+
+.est-saldo {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: #ffffff12;
+  color: #ece7da;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.est-x {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 38px;
+  height: 38px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid #ffffff1c;
+  border-radius: 4px;
+  background: #1c2126;
+  color: #ece7da;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.est-x:hover {
+  background: #2b323a;
+}
+
+/* Separadores */
+.est-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 9px 12px 8px;
+  border-bottom: 1px solid #ffffff14;
+  flex-shrink: 0;
+}
+
+.est-tabs button {
+  flex: 1;
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1px solid #ffffff1c;
+  border-radius: 4px;
+  background: #191e23;
+  color: #d6d2c6;
+  font: 700 17px/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  touch-action: manipulation;
+}
+
+.est-tabs button:hover {
+  background: #262d34;
+}
+
+.est-tabs button.on {
+  background: var(--est-acc);
+  color: #101316;
+  border-color: transparent;
+}
+
+/* Conteúdo com scroll */
+.est-body {
+  padding: 11px 13px 12px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  flex: 1 1 auto;
+}
+
+.est-sec {
+  display: grid;
+  gap: 7px;
+}
+
+.est-sec-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #ffffff8f;
+}
+
+.est-sec-h b {
+  color: #ece7da;
+  font-size: 15px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.est-mini-btn {
+  min-height: 0;
+  padding: 4px 9px;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  border: 1px solid #ffffff28;
+  border-radius: 3px;
+  background: #1f252b;
+  color: #ece7da;
+}
+
+.est-mini-btn:hover {
+  background: #2f3840;
+}
+
+/* Grelha de estilos */
+.est-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.est-card {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  min-height: 0;
+  padding: 8px 10px;
+  border: 1px solid #ffffff1c;
+  border-radius: 4px;
+  background: #171c21;
+  color: #ece7da;
+  touch-action: manipulation;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.est-card:hover {
+  background: #222930;
+  border-color: #ffffff38;
+}
+
+.est-card.on {
+  background: var(--est-soft);
+  border-color: var(--est-acc2);
+  box-shadow: inset 3px 0 0 var(--est-acc2);
+}
+
+.est-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.est-card strong {
+  font: 700 18px/1.05 "Barlow Condensed", "Arial Narrow", sans-serif;
+  color: #f4f0e6;
+}
+
+.est-card small {
+  font-size: 13.5px;
+  line-height: 1.15;
+  color: #ffffff88;
+  font-weight: 500;
+}
+
+.est-tag {
+  font: 700 15px/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  color: #ebb95c;
+  white-space: nowrap;
+}
+
+.est-tag.tens {
+  color: #7ee29a;
+}
+
+.est-tag.gratis {
+  color: #9ec0d6;
+}
+
+/* Paleta de cores */
+.est-cores {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+}
+
+.est-cores.oito {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.est-cor {
+  position: relative;
+  min-height: 0;
+  height: 36px;
+  padding: 0;
+  border: 2px solid #ffffff26;
+  border-radius: 5px;
+  background: var(--c1, #444);
+  touch-action: manipulation;
+  transition: transform 0.1s, border-color 0.12s;
+}
+
+.est-cor.dupla {
+  background: linear-gradient(135deg, var(--c1, #111) 48%, var(--c2, #333) 52%);
+}
+
+.est-cor:hover {
+  transform: scale(1.06);
+  border-color: #ffffff88;
+}
+
+.est-cor.on {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--est-acc2);
+  transform: scale(1.06);
+}
+
+.est-cor.owned::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7ee29a;
+  box-shadow: 0 0 0 1.5px #0d1014;
+}
+
+.est-nota {
+  font-size: 14px;
+  color: #ffffff88;
+  background: #14181d;
+  border: 1px solid #ffffff12;
+  border-radius: 4px;
+  padding: 7px 10px;
+}
+
+/* Barra de rotação do boneco */
+.est-rot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-top: 1px solid #ffffff14;
+  background: #0a0d10;
+  flex-shrink: 0;
+}
+
+.est-rot button {
+  min-height: 34px;
+  padding: 4px 12px;
+  font-size: 16px;
+  border-radius: 4px;
+  background: #1a2026;
+  border: 1px solid #ffffff1e;
+}
+
+.est-rot span {
+  flex: 1;
+  text-align: center;
+  font-size: 14px;
+  color: #ffffff80;
+}
+
+/* Rodapé com resumo e botões */
+.est-foot {
+  padding: 10px 13px 12px;
+  border-top: 1px solid #ffffff1c;
+  background: #11151a;
+  display: grid;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.est-resumo {
+  display: grid;
+  gap: 3px;
+  font-size: 15px;
+  color: #ffffffa6;
+}
+
+.est-lin {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.est-lin b {
+  color: #ece7da;
+}
+
+.est-tot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: 4px;
+  border-top: 1px solid #ffffff14;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.est-tot b {
+  font: 700 26px/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  color: var(--est-acc2);
+}
+
+.est-tot b.falta {
+  color: #ff6b60;
+}
+
+.est-acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.est-acoes .est-cancel {
+  min-height: 44px;
+  padding: 0 14px;
+  background: #1f252b;
+  color: #ece7da;
+}
+
+.est-acoes .est-ok {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  background: var(--est-acc);
+  color: #0e1114;
+  font: 700 21px/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.est-acoes .est-ok:hover:not(:disabled) {
+  background: var(--est-acc2);
+}
+
+.est-acoes .est-ok:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Enquanto o provador ou a cadeira do barbeiro está aberto, limpa o HUD à volta */
+body.estilo-on #mini,
+body.estilo-on #hp,
+body.estilo-on .nd,
+body.estilo-on #inv,
+body.estilo-on #prompt,
+body.estilo-on #tc,
+body.estilo-on #tel-btn,
+body.estilo-on #cross,
+body.estilo-on #obj {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+@media (max-width: 780px) {
+  #estilo {
+    right: 10px;
+    left: 10px;
+    top: auto;
+    bottom: 10px;
+    transform: none;
+    width: auto;
+    max-height: 52vh;
+  }
+  .est-head {
+    padding: 9px 46px 7px 12px;
+  }
+  .est-head h2 {
+    font-size: 24px;
+  }
+  .est-body {
+    padding: 9px 11px;
+    gap: 9px;
+  }
+  .est-cor {
+    height: 32px;
+  }
+  .est-rot {
+    padding: 5px 10px;
+  }
+  .est-foot {
+    padding: 8px 11px 10px;
+  }
+}

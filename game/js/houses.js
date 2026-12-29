@@ -2,6 +2,7 @@ import { rgb, clamp, lerp, hash, rng } from './util.js';
 import { E } from './mats.js';
 import { vista, tom, parecidas, pano, cabos, frenteDeCafe } from './fachada.js';
 import { CAFES, frenteCafe, furosDe } from './cafes.js';
+import { CASA_BOUTIQUE, LOJA_BOUTIQUE, frenteBoutique } from './boutique_frente.js';
 
 const K = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, rgb(v)]));
 // Paleta tirada a olho das ruas: caiado, ocre, cinza, mármore de Estremoz, granito, verdes e castanhos das portas.
@@ -139,12 +140,12 @@ export async function houses(w, tick, SPEC = {}) {
     let eI = 0;
     for (let i = 0; i < n; i++) {
       const p = P[i], q = P[(i + 1) % n], F = new Fac(w, p, q), L = F.L, f = +fl[i]; B.F.push(F); let nm = -1, sa = 0, sb = 0, side = 0; if (f === 2) { nm = en[4 * eI]; sa = en[4 * eI + 1]; sb = en[4 * eI + 2]; side = en[4 * eI + 3]; eI++; } F.nm = nm; F.sa = sa; F.sb = sb; F.side = side; F.fl = f;
-      if (L < .05) continue; if (!(sp.open && sp.nof.includes(i))) { const e = w.addEdge(p[0], p[1], q[0], q[1], eave + 1); if (e && teto) e.tel = teto; if (sp.oca) (w.ocas ||= []).push(e); } if (sp.skip) continue;
+      if (L < .05) continue; if (!(sp.open && sp.nof.includes(i))) { const e = w.addEdge(p[0], p[1], q[0], q[1], eave + 1); if (e && teto) e.tel = teto; if (sp.oca) (w.ocas ||= []).push(e); if (bi === CASA_BOUTIQUE && i === 3) w.boutiqueEdge = e; } if (sp.skip) continue;
       const at = u => [p[0] + F.dx * u, p[1] + F.dz * u], top = u => RY(at(u)) + par;
       // cortes onde o telhado muda de água
       const cs = [0, L]; if (!flat) for (let j = 0; j < PL.length; j++) for (let k = j + 1; k < PL.length; k++) { const v = u => { const o = at(u); return PL[j][2] - PL[j][0] * o[0] - PL[j][1] * o[1] - (PL[k][2] - PL[k][0] * o[0] - PL[k][1] * o[1]); }, v0 = v(0), v1 = v(L); if (v0 * v1 < 0) { const u = L * v0 / (v0 - v1), o = at(u), m = PL[j][2] - PL[j][0] * o[0] - PL[j][1] * o[1]; if (PL.every(z => z[2] - z[0] * o[0] - z[1] * o[1] > m - .01) && u > .05 && u < L - .05) cs.push(u); } }
       if (V) {
-        cs.sort((x, y) => x - y); const Rv = rng(hash(bi + .7, i * 3.1)), sTop = V.n > 1 ? eave - (V.n - 1) * Math.min(3.15, (eave - F.gy(L / 2) - .25) / V.n) : eave, used = f === 2 && sh.has(bi) ? sh.get(bi).filter(x => x[4] === i).map(x => CAFES[x[0]] ? frenteCafe(w, F, x, sTop, B, V.n < 2 ? sTop - (V.pil ? .5 : .3) : !V.syn && /[b[{]/.test((V.E?.[i] || '').split('|')[1] || '') ? sTop - .2 : sTop + .62) : shopFront(w, F, x, Rv, sTop)) : [];
+        cs.sort((x, y) => x - y); const Rv = rng(hash(bi + .7, i * 3.1)), sTop = V.n > 1 ? eave - (V.n - 1) * Math.min(3.15, (eave - F.gy(L / 2) - .25) / V.n) : eave, used = f === 2 && sh.has(bi) ? sh.get(bi).filter(x => x[4] === i).map(x => CAFES[x[0]] ? frenteCafe(w, F, x, sTop, B, V.n < 2 ? sTop - (V.pil ? .5 : .3) : !V.syn && /[b[{]/.test((V.E?.[i] || '').split('|')[1] || '') ? sTop - .2 : sTop + .62) : x[0] === LOJA_BOUTIQUE ? frenteBoutique(w, F, x, sTop) : shopFront(w, F, x, Rv, sTop)) : [];
         if (V.syn && f === 2) {
           const nu = unidades(L, fz, old); for (let k = 0; k < nu; k++) { const ua = L * k / nu, ub = L * (k + 1) / nu, l = ub - ua, Rk = rng(hash(bi + .53, i * 7 + k)), S = l < 3.4 ? null : nu === 1 && Math.abs(L - Lm) < .01 ? V : PAR(Rk, nm >= 0 ? w.names[nm] : ruaP, zonaP, V.n, l, nu === 1 || k === 0 && L === Lm ? V : null), F2 = nu === 1 ? F : new Fac(w, at(ua), at(ub)); if (S && old) S.velha = 1; const lj = used.some(u => u[2] && u[1] > ua && u[0] < ub), semV = t => lj && t ? t.split('|').map((r, k) => k === 1 ? r.replace(/[[\]{}]/g, ' ').replace(/\bb\b/g, 'w') : r).join('|') : t; // por cima do letreiro não há varanda
             vista(w, F2, S ? { ...S, E: { [i]: semV(S.E) } } : { ...V, E: { [i]: '' } }, { i, f, eave, mn, top: u => top(u + ua), cs: [0, ...cs.filter(u => u > ua + .05 && u < ub - .05).map(u => u - ua), l], flat, par, seed: hash(bi, i * 5 + k), R: Rk, nm, sa: lerp(sa, sb, ua / L), sb: lerp(sa, sb, ub / L), side, used: used.map(([p, q, b]) => [p - ua, q - ua, b?.map(h => ({ ...h, a: h.a - ua, b: h.b - ua }))]) }); } continue; }

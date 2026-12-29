@@ -1,3 +1,4 @@
+import { cafesPorNome } from './cafes.js';
 import { THREE, Geo, Tiles, rgb, clamp, lerp, hash, TAU } from './util.js';
 import { details, signs } from './atlas.js';
 import { pavimentos } from './pisos.js';
@@ -7,7 +8,6 @@ import { tom, muros } from './fachada.js';
 import { SHOPSIGN } from './signs.js';
 import { places, SPEC, MUROS } from './places.js';
 import { street, mobilia } from './street.js';
-import { definicao } from './grafico.js';
 import { PR as NIVEL } from './nivel.js';
 import { vaos } from './vaos.js';
 import { treeGeo2 } from './copas.js';
@@ -21,6 +21,10 @@ import { relevoParque, noPatamar, preparaParque, acabaParque } from './parque.js
 import { relevoMiranda, preparaMiranda, acabaMiranda } from './mirandacar.js';
 import { relevoSebastiao, acabaSebastiao } from './saosebastiao.js';
 import { preparaZeca, relevoZeca, acabaZeca } from './zecaafonso.js';
+import { preparaMuseus } from './museus.js';
+import { preparaPorta, relevoPorta, acabaPorta } from './portavila.js';
+import { preparaConvento } from './convento.js';
+import { preparaCantos } from './cantos.js';
 import { preparaJulius } from './julius.js';
 import { preparaAvenida, acabaAvenida } from './avenida.js';
 import { preparaIberica } from './iberica.js';
@@ -39,10 +43,13 @@ export async function loadWorld(scene, onp, small = false) {
   const tex = await new THREE.TextureLoader().loadAsync('data/ground.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const tick = () => new Promise(r => setTimeout(r, 0)); await tick();
   const { x0, z0, size, n: N } = T, CELL = size / N, hh = Float32Array.from(T.h, v => v / 50);
-  limpa(T); preparaB5(T); preparaFabricas(T); preparaGarrancho(T); preparaJulius(T); preparaAvenida(T); preparaIberica(T); preparaCafetariaJ(T); preparaCamelo(T); preparaLar(T); preparaCoracao(T); preparaAlameda(T); preparaCultural(T); preparaParque(T); preparaMiranda(T); preparaZeca(T); relevoMiranda(hh, N, x0, z0, CELL); relevoSebastiao(hh, N, x0, z0, CELL); relevoZeca(hh, N, x0, z0, CELL); const parque = relevoParque(hh, N, x0, z0, CELL), malha = relevo(hh, N, x0, z0, CELL); relevoFabricas(malha, N, x0, z0, CELL);
+  limpa(T); preparaB5(T); preparaFabricas(T); preparaGarrancho(T); preparaJulius(T); preparaAvenida(T); preparaIberica(T); preparaCafetariaJ(T); preparaCamelo(T); preparaLar(T); preparaCoracao(T); preparaAlameda(T); preparaCultural(T); preparaParque(T); preparaMiranda(T); preparaZeca(T); preparaMuseus(T); preparaPorta(T); preparaConvento(T); preparaCantos(T); relevoPorta(hh, N, x0, z0, CELL); relevoMiranda(hh, N, x0, z0, CELL); relevoSebastiao(hh, N, x0, z0, CELL); relevoZeca(hh, N, x0, z0, CELL); const parque = relevoParque(hh, N, x0, z0, CELL), malha = relevo(hh, N, x0, z0, CELL); relevoFabricas(malha, N, x0, z0, CELL);
+  // muros, portões e anexos entre casas (tapa.py): os espaços que o mapa deixava vazios
+  for (const [k, ...c] of T.tapa || []) if (k === 'b') T.b.push([3, c[0], 0, '2000', c[1], [-1, 0, 0, 0]]); else (k === 'm' ? T.gw : T.gates).push(c);
+  T.shops.push(...T.novas || []); cafesPorNome(T);
   const w = { T, x0, z0, size, names: T.names, group: new THREE.Group(), lamps: [], cull: [], roads: [], nodes: T.nodes.map(([x, z]) => ({ x: x / 10, z: z / 10, e: [] })), night: [] };
   scene.add(w.group);
-  w.A = details(definicao(small)); await tick(); w.S = signs(small ? .6 : 1, T.names.map((n, i) => ['r' + i, n]), SHOPSIGN(T)); onp(.35, 'A assentar os cubos e a calçada'); await tick();
+  w.A = details(NIVEL.folha); await tick(); w.S = signs(small ? .6 : 1, T.names.map((n, i) => ['r' + i, n]), SHOPSIGN(T)); onp(.35, 'A assentar os cubos e a calçada'); await tick();
   U.pedra.value = await pavimentos(small, tick);
 
   // --- relevo
@@ -118,7 +125,7 @@ export async function loadWorld(scene, onp, small = false) {
       if (e.bot || e.largo || e.L < .35 || !e.th && !e.tel) continue; const rx = x - e.ax, rz = z - e.az, t = clamp(rx * e.dx + rz * e.dz, 0, e.L), qx = e.ax + e.dx * t, qz = e.az + e.dz * t, vx = qx - x, vz = qz - z, d = Math.hypot(vx, vz) || .001, dist = d - e.th; if (e.tel && rx * -e.dz + rz * e.dx < 0) continue; if (dist > bd || dist < -.2 || (vx * S + vz * C) / d < .55) continue;
       let nx = vx / d, nz = vz / d; if (t > .02 && t < e.L - .02) { const s = Math.sign(nx * -e.dz + nz * e.dx) || 1; nx = -e.dz * s; nz = e.dx * s; } const top = e.tel ? e.tel.y([qx, qz]) + e.tel.par : cume(e, t); if (top - y < min || top - y > max) continue;
       const fino = !e.tel && e.th < .09, l = e.tel ? .42 : fino ? .5 : 0, lx = qx + nx * l, lz = qz + nz * l; let ly = e.tel ? Math.max(w.H(lx, lz, y), e.tel.y([lx, lz])) : Math.max(top, w.H(lx, lz, top)); if (ly > top + .9) continue; const p = w.push(lx, lz, .2, ly + .3); if (p.n) continue;
-      bd = dist; b = { x: qx, z: qz, dx: nx, dz: nz, g: e.th, top, lx, ly, lz, salta: fino && w.H(lx, lz, y) < top - .3 }; if (fino && !b.salta) b.ly = Math.max(w.H(lx, lz, y), Math.min(ly, top)); }
+      bd = dist; b = { x: qx, z: qz, dx: nx, dz: nz, g: e.th, tel: !!e.tel, top, lx, ly, lz, salta: fino && w.H(lx, lz, y) < top - .3 }; if (fino && !b.salta) b.ly = Math.max(w.H(lx, lz, y), Math.min(ly, top)); }
     return b;
   };
   let stamp = 0;
@@ -300,7 +307,7 @@ export async function loadWorld(scene, onp, small = false) {
   // --- casas, edifícios próprios de Campo Maior e mobiliário das ruas
   await houses(w, tick, SPEC); onp(.68, 'A erguer o castelo e a Matriz'); await tick();
   mobilia(w); places(w); onp(.78, 'A pendurar placas e letreiros'); await tick();
-  street(w); acabaB5(); acabaFabricas(); acabaGarrancho(); acabaAvenida(); acabaCultural(); acabaParque(); acabaMiranda(); acabaSebastiao(); acabaZeca(); vidros(w); await tick();
+  street(w); acabaB5(); acabaFabricas(); acabaGarrancho(); acabaAvenida(); acabaCultural(); acabaParque(); acabaMiranda(); acabaSebastiao(); acabaZeca(); acabaPorta(); vidros(w); await tick();
   flush(BT, M.wall, { cast: true }); flush(DT, M.cut, { far: 430 }); flush(FT, M.cut, { far: 150 }); flush(IT, M.dentro, { far: 130 }); flush(GT, M.sign, { far: 380, norec: true });
   for (const a of LT.values()) { if (!a.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(a), 3)); g.computeBoundingSphere(); const m = new THREE.LineSegments(g, M.line); m.userData.far = 190; w.cull.push(m); w.group.add(m); } LT.clear();
   onp(.88, 'A plantar plátanos e laranjeiras'); await tick();

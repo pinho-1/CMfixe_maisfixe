@@ -521,7 +521,7 @@ B (3052 lado NE) n=5 h=14.7; A n=3 h=10.5; C n=3 h=10; D n=3 h=9.7; ver mapa.md
 ## Rua Dom Dinis, 2.ª volta (cubos claros; passeio de calçada clara com retângulos de cubos escuros às portas)
 2846 n=2 r=gable w=branco gr=preto d=castanho E1="{d w d w}|{b b b b}" grade=.9:preto
 2519 n=1 h=4.6 r=flat p=.5 w=branco G=verdeM pil=pedra gr=preto E2=". . G" E1="w w d w ."
-2520 n=2 r=gable w=branco u=bco gr=preto toldo creme E1="V d V|b w b"
+2520 n=2 r=gable w=branco u=bco gr=preto toldo creme E1="G . .|b w b" bar do Germano
 2526 n=1 r=gable w=branco d=castanho E0="d w w"
 2527 n=2 r=gable w=branco gr=preto E0="d w G|b w"
 2639 n=2 r=gable w=branco b=verdeE:.8 f=branco pil=verdeE u=castanho d=castanho gr=preto E1="d w d .|a w ."
@@ -933,3 +933,97 @@ B (3052 lado NE) n=5 h=14.7; A n=3 h=10.5; C n=3 h=10; D n=3 h=9.7; ver mapa.md
 2834 n=1 h=3.6 r=gable w=branco b=marmB:.6 u=bco d=branco gr=bco E0="w . w"
 568 n=1 h=3.7 r=hip w=branco b=bege:.6 u=castanho d=castanho v=rail2.castanho E0="w {w d w} w"
 3563 n=1 h=3.1 r=flat p=.3 w=branco f=ocre b=cinza:.5 G=verdeE d=verdeE E0=". . w . . G2 . . w . ."
+## Ruas e casas que faltavam ver (vistas a 29 de dezembro). Travessa e Bocada da Praça, Praça da República
+1558 n=2 r=gable w=branco b=bege:1 f=bege d=castanho gr=preto E1="s a . d|b . b ."
+906 n=2 r=gable w=branco f=ocre d=castanho gr=preto E0=". d . d|. b . w"
+1557 n=2 r=gable w=branco d=castanho E0="d w d|b . w"
+1556 n=2 r=gable w=branco d=castanho gr=preto E0="w d w|b w b"
+902,901 n=2 r=gable w=branco d=castanho gasto, reboco caído E1="w d w . w|w w . w"
+944 n=2 r=gable w=branco d=castanho E0="d w d|b w b"
+865 n=2 r=gable w=branco f=pedra d=castanho G=verdeE gr=preto chaminé E1="w W G d D|b b . w"
+866 n=3 r=gable w=branco u=winE.verdeE d=castanho gr=preto E1="w d w w|b b b|w w w"
+867 n=3 r=gable w=branco d=castanho E1="w d|b b|w w"
+873 n=2 h=7.6 r=gable w=branco f=ocre u=winD.castanho d=castanho G=castanho gr=preto v=rail.preto E1="d G . G|b b . b"
+913 n=2 h=8.4 r=gable w=branco f=pedra u=winD.verde g=winB.bco d=verdeE gr=preto v=rail.preto E1="w d d w d w d|b b w b b w b"
+909 n=2 h=7.6 r=gable w=branco f=branco u=winD.verde g=winD.verde d=verdeE gr=preto v=rail.preto E5="G w d w|. b . b"
+## Rua do Convento (norte) e Travessa do Picadeiro
+986 n=2 h=6 r=gable w=branco pil=pedra gr=preto E3=". w d|. s ."
+1137 n=1 h=3.4 r=flat p=.3 w=branco b=azul:.45 f=azul pil=azul u=verdeE E0="s"
+1130 n=2 r=gable w=branco b=azulF:.9 d=azulF E2=". d ."
+1131 n=1 h=4.6 r=gable w=branco b=azulF:.9 d=azulF G=azulF E2=". . . G . ."
+1133 n=1 r=gable w=branco f=azul d=castanho E0="s d"
+## Largo do Barata, São João e Largo de Santa Cruz
+3704 n=2 h=6.6 r=gable w=branco b=cinza:.85 f=cinza u=bco d=branco G=branco E1="G . d|W . ."
+3705 n=2 h=6.4 r=gable w=branco b=cinza:.85 f=cinza u=bco G=castanho E0="G|w"
+3750 n=2 h=6.2 r=gable w=branco b=ocre:.85 f=ocre d=castanho gasto E2="d|w"
+3624 n=2 r=gable w=branco b=cinzaE:.4 f=cinza u=bco E0=". w|w w"
+3626 n=2 h=6.6 r=gable w=branco b=cinzaE:.4 f=cinza u=bco G=castanho E1="G|w"
+## Rua 25 de Abril e Rua do Emigrante
+1767 n=2 r=gable w=#d8c79c d=castanho G=castanho v=rail.preto muro=.6:pedra E0="G d W|w {b w b}"
+1636 n=2 h=6.9 r=gable w=branco u=bco d=verdeE gr=preto chaminé muro=1.7:branco E1="w d w|b . w"
+1647 n=2 r=gable w=branco b=bege:3 u=bco d=branco G=cinzaC v=rail.preto E2="W . d G|W l {b b}"
+1749 n=2 r=gable w=branco b=ocreV:.6 f=ocreV u=bco d=verdeE v=rail.preto gr=preto E1="d s d w|w . b w"
+1757 n=2 r=flat p=.4 w=branco b=cinzaE:.55 f=cinzaE u=bco gr=preto E0="w|w" E5=".|w"
+2736 n=2 h=6.8 r=flat p=.5 w=#cbbd94 b=amarelo:2.9 u=bco d=branco v=rail.preto E4="w d w|b l w"
+2549 n=2 r=flat p=.4 w=branco u=bco g=winD.preto d=preto v=rail2.verde AC E1="s . d . w|[b . b . w]"
+2523 n=2 r=gable w=branco b=tijolo:2.4 u=bco v=rail.preto muro=.9:rosado grade=.35:preto E0="G . w|. b w"
+2989 n=2 h=6.8 r=flat p=.35 w=#e6d3a0 u=bco d=castanho v=rail2.bco muro=.7:marm E0="d W W . W|l [W b W] W"
+2991 n=2 h=6.8 r=flat p=.35 w=branco u=bco d=castanho v=rail.preto muro=.9:branco E0="d . w w|w . [b b]"
+3066 n=2 r=gable w=branco u=verdeE d=verdeE muro=.9:branco grade=.6:preto E0="w d w|w . b"
+3044 n=2 r=gable w=branco f=ocre u=bco d=castanho muro=.7:marm laranjeiras arcos E2="w d w|{b b} ."
+## Avenida Calouste Gulbenkian, casas soltas
+2570 n=2 r=flat p=.35 w=branco u=bco v=rail.preto E3="w|b"
+2982 n=2 h=6.2 r=gable w=branco u=verdeE d=verdeE muro=.7:branco grade=.6:verdeE E5="w d|. b"
+2229 n=2 r=hip w=branco u=castanho d=castanho v=rail.castanho muro=1:pedra beirado largo E1="d . W . w .|. [b W] . [b w] ."
+3057 n=2 r=hip w=branco u=winD.castanho d=castanho v=rail.preto muro=.6:pedra grade=.5:castanho E2=". a a|. a ."
+3313 n=2 r=hip w=branco b=cinzaE:.4 u=preto d=preto v=rail.preto muro=.75:#4a4c50 grade=.4:preto E2="w d w|[b b b]"
+3339 n=3 h=9.2 r=flat p=.4 w=branco u=castanho d=castanho v=rail2.castanho muro=.7:branco E1="w d w|[w b w]|[b w b]"
+3433 n=2 h=6.9 r=flat p=.35 w=branco f=vinho u=castanho d=branco G=castanho v=rail2.preto muro=.6:branco grade=.45:preto E1="G . . D . d w|[b b b] . [w w w]"
+## Zona industrial, São Pedro e Rua dos Cooperantes
+2174 n=2 h=6.6 r=flat p=1.1 w=branco b=branco:.5 u=bco d=vidro muro=.6:branco grade=.6:preto E0="V V D V V|W W W W W"
+3396 n=2 r=flat p=.5 w=branco b=gran:.35 f=gran u=verdeE G=verdeE v=balu.bco E2="G w|{b} ."
+3357 n=2 r=gable w=branco u=bco muro=.9:branco grade=.5:preto árvores E2="w d w w|w b w w"
+3421 n=2 r=gable w=#e6dfd2 u=verdeE d=verdeE G=verdeE AC muro=.7:cinza cobogo E0="P W d W G|b W {W} W W"
+2295 n=2 r=gable w=branco u=verdeE E0=". . . w|. w s s"
+2493 n=2 r=gable w=branco b=marmB:.9 u=bco d=castanho v=rail.preto muro=.9:marm laranjeiras E5="w d w|[b . w]"
+2494 n=2 r=gable w=branco u=bco d=castanho chaminé muro=.9:pedra laranjeiras E0="W . d w|w w . W"
+2495 n=1 h=3.7 r=gable w=branco u=bco d=branco laranjeiras E0="s s d"
+2273 n=2 r=gable w=branco b=mosaico:1 d=verdeE G=castanho v=rail2.preto E0=". . . G D w|. . . . . b"
+2309 n=2 h=7.5 r=gable w=branco u=verdeE d=verdeE G=verdeE E3="G D d|w w"
+## Rua Professora Ausenda
+584 n=1 h=3.4 r=hip w=branco u=verdeE muro=.6:branco grade=.6:verdeE E0="P w w"
+590 n=1 r=hip w=branco d=castanho E1=". d"
+589 n=2 r=hip w=branco
+559 n=1 h=3.8 r=hip w=branco b=pedra:.6 f=pedra u=verdeE d=verdeE chaminé muro=1:pedra E0="w . d . w"
+582 n=1 h=3.8 r=hip w=branco b=tijolo:.5 u=verdeE d=verdeE AC muro=.9:tijolo grade=.45:preto E0="P . w . w . w"
+## Rua Ary dos Santos, Vitorino Nemésio, Amália Rodrigues, Marciano Cipriano, Guiné
+3275,3276,3274,3261 n=4 r=flat p=.5 w=branco u=verdeE G=verdeE v=rail.preto
+3189 n=2 h=6.4 r=flat p=.3 w=branco u=verdeE v=balu.bco muro=2:branco E0="w w w w . .|. {b b} . . ."
+3262 n=1 r=gable w=branco u=verdeE muro=2:branco E2=". w ."
+3263 n=2 r=gable w=branco u=verdeE muro=2:branco E3=". w w|w . w"
+3273 n=2 r=hip w=branco u=verdeE d=verdeE muro=.8:pedra grade=.5:verdeE telhadinho E2="w d w|w b w"
+3194 n=2 r=hip w=branco b=gran:1.3 f=pedra d=castanho v=rail2.azulF E1="G W P|. w {b}"
+3203 n=2 r=gable w=branco b=gran:.8 muro=.6:branco grade=.5:azulF
+3187 n=2 r=hip w=#f0ebdc u=bco d=castanho G=verdeE telhadinho muro=.8:branco grade=.6:verdeE E3="G d W|. s W"
+3295 n=2 r=gable w=branco b=tijolo:2.4 d=castanho G=verdeE v=rail.preto E0="G G d|{b b} w"
+## Rua Manuel Lavadinho Mourato, Gil Eanes e Artur Bual
+3415,3414,3413 n=2 r=gable w=branco u=bco d=castanho muro=.7:tijolo E2="w P w|w w w"
+3416,3425 n=2 r=gable w=branco u=bco d=castanho muro=.7:branco E0="w P|W w"
+3348 n=2 r=gable w=branco u=verdeE d=verdeE muro=1.5:pedra E0="w P d w|W W w"
+3417 n=2 r=gable w=branco
+2453 n=2 r=gable w=creme b=mosaico:1 d=cinzaP E0=". d"
+2455 n=2 r=gable w=branco E0=". w"
+2456 n=1 h=3.2 r=gable w=branco G=verdeE E2="G G"
+3832,3833 n=2 r=gable w=branco f=ocre u=verdeE d=castanho gr=preto v=rail.preto E1="D w|{b} w"
+3827 n=2 r=gable w=branco f=tijoleira b=tijoleira:.5
+3792 n=2 r=gable w=branco u=verdeE E1="w w|w w"
+## Fora da vila
+533 n=1 h=3.6 r=hip w=branco u=bco beirado largo muro=.5:branco grade=1.2:verdeE E0="w . w . w . w"
+517 n=1 h=4.4 r=flat p=.1 w=#b59d80 gasto E1=". . . o . . ."
+528 n=1 h=4.4 r=flat p=.1 w=#b9b3a6 b=tijolo:1.2 gasto árvores E0=". . ."
+3517 n=1 h=3 r=gable w=branco b=ocre:.6 G=verdeE E3="G"
+3518 n=1 h=3.8 r=gable w=branco u=bco d=branco palmeiras sebe E0="w w d"
+3452 n=1 h=4.2 r=gable w=branco u=bco G=verdeE sebe E0="G G . w . W . w"
+## Largo de Santa Cruz n.º 6 e casa ao lado
+3566 n=2 h=6 r=flat p=.35 w=branco b=pedra:.5 f=ocre u=verdeE d=verdeE G=verdeE v=rail.verdeE E2="d G|. b"
+3662 n=1 h=3.2 r=flat p=.8 w=branco b=pedra:.4 f=ocre G=verdeE E2=". G"

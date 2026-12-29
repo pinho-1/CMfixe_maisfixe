@@ -26,7 +26,7 @@ function acessorios(Q) {
   const risca = (geo, m, s, y0, y1, r) => { const L = []; for (let i = 0; i <= 14; i++) { const y = y0 + (y1 - y0) * i / 14, q = [-.2, .2].map(a => { const v = raio(geo, [0, y, 0], [s * Math.cos(a), 0, Math.sin(a) * s]); return pt(m, [v[0] * 1.07, v[1], v[2] * 1.07]); }); L.push(q); } faixa(L, r); };
   const peca = (par, x, y, z, rx, rz, len, r) => { const o = M().multiplyMatrices(par, M().makeTranslation(x, y, z)).multiply(M().makeRotationX(rx)); if (rz) o.multiply(M().makeRotationZ(rz)); return [o, M().multiplyMatrices(o, M().makeScale(r, len, r))]; };
   const A = M().makeTranslation(0, Q.perna, 0), u = .28 * Q.br, v = .235 * Q.br;
-  for (const s of [-1, 1]) { // riscas das mangas e das pernas, com os ângulos de quem está parado (ver draw em actors.js)
+  if (!Q.O) for (const s of [-1, 1]) { // riscas das mangas (no corpo realista já vêm na roupa) e das pernas, com os ângulos de quem está parado (ver draw em actors.js)
     const [c, cg] = peca(A, s * Q.px, 0, 0, 0, s * (.06 * .4 + Q.ab), .43 * Q.q, Q.coxa); risca(CORPO.coxa, cg, s, -.1, -1, RISCA); const [, kg] = peca(c, 0, -.43 * Q.q, 0, 0, 0, .405 * Q.q, .068 * Q.lm); risca(CORPO.canela, kg, s, 0, -.93, RISCA);
     const [a, z, e, f] = s > 0 ? braco(A, [Q.ox, Q.oy, Q.oz], u, v + .085 * Q.mao, MAO, COTOVELO) : [.03, s * .15, -.2, 0];
     const [b, bg] = peca(A, s * Q.ox, Q.oy, Q.oz, a, z, u, .06 * Q.lm); risca(CORPO.manga, bg, s, .02, -1, RISCA); const [, pg] = peca(b, 0, -u, 0, e, f, v, .048 * Q.lm); risca(CORPO.punho, pg, s, 0, -.8, RISCA);
@@ -63,6 +63,7 @@ export class Vendedor {
   constructor(G) {
     this.G = G; const { x, z } = G.w.zeca, p = this.p = G.npc.largo = new Person(x, z, LOOK(LOOKV), { scale: 1 }); p.h = -.6; p.fixed = true; G.w.addEdge(x - .03, z, x + .03, z, G.w.H(x, z) + 1.7, .3); this.ruaT = 12;
     const m = this.m = new THREE.Mesh(acessorios(G.crowd.T.largo), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = true; G.scene.add(m);
+    G.crowd.real.espera.push(r => { const q = r.medidasDe(p); if (q) { m.geometry.dispose(); m.geometry = acessorios(q); } return !!q; });   // quando chega o corpo realista, a bolsa e os óculos ajustam-se a ele
   }
   passo(dt) {
     const G = this.G, P = G.P, p = this.p, d = dist(P, p); this.m.visible = d < 70 || !!G.dentro && dist(G.dentro, p) < 70; if (this.m.visible) { this.m.position.set(p.x, p.y, p.z); this.m.rotation.y = p.h; const s = Math.sin(p.h), c = Math.cos(p.h), [a, b, e] = MAO; p.agarra = { g: 1, w: 1, polo: COTOVELO, alvo: [p.x + a * c + e * s, p.y + b, p.z - a * s + e * c] }; }

@@ -220,3 +220,10 @@ export function aplicaVisual(look, v, fatoCaca = false) {
   look.shoe = new THREE.Color(bot.shoe);
   return look;
 }
+
+// Os corpos realistas (realista.js) só têm a roupa e o cabelo de origem. Quem escolhe outra coisa aparece com o boneco de peças, onde as escolhas se veem.
+// Mudar só a cor do cabelo não obriga a isso, porque o corpo realista também a sabe pintar.
+export function soPecas(v, hero, fatoCaca = false) {
+  const b = visualPadrao(hero), cara = v.oc !== 'nenhum' || v.hs !== b.hs || v.rs !== b.rs || (v.rs !== 'nenhuma' && v.rc !== b.rc);
+  return cara || !fatoCaca && (v.ts !== b.ts || v.tc !== b.tc || v.bs !== b.bs || v.bc !== b.bc);
+}

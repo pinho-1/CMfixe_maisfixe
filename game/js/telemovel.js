@@ -41,7 +41,7 @@ const BIA_NUM = '268 680 100';
 const BIA_RESPOSTAS = [
   'Ai filho, cá vamos andando. Se precisares de alguma coisa já sabes onde moro!',
   'Olha que está um belo dia para passear pela Avenida.',
-  'Passa pela Padaria Pereira antes que acabe o pão quente!',
+  'Passa no Ti Pereira antes que acabe o pão quente!',
   'A vila hoje está animada. Vê lá se não fazes asneiras à frente da Guarda.',
   'Quando estiveres perto de alguém na sala podes trocar contactos para ligares por aqui!',
 ];

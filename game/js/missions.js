@@ -29,9 +29,9 @@ const metros = (G, a, b) => { const r = G.w.route(a.x, a.z, b.x, b.z); if (!r) r
 
 function* bomdia(G) {
   const viz = G.hero === 'nelo' ? 'vizinho' : 'vizinha', door = n => G.shops.find(s => s.name === n), bia = G.npc.bomdia;
-  yield* say(G, [S('bia', `Bom dia, ${viz}! Então, já dormiste na casa nova?`), S('eu', 'Que nem uma pedra, Dona Bia. Só me falta o pequeno-almoço.'), S('bia', 'Então fazes o teu e o meu. Traz pão da Padaria Pereira e um pacote de café do Continente.'), S('bia', 'O Sardinha branco aí à porta é teu. Mas olha que a avenida a pé também se faz bem.')]);
-  const p = door('Padaria Pereira'), c = door('Continente');
-  yield* goTo(G, p.x, p.z, { text: 'Compra pão na Padaria Pereira.', foot: true, r: 2.6 }); yield* say(G, [{ who: 'Padaria Pereira', t: 'Dois pães de quilo, ainda a estalar. É para a Dona Bia? Então leva também uma boleima.' }]);
+  yield* say(G, [S('bia', `Bom dia, ${viz}! Então, já dormiste na casa nova?`), S('eu', 'Que nem uma pedra, Dona Bia. Só me falta o pequeno-almoço.'), S('bia', 'Então fazes o teu e o meu. Traz pão do Ti Pereira e um pacote de café do Continente.'), S('bia', 'O Sardinha branco aí à porta é teu. Mas olha que a avenida a pé também se faz bem.')]);
+  const p = door('Sabores do Ti Pereira'), c = door('Continente');
+  yield* goTo(G, p.x, p.z, { text: 'Compra pão no Ti Pereira.', foot: true, r: 2.6 }); yield* say(G, [{ who: 'Ti Pereira', t: 'Dois pães de quilo, ainda a estalar. É para a Dona Bia? Então leva também uma boleima.' }]);
   yield* goTo(G, c.x, c.z, { text: 'Compra café no Continente.', foot: true, r: 3.4 }); G.hud.toast('Café no saco. Também trouxeste comida para a Casita.', 'good'); G.casa = Math.min(9, G.casa + 2);
   yield* goTo(G, bia.x, bia.z, { text: 'Leva tudo à Dona Bia, na Casita.', foot: true, r: 3 });
   G.fome = Math.min(100, G.fome + 30); G.sede = Math.min(100, G.sede + 30); yield* say(G, [S('bia', 'Que cheirinho! Senta-te, que o café faz-se num instante.'), S('bia', 'Quando tiveres fome já sabes: há restaurantes por essa vila fora. E em tua casa come-se de graça.'), S('eu', 'Obrigado por tudo, Dona Bia.'), S('bia', 'Vai conhecer a terra. O Quim anda à procura de quem lhe leve a carrinha, e o Mister precisa de quem marque golos.')]);

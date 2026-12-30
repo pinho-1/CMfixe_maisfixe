@@ -7,7 +7,7 @@ import { conduz } from './garagem.js';
 import { clamp, damp } from './util.js';
 import { virado } from './pneus.js';
 
-const CABEM = { f458: 3, huracan: 2, sf90: 2, veyron: 1, wrangler: 6, landcruiser: 14, x6: 11, range: 13, cayenne: 13, g63: 13, z350: 4, impreza: 7, evo: 7, rx7: 4, mustang: 7, skyline: 7, m4: 7, supra: 5, grilo: 4, sardinha: 6, lebre: 6, falcao: 4, aguia: 3, raposa: 8, taxi: 8, guarda: 8, lobo: 10, cegonha: 10, javali: 12, ceifeira: 12, carrinha: 16, master: 20, bm118: 7, panda: 6, corsa: 6, classea: 7, serie3: 8, a4: 9, gtr: 5, porsche: 3, urus: 12, ferrari: 3, mclaren: 3, lambo: 2, f40: 2, bugatti: 1, p206: 6, punto: 6, golf4: 7, saxo: 5, ibiza: 6, fiesta: 6, c2cv: 5, uno: 5, classec: 9, passat: 11, serie5: 10, a6: 10, golf7: 7, focus: 7, octavia: 11 };
+const CABEM = { nismo: 4, m4gts: 6, f458: 3, huracan: 2, sf90: 2, veyron: 1, wrangler: 6, landcruiser: 14, x6: 11, range: 13, cayenne: 13, g63: 13, z350: 4, impreza: 7, evo: 7, rx7: 4, mustang: 7, skyline: 7, m4: 7, supra: 5, grilo: 4, sardinha: 6, lebre: 6, falcao: 4, aguia: 3, raposa: 8, taxi: 8, guarda: 8, lobo: 10, cegonha: 10, javali: 12, ceifeira: 12, carrinha: 16, master: 20, bm118: 7, panda: 6, corsa: 6, classea: 7, serie3: 8, a4: 9, gtr: 5, porsche: 3, urus: 12, ferrari: 3, mclaren: 3, lambo: 2, f40: 2, bugatti: 1, p206: 6, punto: 6, golf4: 7, saxo: 5, ibiza: 6, fiesta: 6, c2cv: 5, uno: 5, classec: 9, passat: 11, serie5: 10, a6: 10, golf7: 7, focus: 7, octavia: 11 };
 export const espaco = t => CABEM[t] || 0;
 export const abreMala = (t, L) => Array.from({ length: espaco(t) }, (_, i) => { const q = Array.isArray(L) ? L[i] : null; return Array.isArray(q) && Object.hasOwn(ITENS, q[0]) && q[1] >= 1 ? [q[0], Math.min(cheio(q[0]), q[1] | 0)] : null; });
 export const temCoisas = v => !!v?.ml?.some(Boolean);
@@ -33,7 +33,7 @@ export class Malas {
   interage(E) {
     const { G } = this, P = G.P; if (G.dentro || G.mont || P.nada || P.pose && P.pose !== 'aim') return '';
     for (const v of G.cars) if (virado(v) && Math.hypot(v.x - P.x, v.z - P.z) < 3.4) { if (E && !v.driver) { v.endireita = 1; P.h = Math.atan2(v.x - P.x, v.z - P.z); G.snd.sfx('crash', .25); } return v.driver ? '' : 'E: pôr o carro direito'; }
-    let v = this.atras(); if (!v) return ''; if (E) { if (v.driver) G.hud.toast('Está alguém ao volante.'); else if (!conduz(v)) G.hud.toast(`A mala está trancada. Este carro é de ${v.dono[1]}.`, 'bad'); else this.abre(v); } return `E: abrir a mala${conduz(v) ? '   F: conduzir' : ''}`;
+    let v = this.atras(); if (!v) return ''; if (v.fechado || v.ensaio) return 'Mala trancada'; if (E) { if (v.driver) G.hud.toast('Está alguém ao volante.'); else if (!conduz(v)) G.hud.toast(`A mala está trancada. Este carro é de ${v.dono[1]}.`, 'bad'); else this.abre(v); } return `E: abrir a mala${conduz(v) ? '   F: conduzir' : ''}`;
   }
   abre(v) {
     const { G } = this, P = G.P; if (v.rem) v = G.online.adota(v); G.desprende(v); v.ml = abreMala(v.type, v.ml); this.v = v; v.hand = 1; v.porta = null; v.mala = { a: v.mala?.a || 0, to: 1 }; G.slot = -1; G.weapon = 0; if (P.pose) P.setPose(null); P.vx = P.vz = P.anim = 0; P.baixo = 0; G.keys.clear(); G.tel?.fecha(true); document.exitPointerLock?.();

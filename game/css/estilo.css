@@ -118,6 +118,19 @@
   border-color: transparent;
 }
 
+#estilo.boutique .est-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+#estilo.boutique .est-tabs button {
+  min-height: 34px;
+  padding: 4px 1px;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
 /* Conteúdo com scroll */
 .est-body {
   padding: 11px 13px 12px;
@@ -262,6 +275,27 @@
   background: linear-gradient(135deg, var(--c1, #111) 48%, var(--c2, #333) 52%);
 }
 
+/* tecidos com padrão */
+.est-cor.p1 {
+  background: radial-gradient(ellipse 34% 26% at 22% 30%, var(--c2) 96%, transparent), radial-gradient(ellipse 26% 34% at 74% 22%, #0005 96%, transparent), radial-gradient(ellipse 36% 24% at 66% 74%, var(--c2) 96%, transparent), radial-gradient(ellipse 22% 26% at 24% 82%, #fff3 96%, transparent), var(--c1);
+}
+
+.est-cor.p5 {
+  background: repeating-linear-gradient(0deg, transparent 0 7px, color-mix(in srgb, var(--c2) 60%, transparent) 7px 14px), repeating-linear-gradient(90deg, transparent 0 7px, color-mix(in srgb, var(--c2) 60%, transparent) 7px 14px), var(--c1);
+}
+
+.est-cor.p6 {
+  background: repeating-linear-gradient(0deg, var(--c1) 0 6px, var(--c2) 6px 12px);
+}
+
+.est-cor.p7 {
+  background: repeating-linear-gradient(105deg, var(--c1) 0 6px, var(--c2) 6px 9px);
+}
+
+.est-cor.nada {
+  background: linear-gradient(135deg, #1c2126 46%, #ffffff66 47% 53%, #1c2126 54%);
+}
+
 .est-cor:hover {
   transform: scale(1.06);
   border-color: #ffffff88;
@@ -332,6 +366,8 @@
 }
 
 .est-resumo {
+  max-height: 62px;
+  overflow-y: auto;
   display: grid;
   gap: 3px;
   font-size: 15px;
@@ -387,7 +423,8 @@
   color: #0e1114;
   font: 700 21px/1 "Barlow Condensed", "Arial Narrow", sans-serif;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .est-acoes .est-ok:hover:not(:disabled) {
@@ -423,11 +460,37 @@ body.estilo-on #obj {
     width: auto;
     max-height: 52vh;
   }
+  /* no telemóvel o espaço é para a escolha: cabeçalho numa linha, total no botão (roda-se a arrastar o boneco) */
   .est-head {
-    padding: 9px 46px 7px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 50px 7px 12px;
   }
   .est-head h2 {
-    font-size: 24px;
+    font-size: 22px;
+    white-space: nowrap;
+  }
+  .est-sub,
+  .est-rot,
+  .est-resumo,
+  .est-tot {
+    display: none;
+  }
+  .est-saldo {
+    margin: 0;
+    white-space: nowrap;
+  }
+  .est-x {
+    top: 4px;
+    width: 34px;
+    height: 34px;
+  }
+  #estilo.boutique .est-tabs {
+    padding: 7px 10px;
+  }
+  #estilo.boutique .est-tabs button {
+    font-size: 14.5px;
   }
   .est-body {
     padding: 9px 11px;
@@ -436,10 +499,7 @@ body.estilo-on #obj {
   .est-cor {
     height: 32px;
   }
-  .est-rot {
-    padding: 5px 10px;
-  }
   .est-foot {
-    padding: 8px 11px 10px;
+    padding: 7px 10px 8px;
   }
 }

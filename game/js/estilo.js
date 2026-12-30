@@ -3,16 +3,25 @@ import { THREE, damp, wrap, pick } from './util.js';
 import {
   CORES_ROUPA, CORES_BAIXO, TOPS, BOTTOMS, OCULOS, CORES_OCULOS,
   ESTILOS_CABELO, ESTILOS_BARBA, CORES_PELO, PRECO_COR_CABELO, PRECO_COR_BARBA,
-  chaveTop, chaveBot, chaveOc
+  chaveTop, chaveBot, chaveOc, chaveAc, chaveTenis, ACESS, coresAc, CORES_TENIS, PRECO_TENIS, serveA
 } from './visual.js';
 
 const hex = n => '#' + (n & 0xffffff).toString(16).padStart(6, '0');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// amostra de cor: lisa ou com o padrão desenhado (1 a 4 camuflados, 5 xadrez, 6 riscas, 7 tigre)
+const amostra = c => `style="--c1:${hex(c.h)}${c.pad ? ';--c2:' + hex(c.c2) : ''}"`, classePad = c => c.pad ? ` pad p${c.pad < 5 ? 1 : c.pad}` : '';
+
 const ABAS_BOUTIQUE = [
-  { id: 'cima', n: 'Parte de Cima' },
-  { id: 'baixo', n: 'Parte de Baixo' },
-  { id: 'oculos', n: 'Óculos de Sol' },
+  { id: 'cima', n: 'Cima' },
+  { id: 'baixo', n: 'Baixo' },
+  { id: 'tenis', n: 'Ténis' },
+  { id: 'ca', n: 'Cabeça' },
+  { id: 'fa', n: 'Cara' },
+  { id: 'oculos', n: 'Óculos' },
+  { id: 'co', n: 'Coletes' },
+  { id: 'lu', n: 'Luvas' },
+  { id: 'fi', n: 'Fios' },
 ];
 const ABAS_BARBEARIA = [
   { id: 'cabelo', n: 'Cabelo' },
@@ -72,6 +81,9 @@ export class Estilo {
       if (act === 'tc') { this.escolhe({ tc: +b.dataset.i }); return; }
       if (act === 'bot') { this.escolhe({ bs: b.dataset.id }); return; }
       if (act === 'bc') { this.escolhe({ bc: +b.dataset.i }); return; }
+      if (act === 'te') { this.escolhe({ te: +b.dataset.i }); return; }
+      if (act === 'ac') { const q = b.dataset.q, it = ACESS[q].itens.find(x => x.id === b.dataset.id); this.escolhe({ [q]: b.dataset.id, [q + 'c']: it ? Math.min(this.rascunho[q + 'c'] | 0, coresAc(it).length - 1) : 0 }); return; }
+      if (act === 'acc') { this.escolhe({ [b.dataset.q + 'c']: +b.dataset.i }); return; }
       if (act === 'oc') { this.escolhe({ oc: b.dataset.id }); return; }
       if (act === 'occ') { this.escolhe({ occ: +b.dataset.i }); return; }
       if (act === 'hs') { this.escolhe({ hs: b.dataset.id }); return; }
@@ -221,6 +233,19 @@ export class Estilo {
         itens.push({ rot: nome, p, chave: temOc ? '' : kOc });
         total += p;
       }
+      if (v.te !== cur.te) {
+        mudou = true;
+        const k = chaveTenis(v.te), tem = !k || G.roupas.has(k), p = tem ? 0 : PRECO_TENIS;
+        itens.push({ rot: v.te ? `Calçado: ${CORES_TENIS[v.te].n}` : 'Calçado de origem', p, chave: tem ? '' : k });
+        total += p;
+      }
+      for (const q in ACESS) {
+        if (v[q] === cur[q] && (!v[q] || v[q + 'c'] === cur[q + 'c'])) continue;
+        mudou = true;
+        const it = ACESS[q].itens.find(x => x.id === v[q]), k = chaveAc(q, v[q], v[q + 'c']), tem = !it || G.roupas.has(k), p = tem ? 0 : it.p;
+        itens.push({ rot: it ? `${it.n} (${coresAc(it)[v[q + 'c']].n})` : ACESS[q].tira, p, chave: tem ? '' : k });
+        total += p;
+      }
     } else {
       const hs = ESTILOS_CABELO.find(x => x.id === v.hs) || ESTILOS_CABELO[0];
       const rs = ESTILOS_BARBA.find(x => x.id === v.rs) || ESTILOS_BARBA[0];
@@ -282,7 +307,7 @@ export class Estilo {
     if (k === 'Escape' || k === 'KeyQ') { this.fecha(true); return; }
     if (k === 'Enter') { this.confirmar(); return; }
     const abas = this.modo === 'barbearia' ? ABAS_BARBEARIA : ABAS_BOUTIQUE;
-    if (/^Digit[1-3]$/.test(k)) {
+    if (/^Digit[1-9]$/.test(k)) {
       const idx = +k[5] - 1;
       if (abas[idx]) this.mudaAba(abas[idx].id);
     }
@@ -313,13 +338,26 @@ export class Estilo {
       lookH = (lidia ? 1.21 : 1.29) - (mob ? .14 : 0);
       shift = mob ? 0 : 0.21;
       fov = 42;
-    } else if (this.aba === 'oculos') {
+    } else if (this.aba === 'oculos' || this.aba === 'ca' || this.aba === 'fa') {
       // Zoom ao rosto na Boutique Pérola para ver os óculos de sol em detalhe (olhos Rocketbox: 1.686 H / 1.612 M)
       dist = mob ? 0.96 : 0.84;
       camH = lidia ? 1.61 : 1.68;
       lookH = (lidia ? 1.59 : 1.66) - (mob ? .12 : 0);
       shift = mob ? 0 : 0.19;
       fov = 42;
+    } else if (this.aba === 'co' || this.aba === 'fi') {
+      // Tronco: coletes e fios
+      dist = mob ? 1.45 : 1.25;
+      camH = lidia ? 1.36 : 1.42;
+      lookH = (lidia ? 1.26 : 1.31) - (mob ? .17 : 0);
+      shift = mob ? 0 : 0.27;
+      fov = 44;
+    } else if (this.aba === 'tenis') {
+      dist = mob ? 1.45 : 1.3;
+      camH = .62;
+      lookH = .20 - (mob ? .32 : 0);
+      shift = mob ? 0 : 0.27;
+      fov = 44;
     } else {
       // Corpo inteiro na Boutique Pérola (parte de cima e parte de baixo)
       dist = mob ? 2.28 : 2.18;
@@ -367,7 +405,7 @@ export class Estilo {
 
     let corpo = '';
     if (this.modo === 'boutique' && this.aba === 'cima') {
-      const topsVis = G.hero === 'lidia' ? TOPS.filter(t => t.id !== 'colete') : TOPS;
+      const topsVis = TOPS.filter(t => serveA(G.hero, t.id));
       corpo = `
         <div class="est-sec">
           <div class="est-sec-h"><span>Modelo</span><b>${esc((TOPS.find(x => x.id === v.ts) || TOPS[0]).n)}</b></div>
@@ -387,7 +425,7 @@ export class Estilo {
           <div class="est-cores">
             ${CORES_ROUPA.map((c, i) => {
               const tens = G.roupas.has(chaveTop(v.ts, i));
-              return `<button type="button" class="est-cor${v.tc === i ? ' on' : ''}${tens ? ' owned' : ''}" data-act="tc" data-i="${i}" style="--c1:${hex(c.h)}" title="${esc(c.n)}${tens ? ' (já tens)' : ''}" aria-label="${esc(c.n)}"></button>`;
+              return `<button type="button" class="est-cor${classePad(c)}${v.tc === i ? ' on' : ''}${tens ? ' owned' : ''}" data-act="tc" data-i="${i}" ${amostra(c)} title="${esc(c.n)}${tens ? ' (já tens)' : ''}" aria-label="${esc(c.n)}"></button>`;
             }).join('')}
           </div>
         </div>`;
@@ -396,7 +434,7 @@ export class Estilo {
         <div class="est-sec">
           <div class="est-sec-h"><span>Modelo</span><b>${esc((BOTTOMS.find(x => x.id === v.bs) || BOTTOMS[0]).n)}</b></div>
           <div class="est-grid">
-            ${BOTTOMS.map(b => {
+            ${BOTTOMS.filter(b => serveA(G.hero, b.id)).map(b => {
               const tens = G.roupas.has(chaveBot(b.id, v.bc));
               const on = v.bs === b.id ? ' on' : '';
               return `<button type="button" class="est-card${on}" data-act="bot" data-id="${b.id}">
@@ -411,7 +449,7 @@ export class Estilo {
           <div class="est-cores">
             ${CORES_BAIXO.map((c, i) => {
               const tens = G.roupas.has(chaveBot(v.bs, i));
-              return `<button type="button" class="est-cor${v.bc === i ? ' on' : ''}${tens ? ' owned' : ''}" data-act="bc" data-i="${i}" style="--c1:${hex(c.h)}" title="${esc(c.n)}${tens ? ' (já tens)' : ''}" aria-label="${esc(c.n)}"></button>`;
+              return `<button type="button" class="est-cor${classePad(c)}${v.bc === i ? ' on' : ''}${tens ? ' owned' : ''}" data-act="bc" data-i="${i}" ${amostra(c)} title="${esc(c.n)}${tens ? ' (já tens)' : ''}" aria-label="${esc(c.n)}"></button>`;
             }).join('')}
           </div>
         </div>`;
@@ -442,6 +480,41 @@ export class Estilo {
             }).join('')}
           </div>
         </div>` : `<div class="est-nota">Escolhe um modelo acima para experimentar os óculos de sol ao espelho.</div>`}`;
+    } else if (this.modo === 'boutique' && this.aba === 'tenis') {
+      corpo = `
+        <div class="est-sec">
+          <div class="est-sec-h"><span>Cor do calçado · ${PRECO_TENIS} €</span><b>${esc(CORES_TENIS[v.te].n)}</b></div>
+          <div class="est-cores">
+            ${CORES_TENIS.map((c, i) => {
+              const tens = !i || G.roupas.has(chaveTenis(i));
+              return `<button type="button" class="est-cor${i ? '' : ' nada'}${v.te === i ? ' on' : ''}${tens ? ' owned' : ''}" data-act="te" data-i="${i}" ${amostra(c)} title="${esc(c.n)}${tens ? ' (já tens)' : ''}" aria-label="${esc(c.n)}"></button>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="est-nota">O modelo vem com as calças: ténis, sapatos ou botas. Aqui escolhes a cor.</div>`;
+    } else if (this.modo === 'boutique' && ACESS[this.aba]) {
+      const q = this.aba, A = ACESS[q], it = A.itens.find(x => x.id === v[q]), cores = it ? coresAc(it) : null, cartao = (id, n, d, tag) => `<button type="button" class="est-card${v[q] === id ? ' on' : ''}" data-act="ac" data-q="${q}" data-id="${id}">
+                <div class="est-card-top"><strong>${esc(n)}</strong>${tag}</div>
+                <small>${esc(d)}</small>
+              </button>`;
+      corpo = `
+        <div class="est-sec">
+          <div class="est-sec-h"><span>Modelo</span><b>${esc(it ? it.n : A.tira)}</b></div>
+          <div class="est-grid">
+            ${cartao('', 'Nada', A.tira, '<span class="est-tag gratis">Livre</span>')}
+            ${A.itens.map(x => { const tens = G.roupas.has(chaveAc(q, x.id, Math.min(v[q + 'c'] | 0, coresAc(x).length - 1))); return cartao(x.id, x.n, x.d, `<span class="est-tag${tens ? ' tens' : ''}">${tens ? 'Tens' : x.p + ' €'}</span>`); }).join('')}
+          </div>
+        </div>
+        ${it ? `
+        <div class="est-sec">
+          <div class="est-sec-h"><span>Cor</span><b>${esc(cores[v[q + 'c']].n)}</b></div>
+          <div class="est-cores">
+            ${cores.map((c, i) => {
+              const tens = G.roupas.has(chaveAc(q, it.id, i));
+              return `<button type="button" class="est-cor${classePad(c)}${v[q + 'c'] === i ? ' on' : ''}${tens ? ' owned' : ''}" data-act="acc" data-q="${q}" data-i="${i}" ${amostra(c)} title="${esc(c.n)}${tens ? ' (já tens)' : ''}" aria-label="${esc(c.n)}"></button>`;
+            }).join('')}
+          </div>
+        </div>` : ''}`;
     } else if (this.modo === 'barbearia' && this.aba === 'cabelo') {
       const corMudou = v.hc !== G.visual.hc;
       corpo = `
@@ -501,7 +574,7 @@ export class Estilo {
       : semDinheiro
         ? `Faltam ${total - G.money} €`
         : total > 0
-          ? `${this.modo === 'barbearia' ? 'Confirmar corte' : 'Comprar e vestir'} · ${total} €`
+          ? `${this.modo === 'barbearia' ? 'Confirmar corte' : 'Comprar'} · ${total} €`
           : (this.modo === 'barbearia' ? 'Aplicar' : 'Vestir');
 
     this.el.innerHTML = `

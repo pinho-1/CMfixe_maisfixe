@@ -10,12 +10,12 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 // ---------- mapas de roupa e cabelo para cada herói (mantendo 100% os modelos Rocketbox)
 export const TOP_CORPO = {
-  nelo: { tshirt: 'h9', polo: 'h5', camisa: 'h1', hoodie: 'h2', casaco: 'h7', colete: 'h3' },
-  lidia: { tshirt: 'm1', polo: 'm3', camisa: 'm2', hoodie: 'm5', casaco: 'm4', colete: 'm4' },
+  nelo: { tshirt: 'h9', polo: 'h5', camisa: 'h1', hoodie: 'h2', casaco: 'h7', colete: 'h3', alcas: 'h9', flanela: 'h12', trabalho: 'h11', bomber: 'h6', fazenda: 'h8' },
+  lidia: { tshirt: 'm1', polo: 'm3', camisa: 'm2', hoodie: 'm5', casaco: 'm4', colete: 'm4', alcas: 'm1', flanela: 'm3', trabalho: 'm5', bomber: 'm2', fazenda: 'm4' },
 };
 export const BOT_CORPO = {
-  nelo: { ganga: 'h9', chinos: 'h4', treino: 'h7', calcoes: 'h9', saia: 'm3' },
-  lidia: { ganga: 'm1', chinos: 'm4', treino: 'm2', calcoes: 'm5', saia: 'm3' },
+  nelo: { ganga: 'h9', chinos: 'h4', treino: 'h7', calcoes: 'h9', saia: 'm3', cargo: 'h13', botas: 'h12', fato: 'h1' },
+  lidia: { ganga: 'm1', chinos: 'm4', treino: 'm2', calcoes: 'm5', saia: 'm3', cargo: 'm2', botas: 'm2', fato: 'm4' },
 };
 // estilo de cabelo -> fonte Rocketbox ('base' = nativo do próprio herói; 'careca' = sem cabelo)
 // solid: extrair triângulos de cabelo do head; op: usar malha opacity; fade: degradê nas laterais;
@@ -155,6 +155,42 @@ export function limpaMascaraM4(tex) {
   return nt;
 }
 
+// ---------- máscara completa: tapa falhas de tinta, tira a roupa das botas e marca no azul os sapatos (em baixo) e os braços (em cima)
+const BRACOS_LISOS = { h9c: 1, m1c: 1 };
+export function corrigeMascara(tex, geo, k) {
+  const img = tex?.image; if (!img) return tex;
+  const w = img.width, h = img.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const ctx = cv.getContext('2d'); ctx.drawImage(img, 0, 0);
+  const im = ctx.getImageData(0, 0, w, h), d = im.data, p = geo.attributes.position, uv = geo.attributes.uv, J = geo.attributes.skinIndex, W = geo.attributes.skinWeight, I = geo.index.array, n = p.count;
+  for (let i = 2; i < d.length; i += 4) d[i] = 0;
+  // ilhas do mapa: vértices ligados por triângulos
+  const pai = new Uint16Array(n).map((_, i) => i), acha = a => { while (pai[a] !== a) a = pai[a] = pai[pai[a]]; return a; }; for (let i = 0; i < I.length; i += 3) { const a = acha(I[i]); pai[acha(I[i + 1])] = a; pai[acha(I[i + 2])] = a; }
+  const D = new Map(); for (let i = 0; i < n; i++) { const a = acha(i), y = p.getY(i), o = D.get(a) || D.set(a, { n: 0, a: 9, b: 0, x: 0, r: 0, g: 0 }).get(a), t = (Math.min(h - 1, uv.getY(i) * h | 0) * w + Math.min(w - 1, uv.getX(i) * w | 0)) * 4; o.n++; o.a = Math.min(o.a, y); o.b = Math.max(o.b, y); o.x += Math.abs(p.getX(i)); o.r += d[t]; o.g += d[t + 1]; }
+  // o que pintar em cada ilha: [vermelho, verde, azul] (-1 fica como está)
+  const que = o => { if (o.b < .175 && !/^m[34]/.test(k)) return o.a > .015 && o.n < 31 && o.x / o.n < .128 ? [0, 255, 0] : [0, 0, 255]; if (k === 'h12c' && o.b < .3) return [0, 0, 255]; if (/^(h5|h9|m4|m5)c/.test(k)) { if (k !== 'h9c' && o.a > .8 && o.r / o.n > 90) return [255, -1, -1]; if (k !== 'h5c' && o.b < 1.05 && o.g / o.n > 90) return [-1, 255, -1]; } return null; };
+  for (const o of D.values()) o.q = que(o);
+  const braco = BRACOS_LISOS[k] ? i => { let s = 0; for (let j = 0; j < 4; j++) { const b = J.array[i * 4 + j]; if (b >= 11 && b < 17) s += W.array[i * 4 + j]; } return s; } : null;
+  for (let i = 0; i < I.length; i += 3) {
+    const a = I[i], b = I[i + 1], c = I[i + 2], q = D.get(acha(a)).q, A = braco && !q ? [braco(a), braco(b), braco(c)] : null; if (!q && !(A && A[0] + A[1] + A[2])) continue;
+    const X = [a, b, c].map(v => uv.getX(v) * w - .5), Y = [a, b, c].map(v => uv.getY(v) * h - .5), ar = (X[1] - X[0]) * (Y[2] - Y[0]) - (X[2] - X[0]) * (Y[1] - Y[0]); if (Math.abs(ar) < 1e-6) continue; const f = .9 / Math.sqrt(Math.abs(ar)); // margem de um pixel
+    for (let y = Math.max(0, Math.floor(Math.min(...Y) - 1)); y <= Math.min(h - 1, Math.max(...Y) + 1); y++) for (let x = Math.max(0, Math.floor(Math.min(...X) - 1)); x <= Math.min(w - 1, Math.max(...X) + 1); x++) {
+      const u = ((X[1] - x) * (Y[2] - y) - (X[2] - x) * (Y[1] - y)) / ar, v = ((X[2] - x) * (Y[0] - y) - (X[0] - x) * (Y[2] - y)) / ar, z = 1 - u - v; if (u < -f || v < -f || z < -f) continue;
+      const t = (y * w + x) * 4; if (q) for (let j = 0; j < 3; j++) { if (q[j] >= 0) d[t + j] = q[j]; } else d[t + 2] = Math.max(d[t + 2], u * A[0] + v * A[1] + z * A[2]);
+    }
+  }
+  ctx.putImageData(im, 0, 0); const nt = new THREE.CanvasTexture(cv); nt.flipY = false; nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.anisotropy = 4; return nt;
+}
+// manga da t-shirt encostada ao braço, para a camisola de alças não ficar com o volume da manga
+export function semMangas(parte) {
+  return parte._alcas ||= divideCorpo(parte, true, parte.id).map(g0 => {
+    const g = g0.clone(), p = g0.attributes.position.clone(), J = g0.attributes.skinIndex, W = g0.attributes.skinWeight; g.setAttribute('position', p);
+    for (const [s, l] of [['L', 1], ['R', -1]]) {
+      const a = V3(...parte.H.j[s + ' UpperArm']), b = V3(...parte.H.j[s + ' Forearm']), e = b.clone().sub(a), c = e.length(); e.normalize();
+      for (let i = 0; i < p.count; i++) { const v = V3().fromBufferAttribute(p, i); if (v.x * l < .12 || v.y < 1.1) continue; let w = 0; for (let j = 0; j < 4; j++) if (J.array[i * 4 + j] >= 11 && J.array[i * 4 + j] < 17) w += W.array[i * 4 + j]; const t = v.clone().sub(a).dot(e) / c; if (t < .05 || t > .95) continue; const o = a.clone().addScaledVector(e, t * c), d = v.sub(o), m = d.length(), R = parte.fem ? .043 - .006 * t : .056 - .010 * t, k = clamp((t - .05) / .3, 0, 1) * clamp((w - 150) / 90, 0, 1); if (m > R) { d.multiplyScalar((m + (R + (m - R) * .15 - m) * k) / m); p.setXYZ(i, o.x + d.x, o.y + d.y, o.z + d.z); } }
+    }
+    return g;
+  });
+}
+
 // ---------- divisão de um corpo Rocketbox em parte de cima / parte de baixo (para os 3 LODs)
 export function divideCorpo(parte, isTop, key) {
   const ck = isTop ? '_topGeos' : '_botGeos';
@@ -176,6 +212,7 @@ export function divideCorpo(parte, isTop, key) {
       const [mr, mg] = amostraMk(mk, uv.getX(i), uv.getY(i));
       // m1c tem um pequeno cinto castanho na cintura: deixá-lo na parte de baixo para a t-shirt assentar limpa sobre saia/calções
       if (key === 'm1' && y < 0.942 && mr < 90) { cls[i] = 2; continue; }
+      if (key === 'h8' && mr > mg + 25) { cls[i] = 1; continue; } // blazer: a aba inteira fica em cima
       if (wArm > 0.25 || wUp > 0.5 || y > (fem ? 1.07 : 1.06)) cls[i] = 1;
       else if (wLeg > 0.5 || y < (fem ? 0.85 : 0.80)) cls[i] = 2;
       else if (mr > mg + 25) cls[i] = 1;
@@ -202,7 +239,7 @@ export function divideCorpo(parte, isTop, key) {
       for (const [k, cnt] of edgeCnt) {
         if (cnt !== 1) continue;
         const [u, v] = edgeDir.get(k);
-        if (p.getY(u) > 0.82 && p.getY(v) > 0.82) waistEdges.push([u, v]);
+        if (p.getY(u) > 0.82 && p.getY(v) > 0.82 && Math.abs(p.getX(u)) < 0.27 && Math.abs(p.getX(v)) < 0.27) waistEdges.push([u, v]);
       }
       if (waistEdges.length) {
         const extraV = new Map(), extraList = [];
@@ -234,7 +271,7 @@ export function divideCorpo(parte, isTop, key) {
         }
         // Recua ligeiramente a cintura alta para dentro para nenhum cinto ou saia atravessar camisolas justas por fora
         const yCut = fem ? 0.885 : 0.89;
-        const shrinkMax = fem ? 0.14 : 0.08;
+        const shrinkMax = fem ? 0.14 : key === 'h13' ? 0.2 : 0.08;
         for (let i = 0; i < nv; i++) {
           const y = np[i * 3 + 1];
           if (y > yCut) {

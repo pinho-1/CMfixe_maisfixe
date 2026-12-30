@@ -351,7 +351,7 @@ export class Boutique extends Sala {
     if (P.agarraPorta && (P.pose === 'down' || G.dentro)) P.agarra = P.agarra2 = P.agarraPorta = null;
     if (!antes && this.nivel && !(G.time - (this.olaT ?? -99) < 45) && !G.stars) {
       this.olaT = G.time;
-      G.bubble(`${G.ola()}! ${pick(['Chegaram camisolas, calças e óculos de sol novos!', 'Entra, podes experimentar tudo ao espelho.', 'Fica à vontade na Boutique Pérola!'])}`, this.dona);
+      G.bubble(`${G.ola()}! ${pick(['Chegaram bonés, bandanas, coletes e calças camufladas!', 'Entra, podes experimentar tudo ao espelho.', 'Fica à vontade na Boutique Pérola!'])}`, this.dona);
     }
     if (antes && !this.nivel && G.estilo?.origem === this) G.estilo.fecha(true);
     const L = this.nivel ? this.local(P) : null;
@@ -377,7 +377,7 @@ export class Boutique extends Sala {
       aba,
       origem: this,
       titulo: 'Boutique Pérola',
-      sub: 'Parte de cima, parte de baixo e óculos de sol',
+      sub: 'Roupa, calçado e acessórios',
       pos: { x: px, y: this.FL, z: pz, h: this.rot(0) },
       dona: this.dona,
       falas: ['Fica-te mesmo bem!', 'Boa escolha! Volta sempre.', 'Vais fazer sucesso na avenida.', 'Ficaste impecável!'],

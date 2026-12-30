@@ -97,3 +97,4 @@ Regra: nada dentro da faixa. As ruas partem-se em bocados e cada um leva a largu
 ## Damas Bar e ilha do largo (30/12/2026)
 - Casa 368 do mapa: feita à mão em `game/js/damas.js` (por fora, segundo a fotografia) e `game/js/damas_dentro.js` (por dentro, inventado: balcão, palco com dança, pista, som). As bailarinas dançam vestidas. O desenho da placa verdadeira não foi copiado.
 - Ilha do largo: calçada branca miúda, lancil cinzento, tanque redondo azul claro, dois bancos de ripas, duas ameixoeiras de folha roxa, pedra ao alto, duas grelhas.
+- Cabaré (0.56): fatos em `game/js/cabare.js` (corpete, luvas, plumas e leques presos ao esqueleto; saia de folhos pelo joelho). Coreografia em `LUGAR` de `damas_dentro.js`. O bar abre das 18h às 6h do jogo; há porteiro à porta.

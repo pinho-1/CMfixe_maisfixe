@@ -39,6 +39,15 @@ export class Online {
   recebeStream(peerId, st) {
     this.G.tel?.recebeStream(peerId, st);
   }
+  enviaVoz(alvo, d) {
+    if (!this.lig?.voz) return false;
+    this.lig.voz(d, alvo === '*' ? undefined : alvo);
+    return true;
+  }
+  recebeVoz(peerId, d) {
+    if (!d || typeof d !== 'object') return;
+    this.G.voz?.recebe(peerId, d, this.map.get(peerId));
+  }
   // ---------- lugares. Um carro diz-se pelo dono e pelo número que o dono lhe deu; se mudar de dono, guarda o nome antigo (origem) para quem vai lá dentro o encontrar
   refDe(v) { return v.rem ? [v.rem.o.idR, v.rem.nid || v.rem.vn || 0] : [this.lig?.eu() || '', v.nid ||= ++this.nid]; }
   acha(id, n) { const G = this.G, eu = this.lig?.eu() || '', o = v => v.origem && v.origem[0] === id && v.origem[1] === n; return this.cars.find(v => v.rem.o.idR === id && (v.rem.nid || v.rem.vn) === n) || (id === eu || !id ? G.cars.find(v => v.nid === n) : null) || this.cars.find(o) || G.cars.find(o) || null; }
@@ -115,9 +124,9 @@ export class Online {
   junta() { this.list = [...this.map.values()]; this.cars = this.list.flatMap(o => o.car ? [o.car, ...o.fc.values()] : [...o.fc.values()]); this.agentes = this.list.flatMap(o => [...o.fp.values()]); }
   // sala: { c: código, nome, pub }. O jogo começa logo e a ligação faz-se por trás
   async entra(sala) {
-    const G = this.G; this.sala = { ...sala }; const falha = t => { this.sala = null; this.lig = null; this.sync([]); G.tel?.aoMudarSala(); G.hud.toast(t, 'bad'); };
+    const G = this.G; this.sala = { ...sala }; G.voz?.aoMudarSala(); const falha = t => { this.sala = null; this.lig = null; this.sync([]); G.tel?.aoMudarSala(); G.voz?.aoMudarSala(); G.hud.toast(t, 'bad'); };
     const R = this.rede = await liga(); if (!R) return falha('Não deu para ligar à sala. Estás a jogar sozinho.');
-    const tenta = async n => { try { this.de = Date.now(); this.lig = await R.entra(sala.c, L => this.sync(L), c => { this.lig = null; this.sync([]); G.tel?.aoMudarSala(); if (c === 'not_permitted' || n > 4) falha('Perdeste a ligação à sala.'); else setTimeout(() => tenta(n + 1), 4000); }, (peerId, d) => this.recebeTel(peerId, d), (peerId, st) => this.recebeStream(peerId, st)); G.tel?.aoMudarSala(); G.hud.toast(`Sala ${this.sala.nome || sala.c.toUpperCase()}. ${sala.fixa ? 'Usa o telemóvel (T) para trocar contactos e partilhar localização.' : `Código para os amigos: ${sala.c.toUpperCase()}`}`, 'good'); } catch (e) { console.warn(e); if (n < 2 && e?.code !== 'not_permitted') setTimeout(() => tenta(n + 1), 3000); else falha('Não deu para ligar à sala. Estás a jogar sozinho.'); } }; await tenta(0);
+    const tenta = async n => { try { this.de = Date.now(); this.lig = await R.entra(sala.c, L => this.sync(L), c => { this.lig = null; this.sync([]); G.tel?.aoMudarSala(); G.voz?.aoMudarSala(); if (c === 'not_permitted' || n > 4) falha('Perdeste a ligação à sala.'); else setTimeout(() => tenta(n + 1), 4000); }, (peerId, d) => this.recebeTel(peerId, d), (peerId, st) => this.recebeStream(peerId, st), (peerId, d) => this.recebeVoz(peerId, d)); G.tel?.aoMudarSala(); G.voz?.aoMudarSala(); G.hud.toast(`Sala ${this.sala.nome || sala.c.toUpperCase()}. ${sala.fixa ? 'Usa o telemóvel (T) para trocar contactos e partilhar localização.' : `Código para os amigos: ${sala.c.toUpperCase()}`}`, 'good'); } catch (e) { console.warn(e); if (n < 2 && e?.code !== 'not_permitted') setTimeout(() => tenta(n + 1), 3000); else falha('Não deu para ligar à sala. Estás a jogar sozinho.'); } }; await tenta(0);
   }
   say(t) { this.msg = { t: t.slice(0, 80), i: Date.now() }; }
   tiro() { this.ti = (this.ti + 1) % 1e6; }
@@ -139,7 +148,7 @@ export class Online {
       const E = Array.isArray(s.ev) ? s.ev.filter(e => Array.isArray(e) && num(e[0])) : []; if (o.evU === undefined) o.evU = E.reduce((m, e) => Math.max(m, e[0]), 0); for (const e of E) if (e[0] > o.evU) { o.evU = e[0]; this.recebe(o, e); }
       const m = s.m; if (m && typeof m.t === 'string' && m.i !== o.mi) { o.mi = m.i; const t = texto(m.t, 80); if (t) o.say = { t, u: G.time + 5 }; }
       if (this.sala && !this.sala.fixa) { const n = texto(s.sn, 24); if (n && !this.sala.nome) { this.sala.nome = n; mudouNome = true; } if (s.pb === 1 && !this.sala.dono) this.sala.pub = true; } }
-    for (const [k, o] of this.map) if (!seen.has(k)) { if (this.lig) this.herda(o); this.map.delete(k); G.hud.toast((o.tag || 'Um jogador') + ' saiu'); sairam.push(o); } this.junta(); const n = this.list.length + 1; if (n !== this.n) { this.n = n; const e = document.getElementById('onl'); e.hidden = n < 2; e.textContent = n + ' na sala'; mudouNome = true; } for (const o of entraram) G.tel?.aoEntrar(o); for (const o of sairam) G.tel?.aoSair(o); if (mudouNome) G.tel?.atualizaJogadores();
+    for (const [k, o] of this.map) if (!seen.has(k)) { if (this.lig) this.herda(o); this.map.delete(k); G.hud.toast((o.tag || 'Um jogador') + ' saiu'); sairam.push(o); } this.junta(); const n = this.list.length + 1; if (n !== this.n) { this.n = n; const e = document.getElementById('onl'); e.hidden = n < 2; e.textContent = n + ' na sala'; mudouNome = true; } for (const o of entraram) { G.tel?.aoEntrar(o); G.voz?.aoEntrar(o); } for (const o of sairam) { G.tel?.aoSair(o); G.voz?.aoSair(o); } if (mudouNome) G.tel?.atualizaJogadores();
   }
   disparo(o) { const G = this.G, W = ARMAS[o.arma || 1]; for (const p of G.peds) if (Math.hypot(p.x - o.x, p.z - o.z) < (W.boca > 1 ? 50 : 32) && ['walk', 'stand', 'seat', 'wait'].includes(p.st)) G.scare(p, o, 9); const f = G.focus(), d = Math.hypot(o.x - f.x, o.z - f.z); if (d > 160 || G.state !== 'play') return; o.coice = 1; if (W.cicla) o.ciclo = 1; else salta(G, o, 1); G.snd.sfx(W.som, clamp(1.1 - d / (W.boca > 1 ? 130 : 90), .06, 1)); const A = o.ap && posArma(o.ap), yaw = A ? o.ap.yaw : o.h, S = Math.sin(yaw), C = Math.cos(yaw), p = A ? { x: A[0] + S * .22, y: A[1] + .08, z: A[2] + C * .22 } : { x: o.x + S * W.boca, y: o.y + 1.42, z: o.z + C * W.boca }; G.glow.emit({ ...p, life: .05, s: .75, r: 1, gg: .8, b: .42 }); G.smoke.emit({ ...p, life: .5, s: .12, grow: .5, a: .3, vy: .4, r: .75, gg: .75, b: .75 }); }
   tick(dt) {

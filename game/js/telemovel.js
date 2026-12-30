@@ -460,6 +460,7 @@ export class Telemovel {
   }
 
   async preparaMic(callId) {
+    this.G.voz?.cederMic?.();
     if (this.streamLocal) {
       const ativas = this.streamLocal.getAudioTracks().filter(t => t.readyState === 'live');
       if (ativas.length) {

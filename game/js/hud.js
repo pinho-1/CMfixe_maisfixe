@@ -1,5 +1,6 @@
 import { planta } from './caia.js';
 import { plantaLeste } from './leste.js';
+import { plantaNorte } from './norte.js';
 import { armadoNoCarro, temPistola } from './janela.js';
 import { ITENS, noLugar, escolhe, LUGARES, quantas } from './inventario.js';
 import { cone, ARMAS } from './pistola.js';
@@ -25,7 +26,7 @@ export class Hud {
     x.strokeStyle = '#8a7654'; x.lineWidth = 2.6; for (const [t, ...C] of w.T.walls) { if (t > 1 && t !== 5 && t !== 6) continue; x.beginPath(); for (const [a, b] of run(C, 0)) x.lineTo(X(a), Z(b)); x.stroke(); }
   }
   // o caminho e a albufeira, por baixo da planta da vila; c já vem com um metro por unidade. l: largura mínima dos riscos
-  longe(c, l) { this.planta ||= [...planta(), ...plantaLeste()]; c.lineCap = c.lineJoin = 'round'; for (const [p, cor, L] of this.planta) if (L) { c.strokeStyle = cor; c.lineWidth = Math.max(L, l * L / 7); c.stroke(p); } else { c.fillStyle = cor; c.fill(p, 'evenodd'); } }
+  longe(c, l) { this.planta ||= [...planta(), ...plantaLeste(), ...plantaNorte()]; c.lineCap = c.lineJoin = 'round'; for (const [p, cor, L] of this.planta) if (L) { c.strokeStyle = cor; c.lineWidth = Math.max(L, l * L / 7); c.stroke(p); } else { c.fillStyle = cor; c.fill(p, 'evenodd'); } }
   blip(c, x, y, b, s = 1) { c.save(); c.translate(x, y); c.scale(s, s); if (b.k === 'trab') { c.beginPath(); c.arc(0, 0, 10, 0, TAU); c.fillStyle = b.c || '#2364c8'; c.fill(); c.lineWidth = 2.6; c.strokeStyle = '#121416'; c.stroke(); c.beginPath(); c.arc(0, 0, 8.6, 0, TAU); c.lineWidth = 1.5; c.strokeStyle = '#e2b128'; c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(-5, -2.2, 10, 6.8, 1.3); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(-2.4, -4.8, 4.8, 3, 1); c.stroke(); c.fillStyle = b.c || '#2364c8'; c.fillRect(-1.4, .2, 2.8, 1.5); c.restore(); return; } c.lineWidth = 2; c.strokeStyle = '#121416'; c.fillStyle = b.c; c.beginPath(); if (b.k === 'sq') c.rect(-5, -5, 10, 10); else if (b.k === 'dot') c.arc(0, 0, 3.6, 0, TAU); else if (b.k === 'jog') { c.rotate(b.a || 0); c.strokeStyle = '#fff'; c.moveTo(0, -9); c.lineTo(7, 7.5); c.lineTo(0, 4); c.lineTo(-7, 7.5); c.closePath(); } else c.arc(0, 0, b.t ? 8.5 : 6.5, 0, TAU); c.fill(); c.stroke(); if (b.t) { c.fillStyle = b.tc || '#fff'; c.font = '700 12px "Barlow Condensed",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.t, 0, .5); } c.restore(); }
   drawMini() {
     const { G } = this, c = this.mini, S = 220, H = S / 2, f = G.focus(), h = G.camYaw, z = G.dentro ? clamp(1.5 - G.dentro.speed * .018, .85, 1.5) : 1.9; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(H, H, H - 3, 0, TAU); c.clip(); c.fillStyle = '#2b3130'; c.fillRect(0, 0, S, S);

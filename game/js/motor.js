@@ -5,7 +5,7 @@ import { clamp, lerp, damp } from './util.js';
 // cv: cavalos; c: cilindros; d: 1 a gasóleo; t: turbo, de 0 a 1; r e i: rotações máximas e ao ralenti; m: mudanças; s: 1 a dois tempos; el: 1 elétrico; n: o motor a sério
 const M = (n, cv, c, r, i, m, o = {}) => ({ n, cv, c, r, i, m, d: 0, t: 0, ...o });
 export const MOTOR = {
-  grilo: M('1.1 a gasolina', 34, 4, 5200, 750, 4), sardinha: M('1.2 16V a gasolina', 75, 4, 6200, 800, 5), cegonha: M('1.5 dCi', 105, 4, 4700, 820, 6, { d: 1, t: .5 }), carrinha: M('1.9 dCi', 100, 4, 4500, 800, 6, { d: 1, t: .5 }),
+  grilo: M('1.1 a gasolina', 34, 4, 5200, 750, 4), sardinha: M('1.2 16V a gasolina', 75, 4, 6200, 800, 5), cegonha: M('1.5 dCi', 105, 4, 4700, 820, 6, { d: 1, t: .5 }), carrinha: M('1.9 dCi', 100, 4, 4500, 800, 6, { d: 1, t: .5 }), master: M('2.5 dCi', 115, 4, 4200, 780, 5, { d: 1, t: .5 }),
   corsa: M('1.3 CDTI', 75, 4, 5000, 820, 5, { d: 1, t: .4 }), raposa: M('1.7 DTI', 75, 4, 4600, 820, 5, { d: 1, t: .35 }), ceifeira: M('3.1 TD', 109, 4, 4000, 720, 5, { d: 1.35, t: .3 }),
   a4: M('2.0 TDI', 140, 4, 4900, 800, 6, { d: 1.1, t: .55 }), lebre: M('2.0 TFSI', 265, 4, 6900, 800, 6, { t: .8 }), aguia: M('V8 4.2 FSI', 420, 8, 8250, 820, 6),
   serie3: M('2.0 diesel', 150, 4, 4900, 780, 6, { d: 1, t: .55 }), falcao: M('3.2 de seis em linha', 343, 6, 8000, 860, 6), javali: M('3.0 diesel', 218, 6, 4900, 700, 6, { d: .8, t: .5 }), guarda: M('2.0 diesel', 150, 4, 4900, 780, 6, { d: 1, t: .5 }),

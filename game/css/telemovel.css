@@ -1005,11 +1005,176 @@ body.tel-on #street { right: 358px; }
 .tel-act svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2.2; }
 
 /* ---------- Teclado Numérico iPhone (App Telefone) ---------- */
-.tel-dial { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14px 18px 14px; }
-.tel-dial-vis { text-align: center; min-height: 54px; width: 100%; }
-.tel-dial-num { font-size: 26px; font-weight: 600; letter-spacing: .04em; color: #fff; font-variant-numeric: tabular-nums; min-height: 32px; }
-.tel-dial-match { font-size: 12px; color: #30d158; font-weight: 600; min-height: 18px; margin-top: 2px; }
+.tel-dial { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 18px 14px; }
+.tel-dial-vis { text-align: center; min-height: 62px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.tel-dial-num { font-size: 25px; font-weight: 600; letter-spacing: .04em; color: #fff; font-variant-numeric: tabular-nums; min-height: 30px; }
+.tel-dial-match { font-size: 11.5px; color: #30d158; font-weight: 600; min-height: 16px; }
 .tel-dial-match.err { color: #8e8e93; }
+.tel-dial-reg-btn {
+  padding: 5px 12px !important;
+  border-radius: 99px !important;
+  background: #0a84ff2b !important;
+  color: #64d2ff !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border: 1px solid #0a84ff66 !important;
+}
+.tel-dial-reg-btn:hover { background: #0a84ff42 !important; color: #fff !important; }
+.tel-dial-reg-btn:disabled { opacity: .55; }
+.tel-dial-reg-box {
+  width: 100%;
+  margin: auto 0;
+  padding: 14px 13px;
+  border-radius: 16px;
+  background: #1c1c1e;
+  border: 1px solid #0a84ff66;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tel-dial-reg-box b { font-size: 14px; color: #fff; }
+.tel-dial-reg-box small { font-size: 11.5px; color: #aeaeb2; line-height: 1.35; }
+.tel-dial-reg-box input {
+  width: 100%;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: .5px solid #3a3a3c;
+  background: #0e0e11;
+  color: #fff;
+  font-size: 13px;
+}
+.tel-dial-reg-acts { display: flex; justify-content: flex-end; gap: 6px; }
+
+/* ---------- Criação e Gestão de Grupos Privados ---------- */
+.tel-grp-inp {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid #3a3a3c;
+  background: #141416;
+  color: #fff;
+  font-size: 14px;
+}
+.tel-grp-inp:focus { border-color: #0a84ff; }
+.tel-grp-cores { display: flex; gap: 9px; align-items: center; padding: 2px; }
+.tel-grp-cor {
+  width: 26px;
+  height: 26px;
+  border-radius: 50% !important;
+  border: 2px solid #ffffff26 !important;
+}
+.tel-grp-cor.on { border-color: #fff !important; transform: scale(1.14); box-shadow: 0 0 10px #ffffff66; }
+.tel-pick-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px !important;
+  border-radius: 13px !important;
+  background: #1c1c1e !important;
+  border: 1px solid #ffffff12 !important;
+  text-align: left;
+}
+.tel-pick-row:hover { background: #26262a !important; }
+.tel-pick-row.on { border-color: #0a84ff !important; background: #0a84ff1f !important; }
+.tel-pick-row:disabled { opacity: .45; cursor: default; }
+.tel-pick-chk {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.8px solid #636366;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #fff;
+}
+.tel-pick-row.on .tel-pick-chk { background: #0a84ff; border-color: #0a84ff; }
+.tel-pick-chk svg { width: 13px; height: 13px; stroke: #fff; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.tel-grp-submit {
+  width: 100%;
+  padding: 11px 14px !important;
+  border-radius: 14px !important;
+  background: #0a84ff !important;
+  color: #fff !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  text-align: center;
+}
+.tel-grp-submit:hover { filter: brightness(1.08); }
+.tel-grp-submit:disabled { opacity: .35; filter: grayscale(1); }
+
+/* Banner de chamada ativa no topo do chat de grupo */
+.tel-gcall-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: linear-gradient(90deg, #1b5e2e, #248a3d);
+  border-bottom: .5px solid #63e68655;
+  flex: none;
+}
+.tel-gcall-bar span { font-size: 12px; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tel-gcall-bar button {
+  padding: 5px 12px !important;
+  border-radius: 99px !important;
+  background: #fff !important;
+  color: #0d3a1a !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  flex: none;
+}
+
+/* Painel de membros do grupo dentro do chat */
+.tel-grp-panel {
+  padding: 10px 12px;
+  border-bottom: .5px solid #ffffff1c;
+  background: #141418f5;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 220px;
+  overflow-y: auto;
+  flex: none;
+}
+
+/* Participantes no ecrã de chamada de grupo */
+.tel-call-membros {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+  max-width: 266px;
+}
+.tel-call-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px 4px 5px;
+  border-radius: 99px;
+  background: #ffffff1a;
+  border: .5px solid #ffffff22;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #f5f5f7;
+}
+.tel-call-chip.ligado { border-color: #30d15880; background: #30d15824; }
+.tel-call-chip.pendente { opacity: .6; border-style: dashed; }
+.tel-call-chip .ch-av {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #0e1015;
+}
+.tel-call-chip i { width: 6px; height: 6px; border-radius: 50%; background: #8e8e93; }
+.tel-call-chip.ligado i { background: #30d158; box-shadow: 0 0 6px #30d158; }
 .tel-dial-grid { display: grid; grid-template-columns: repeat(3, 64px); gap: 11px 16px; justify-content: center; }
 .tel-key {
   width: 64px;

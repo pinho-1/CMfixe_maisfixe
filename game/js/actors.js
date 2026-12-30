@@ -2,7 +2,7 @@ import { THREE, clamp, lerp, rnd, pick, TAU, rng } from './util.js';
 import { CORPO, QUANTAS } from './corpo.js';
 import { fazGente, SOLTAS } from './gente.js';
 import { U, NOISE, RELEVO } from './mats.js';
-import { PISTOLA, PENTE, ESPINGARDA, CARABINA, CARTUCHO, CANA, FERROLHO, LUNETA, CAPSULA, ferrolho } from './pistola.js';
+import { PISTOLA, PENTE, ESPINGARDA, CARABINA, CARTUCHO, CANA, PEDRA, FACA, FERROLHO, LUNETA, CAPSULA, ferrolho } from './pistola.js';
 import { Reais } from './realista.js';
 import { oculosRealGeo } from './realista_estilo.js';
 import { PUNHO, MOTAS } from './motas.js';
@@ -57,7 +57,7 @@ export class Crowd {
     matOc.customProgramCacheKey = () => 'ocReal';
     this.scene = scene; this.matOc = matOc;
     for (const k in CORPO) { const m = this.m[k] = new THREE.InstancedMesh(CORPO[k], mat, QUANTAS[k]); m.castShadow = true; m.frustumCulled = false; m.count = 0; m.setColorAt(0, col); scene.add(m); }
-    for (const [k, g] of [['pistola', PISTOLA], ['pente', PENTE], ['espingarda', ESPINGARDA], ['carabina', CARABINA], ['cartucho', CARTUCHO], ['cana', CANA], ['ferrolho', FERROLHO], ['luneta', LUNETA], ['capsula', CAPSULA]]) { const m = this.m[k] = new THREE.InstancedMesh(g, mat, 24); m.castShadow = true; m.frustumCulled = false; m.count = 0; m.setColorAt(0, col); scene.add(m); } this.quadro = 0;
+    for (const [k, g] of [['pistola', PISTOLA], ['pente', PENTE], ['espingarda', ESPINGARDA], ['carabina', CARABINA], ['cartucho', CARTUCHO], ['cana', CANA], ['pedra', PEDRA], ['faca', FACA], ['ferrolho', FERROLHO], ['luneta', LUNETA], ['capsula', CAPSULA]]) { const m = this.m[k] = new THREE.InstancedMesh(g, mat, 24); m.castShadow = true; m.frustumCulled = false; m.count = 0; m.setColorAt(0, col); scene.add(m); } this.quadro = 0;
     this.real = new Reais(scene, { v: DENTRO_V, f: DENTRO_F, casa: CASA }); this.vazio = Object.fromEntries(['realtronco', 'realanca', 'realperto', 'reallonge', 'mao', 'luva', 'bone', 'boina'].map(k => [k, this.real.nulo])); this.T = fazGente(); const lote = (g, n) => new Lote(g, mat3, n, scene); for (const k in this.T) { const t = this.T[k]; for (const [q, n] of [['perto', 60], ['longe', 90], ['tronco', 110], ['anca', 110], ['saia', 110], ['perto0', 20], ['longe0', 20]]) if (t[q]) this.l[k + q] = lote(t[q], n); if (!t.saia && t.saiaOpt) this.l[k + 'saia'] = lote(t.saiaOpt, 20); if (t.troncos) for (const e in t.troncos) this.l[k + 'tr_' + e] = lote(t.troncos[e], 20); if (t.cabelos) for (const e in t.cabelos) this.l[k + 'cb_' + e] = lote(t.cabelos[e], 20); if (t.barbas) for (const e in t.barbas) this.l[k + 'br_' + e] = lote(t.barbas[e], 20); } for (const k in SOLTAS) this.l[k] = lote(SOLTAS[k](), k === 'mao' ? 120 : k === 'luva' ? 300 : k.startsWith('oc_') ? 24 : 90);
   }
   ocReal(fem, estilo, kParte) {
@@ -66,6 +66,11 @@ export class Crowd {
     const kp = kParte || this.real.partes.get(fem ? 'm1k' : 'h2k');
     if (!kp) return null;
     return this.l[k] = new Lote(oculosRealGeo(kp, estilo), this.matOc, 24, this.scene);
+  }
+  // medidas da cabeça e do cabelo de um modelo realista, da testa para cima, para lhe assentar um boné ou um lenço
+  medeCab(k) {
+    if (!k) return null; if (k._chap) return k._chap; const [, ey] = k.H.olho, [, ny, nz] = k.H.j.Neck; let x = 0, a = 9, b = -9, t = 0; for (const q of k.P) { const p = (Array.isArray(q.geo) ? q.geo[0] : q.geo).attributes.position; for (let i = 0; i < p.count; i++) { const Y = p.getY(i); if (Y < ey + .035) continue; t = Math.max(t, Y); if (Y > ey + .09) continue; x = Math.max(x, Math.abs(p.getX(i))); a = Math.min(a, p.getZ(i)); b = Math.max(b, p.getZ(i)); } }
+    const h = (t - ey) / 1.03; return k._chap = [x * .92, h, (b - a) / 2 * .92, ey - ny - .07 * h, (a + b) / 2 - nz];
   }
   // invólucros no ar (pistola.js)
   solta(L) { for (const c of L) { const k = c.e * (1 - sm(1.4, 1.7, c.t)); B.makeRotationY(c.s).multiply(R.makeRotationX(c.r)).setPosition(c.x, c.y, c.z).multiply(S.makeScale(k, k, k)); this.put(c.k, B, BRANCO); } }
@@ -169,7 +174,11 @@ export class Crowd {
     else if (st === 'aim') { if (pist) { olha = 0; nod -= rec ? 0 : (p.mira || 0) * .75; if (longa && de < .5) { tw -= .5; olha = .5; nod += X ? .20 : .12; } } a1 = -1.5; a2 = -1.35; e1 = -.05; e2 = -1.3; }
     else if (st === 'talk') { a1 = -.45 + Math.sin(p.t * 3.1) * .25; e1 = -1.15 + Math.sin(p.t * 4.3) * .35; }
     else if (st === 'dance') { const q = p.t * 5 + p.id; a1 = a2 = -2.4 + Math.sin(q) * .25; e1 = e2 = -.7; l1 = Math.sin(q) * .3; k1 = Math.max(0, -Math.sin(q)) * .8; k2 = Math.max(0, Math.sin(q)) * .8; tw = Math.sin(q * .5) * .5; bob = Math.abs(Math.sin(q)) * .05; }
-    else if (st === 'swim') { root = 1.42 + (p.picada || 0); hip = 0; bob = Math.sin(p.t * 5) * .03; l1 = Math.sin(p.t * 9) * .32; l2 = -l1; k1 = k2 = .16; a1 = -p.t * 4.4; a2 = a1 + Math.PI; e1 = e2 = -.25; tw = Math.sin(p.t * 4.4) * .3; lean = 0; sx = .1; if (p.sub) { const c = p.t * 2.7, q = .5 + .5 * Math.sin(c); a1 = a2 = -3 + 2.1 * q * q; e1 = e2 = -.2 - .9 * q * (1 - q) * 4 * .5; tw = 0; sx = .15 + .5 * q; l1 = Math.sin(p.t * 5.4) * .24; l2 = -l1; bob = 0; } }
+    else if (st === 'bailar') { // dança de palco: peso de um pé para o outro, braços a ondular em arco, ora em cima ora aos lados
+      const q = p.t * 3.04 + (p.fase ?? p.id) * 1.7, s = Math.sin(q), c = Math.cos(q), F = sm(.25, .75, .5 + .5 * Math.sin(p.t * .47 + (p.fase ?? p.id) * 2.3)), o = Math.sin(q * .5); anca = s * .045; inc = -s * .05; tw = o * .22; pel = c * .10; bob = -.035 + Math.abs(c) * .03; lean = -.03 + .04 * o; nod = -.04 + .05 * c; olha = o * .18;
+      l1 = -.10 - .20 * Math.max(0, s); k1 = .16 + .45 * Math.max(0, s); l2 = -.10 - .20 * Math.max(0, -s); k2 = .16 + .45 * Math.max(0, -s); pf = 1; r1 = .1 * Math.max(0, s); r2 = .1 * Math.max(0, -s); sx = .05;
+      a1 = lerp(-.75 + .25 * s, -2.55 + .18 * s, F); a2 = lerp(-.75 - .25 * s, -2.55 - .18 * s, F); e1 = lerp(-.55 + .3 * c, -.62 + .28 * c, F); e2 = lerp(-.55 - .3 * c, -.62 - .28 * c, F); z1 = lerp(.95 + .15 * c, .42 + .16 * s, F); z2 = lerp(.95 - .15 * c, .42 - .16 * s, F); }
+    else if (st === 'swim') { root = 1.42 + (p.picada || 0); hip = 0; bob = Math.sin(p.t * 5) * .03; l1 = Math.sin(p.t * 9) * .32; l2 = -l1; k1 = k2 = .16; a1 = -p.t * 4.4; a2 = a1 + Math.PI; e1 = e2 = -.25; tw = Math.sin(p.t * 4.4) * .3; lean = 0; sx = .1; if (p.sub) { const c = p.t * 2.7, q = .5 + .5 * Math.sin(c); a1 = a2 = -3 + 2.1 * q * q; e1 = e2 = -.2 - .9 * q * (1 - q) * 4 * .5; tw = 0; sx = .15 + .5 * q; l1 = Math.sin(p.t * 5.4) * .24; l2 = -l1; bob = 0; } if (p.voa) { a1 = a2 = -3.05; e1 = e2 = -.06; tw = 0; sx = .12; l1 = Math.sin(p.t * 3) * .05; l2 = -l1; k1 = k2 = .06; bob = 1 + Math.sin(p.t * 2) * .04; } }
     else if (st === 'cheer') { a1 = a2 = -2.8 + Math.sin(p.t * 9 + p.id) * .25; e1 = e2 = -.2; bob = Math.abs(Math.sin(p.t * 7 + p.id)) * .12; }
     if (de > 0) { // deitado de barriga para baixo, apoiado nos cotovelos; a andar, rasteja com um joelho de cada vez
       const v = sm(.08, .6, sp), x = Math.sin(ph * 1.5) * v, meio = Math.sin(Math.PI * de), f = (a, b) => lerp(a, b, de); root = f(root, 1.5); hip = f(hip, .16) + .18 * meio; bob *= 1 - de; lean = f(lean, -.3); nod = f(nod, -.92 - (pist ? (p.mira || 0) * .4 : 0)); l1 = f(l1, -.55 * Math.max(0, x)) - .8 * meio; l2 = f(l2, -.55 * Math.max(0, -x)) - .3 * meio; k1 = f(k1, 1.1 * Math.max(0, x)) + 1.2 * meio; k2 = f(k2, 1.1 * Math.max(0, -x)) + .8 * meio; sx = f(sx, .3); pf = Math.max(pf, de); r1 = f(r1, .9); r2 = f(r2, .9); tw = f(tw, .12 * x); olha = f(olha, 0); inc = f(inc, 0); some = 0; pel = f(pel, 0); w1 = f(w1, .12); w2 = f(w2, .12);
@@ -223,8 +232,9 @@ export class Crowd {
       if (Mi) { if (H.w < .999) { const a = Mi.elements, b = S.multiplyMatrices(R1, T.makeTranslation(0, -v, 0)).elements; for (let i = 0; i < 16; i++) a[i] = i > 11 ? b[i] : lerp(b[i], a[i], H.w); } else { const E = S.multiplyMatrices(R1, T.makeTranslation(0, -v, 0)).elements; for (const i of [12, 13, 14]) Mi.elements[i] = E[i]; } X.mao[g < 0 ? 0 : 1] = Mi; }   // o pulso fica sempre no fim do antebraço
       this.zona(p, 'corpo', R1, 0, 0, 0, 0, -v, 0, .05 * k);
       if (g < 0 && p.cana && !p.arma && calmo && !p.nada && !p.agarra && !(p.comeT > 0)) { S.multiplyMatrices(R1, T.makeTranslation(0, -v - .058 * Q.mao, .02)); const E = S.elements; B.makeRotationY(p.h).multiply(R.makeRotationX(-.95)).setPosition(E[12], E[13], E[14]); this.put('cana', B, BRANCO); }
+      if (g < 0 && p.fero && !p.arma && !st && !(p.air > 0)) { S.multiplyMatrices(R1, T.makeTranslation(0, -v - .06 * Q.mao, .02)); const E = S.elements; B.makeRotationY(p.h).multiply(R.makeRotationX(p.punch > 0 ? 0 : .5)).setPosition(E[12], E[13], E[14]); this.put(p.fero, B, BRANCO); }
       if (ap ? g === ap.g && ap.w > .25 : g < 0 && (pist || rec || p.arma && !(p.comeT > 0) && !p.nada && st !== 'swim' && st !== 'monta' && st !== 'volante' && st !== 'passa' && st !== 'sit' && st !== 'ride' && !p.agarra)) { S.multiplyMatrices(R1, T.makeTranslation(0, -v - .058 * Q.mao, .02)); if (gv && longa) { const [X, Y, Z] = gv, q = Math.hypot(X, Z) || 1, a = Z / q, b = -X / q, E = gv.g || S.elements.slice(12, 15); B.set(a, -Y * X / q, X, E[0], 0, q, Y, E[1], b, -Y * Z / q, Z, E[2], 0, 0, 0, 1); if (gv.rola) B.multiply(R.makeRotationZ(gv.rola)); } else if (gv && (rec ? rec > .05 && rec < .96 : p.poseT > .07 && !(ro > .06 && ro < .5))) { const E = S.elements, [X, Y, Z] = gv, K = Math.cos(p.h), H = Math.sin(p.h), cv = Math.hypot(X, Z); B.set(K, -H * Y, X, E[12], 0, cv, Y, E[13], -H, -K * Y, Z, E[14], 0, 0, 0, 1); } else if (X) this.real.daMao(p.arma || 1, -1, X.mao[0] || W1.multiplyMatrices(R1, T.makeTranslation(0, -v, 0)), B); else B.copy(S).multiply(R.makeRotationX(1.05)); if (gvM && (X || ap)) B.copy(gvM); this.put(p.arma === 2 ? 'espingarda' : p.arma === 3 ? 'carabina' : 'pistola', B, BRANCO); { const j = P3.set(p.arma > 1 ? -.02 : 0, .075, p.arma > 1 ? .08 : .06).applyMatrix4(B); p.janela = [j.x, j.y, j.z]; p.janelaQ = this.quadro; } if (p.arma === 3) { if (p.lunM) this.put('luneta', B, BRANCO); B.multiply(T.makeTranslation(0, .058, -.125 * (fe?.tras || 0))); if (fe?.alto) B.multiply(R.makeRotationZ(-1.05 * fe.alto)); this.put('ferrolho', B, BRANCO); } }
-      if (X) X.pega[g < 0 ? 0 : 1] = Mi ? this.real.forma(H.k || p.arma || 1, g) : g < 0 && p.arma && !rec ? 2 : +!!(pist || rec || g < 0 && p.arma || g > 0 && traz || st === 'volante' || st === 'ride' || st === 'monta' || baston && g > 0 || H?.w > .5 && !H.joelho || rb > .4 || p.punch > 0 || g < 0 && p.cana);
+      if (X) X.pega[g < 0 ? 0 : 1] = Mi ? this.real.forma(H.k || p.arma || 1, g) : g < 0 && p.arma && !rec ? 2 : +!!(pist || rec || g < 0 && p.arma || g > 0 && traz || st === 'volante' || st === 'ride' || st === 'monta' || baston && g > 0 || H?.w > .5 && !H.joelho || rb > .4 || p.punch > 0 || g < 0 && (p.cana || p.fero));
       if (d) continue; S.multiplyMatrices(R1, T.makeTranslation(0, -v, 0)).multiply(B.makeScale(Q.mao * (g > 0 ? -1 : 1) * (1 + .15 * rb), Q.mao * (1 - .4 * Math.max(rb * .9, p.air ? .45 : 0, bx * .54, pist || g < 0 && p.arma ? 1 : 0)), Q.mao)); l[perto ? 'mao' : 'luva'].put(S, L.skin); if (baston && x > 0) { const E = S.elements, X = E[12], Y = E[13] - .06, Z = E[14]; B.makeRotationY(p.h).setPosition(X, Y, Z).multiply(R.makeScale(1, Math.max(.2, Y - p.y - .02), 1)); l.bengala.put(B, BRANCO); } }
     D.multiplyMatrices(C, T.makeTranslation(0, Q.py, Q.pz)); if (rb > 0 || p.air || bx > 0) D.multiply(R.makeRotationY(-(tw + pel) * .85)); if (olha) D.multiply(R.makeRotationY(olha)); if (rolo) D.multiply(R.makeRotationZ(-rolo * .7)); if (nod + lean * .8 * rb) D.multiply(R.makeRotationX(nod - lean * .8 * rb));
     const mod = (L.cabEstilo != null || L.barbaEstilo != null) && l[n + 'perto0'];
@@ -238,7 +248,8 @@ export class Crowd {
       if (X) { const ol = this.ocReal(Q.fem, L.oculos, X.kParte); if (ol) ol.put(D, L.ocCor || OC_ARM, L.ocLente || OC_LEN); }
       else if (l['oc_' + L.oculos]) { const [w, h, f, y, z] = Q.chapeu; S.copy(D).multiply(T.makeTranslation(0, y, z)).multiply(B.makeScale(w, h, f)); l['oc_' + L.oculos].put(S, L.ocCor || OC_ARM, L.ocLente || OC_LEN); }
     }
-    if (L.hat) { const [w, h, f, y, z] = Q.chapeu; D.multiply(T.makeTranslation(0, y, z)).multiply(B.makeScale(w, h, f)); l[L.boina ? 'boina' : 'bone'].put(D, L.hat); }
+    const naCab = L.lenco && X ? this.medeCab(X.kParte) : Q.chapeu; if (L.lenco && !L.hat && naCab) { const [w, h, f, y, z] = naCab; S.copy(D).multiply(T.makeTranslation(0, y, z)).multiply(B.makeScale(w, h, f)); this.l.lenco.put(S, L.lenco); }
+    if (L.hat && naCab) { const [w, h, f, y, z] = naCab; D.multiply(T.makeTranslation(0, y, z)).multiply(B.makeScale(w, h, f)); (L.lenco ? this.l : l)[L.boina ? 'boina' : 'bone'].put(D, L.hat); }
     this.X = null;
   }
 }
@@ -246,8 +257,17 @@ const R1 = M(), W1 = M(), W2 = M(), DOIS = new THREE.Color(), CINZA = new THREE.
 const c3 = h => new THREE.Color(h), SK = [0xe8b894, 0xd9a27c, 0xc78c64, 0xf0c6a4, 0xa8714c, 0x7a4c32].map(c3), HR = [0x2a1d16, 0x46301f, 0x1a1512, 0x6b4a2c, 0x8c8a86, 0xc9c5bd, 0xa8783c].map(c3), TOP = [0xd8d3c6, 0x33475c, 0x6e2f2c, 0x46584a, 0xa88544, 0x4c4f54, 0x9a5f45, 0x758a99, 0x25282c, 0x8d6a70, 0x5a5064, 0x7d7a5c].map(c3), LEG = [0x2b3646, 0x37383b, 0x62564a, 0x202226, 0x4b566a, 0x7d715f].map(c3);
 // quem anda na vila: [tipo, peso, idoso, mulher]
 const POVO = [['homem', 5, 0, 0], ['nelo', 2, 0, 0], ['rapaz', 4, 0, 0], ['mecanico', 3, 0, 0], ['esguio', 2, 0, 0], ['velhote', 4, 1, 0], ['mulher', 6, 0, 1], ['lidia', 4, 0, 1], ['vizinha', 4, 1, 1], ['avo', 3, 1, 1]], SOMA = POVO.reduce((s, p) => s + p[1], 0);
+// malta do Bairro de São Sebastião (gangue.js): números a partir de GANGA. As caras são tão variadas como as do resto da vila; o que os distingue é a cor da
+// gangue, no boné, no lenço ou no casaco, com roupa de rua em tons neutros
+export const GANGA = 2e6, COR_GANGA = c3(0x650e18);
+const RUA = [0x1b1c20, 0x25282c, 0x4a4d52, 0x33363c, 0xb9b8b4, 0x2b3240].map(c3), CALCA = [0x1b1c20, 0x25282c, 0x2b3646, 0x4a4d52, 0x37383b].map(c3);
+function daGanga(o, sem) {
+  const R = rng(sem / 1e6), pk = a => a[R() * a.length | 0], tipo = pk(['rapaz', 'rapaz', 'homem', 'homem', 'esguio', 'nelo', 'mulher', 'lidia', 'lidia']), fem = tipo === 'mulher' || tipo === 'lidia', q = R(), casaco = q < .5, cabeca = q > .3;
+  return Object.assign({ tipo, real: fem ? 'bairroF' : 'bairro', skin: SK[R() * (R() < .8 ? 4 : 6) | 0], hair: HR[R() * 4 | 0], top: casaco ? COR_GANGA : pk(RUA), leg: pk(CALCA), shoe: c3(pk([0xd8d6d0, 0xc9c4b6, 0x1d1a18])), slv: R() < .4, shorts: !fem && R() < .25, hat: cabeca && R() < (fem ? .3 : .55) ? COR_GANGA : null, lenco: cabeca ? COR_GANGA : null, boina: false, vest: null, fat: .94 + R() * .14 }, o);
+}
 // o mesmo número dá sempre a mesma pessoa: é o que se manda aos outros jogadores
 export function randomLook(o = {}, sem = 1 + Math.random() * 999999 | 0) {
+  if (sem >= GANGA) return daGanga(o, sem - GANGA);
   const R = rng(sem / 1e6), pk = a => a[R() * a.length | 0]; let r = R() * SOMA, i = 0; while ((r -= POVO[i][1]) > 0) i++; const [tipo, , old, fem] = POVO[i], chapeu = tipo === 'velhote' ? .85 : tipo === 'homem' || tipo === 'esguio' ? .3 : 0;
   return Object.assign({ tipo, skin: SK[R() * (R() < .8 ? 4 : 6) | 0], hair: old ? HR[4 + (R() * 2 | 0)] : HR[R() * 4 | 0], top: pk(TOP), leg: pk(LEG), shoe: c3(pk([0x1d1a18, 0x4a3424, tipo === 'rapaz' ? 0xc9c4b6 : 0x2b241f])), slv: tipo === 'rapaz' || old || R() < .5, shorts: !fem && !old && R() < .15, hat: R() < chapeu ? c3(pk([0x35322e, 0x4d4236, 0x2b3646])) : null, boina: old || R() < .5, vest: null, fat: .94 + R() * .14 }, o);
 }

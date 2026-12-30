@@ -7,6 +7,7 @@ import { THREE, hash } from './util.js';
 import { U } from './mats.js';
 import { junta } from './ricochete.js';
 import { PUNHO } from './motas.js';
+import { fatoCabare } from './cabare.js';
 import {
   TOP_CORPO, BOT_CORPO, CAB_REAL, BARBA_ID, PELE_CAB,
   texPelo, limpaMascaraM4, divideCorpo, calcoesMasc, saiaMasc, extraiCabelo, cabecaLimpaLidia, cabecaCareca, coqueGeo, barbaGeoReal
@@ -47,7 +48,8 @@ const POR = {
   nelo: [['h2', 'h2'], ['h9', 'h2'], ['h1', 'h9']], homem: [['h1', 'h1'], ['h3', 'h3'], ['h4', 'h4'], ['h5', 'h5'], ['h1', 'h4'], ['h3', 'h5'], ['h9', 'h9']],
   rapaz: [['h7', 'h9'], ['h9', 'h9'], ['h2', 'h9'], ['h7', 'h5'], ['h9', 'h5']], mecanico: [['h11', 'h10'], ['h12', 'h12'], ['h11', 'h4']], esguio: [['h5', 'h5'], ['h2', 'h1'], ['h3', 'h1']],
   velhote: [['h8', 'h8'], ['h4', 'h8'], ['h3', 'h6'], ['h1', 'h8']], mulher: [['m2', 'm2'], ['m4', 'm4'], ['m1', 'm1'], ['m5', 'm5']], lidia: [['m1', 'm1'], ['m5', 'm5'], ['m4', 'm4']],
-  vizinha: [['m3', 'm3'], ['m2', 'm3']], avo: [['m3', 'm3'], ['m2', 'm3']], gnr: [['h13', 'h13'], ['h13', 'h1'], ['h13', 'h3']], largo: [['h7', 'h10']], dono: [['h6', 'h6']], vendedor: [['h3', 'h3']]
+  vizinha: [['m3', 'm3'], ['m2', 'm3']], avo: [['m3', 'm3'], ['m2', 'm3']], gnr: [['h13', 'h13'], ['h13', 'h1'], ['h13', 'h3']], largo: [['h7', 'h10']], dono: [['h6', 'h6']], vendedor: [['h3', 'h3']],
+  bairro: [['h7', 'h9'], ['h7', 'h5'], ['h7', 'h1'], ['h7', 'h4'], ['h2', 'h2'], ['h2', 'h3'], ['h2', 'h9'], ['h9', 'h9'], ['h9', 'h4'], ['h9', 'h2']], bairroF: [['m5', 'm5'], ['m5', 'm1'], ['m1', 'm1'], ['m1', 'm4'], ['m5', 'm2']]   // roupa de rua (gangue.js)
 };
 // roupas de quem joga, pela ordem de OUTFITS: [corpo, tingir com as cores da roupa?]
 const ROUPA = { nelo: [['h2', 0], ['h7', 1], ['h9', 1], ['h3', 0], ['h1', 1], ['h1', 0], ['h6', 0]], lidia: [['m1', 0], ['m1', 1], ['m1', 1], ['m1', 1], ['m1', 1], ['m1', 1], ['m1', 1]] };
@@ -81,7 +83,7 @@ export function escolhe(p) {
   let d = sem1.get(L);
   if (!d) {
     const s = p.sem || Math.round((L.top.r * 91 + L.leg.g * 57 + L.skin.b * 33) * 997), h = n => hash(s % 9973, n), A = POR[t], [c, k] = A[h(1) * A.length | 0], gnr = t === 'gnr';
-    sem1.set(L, d = { c, b: c, c0: c, k, bMod: '', cima: gnr || t === 'largo' || h(2) < .62, baixo: gnr || t === 'largo' || h(3) < .4, cabelo: gnr && k === 'h13', chapeu: gnr, risca: t === 'largo', hs: '', rs: '' });
+    sem1.set(L, d = { c, b: c, c0: c, k, bMod: '', cima: gnr || t === 'largo' || t.startsWith('bairro') || h(2) < .62, baixo: gnr || t === 'largo' || h(3) < .4, cabelo: gnr && k === 'h13', chapeu: gnr, risca: t === 'largo', hs: '', rs: '' });
     if (c === 'h11' || c === 'h12' || t === 'dono') d.cima = d.baixo = false;
     if (c === 'h8') d.cima = false;
   }
@@ -238,6 +240,7 @@ export class Reais {
     if (!v || v.key !== buildKey) {
       if (v) this.larga(v);
       this.vivos.set(p.id, v = this.nasce(d, c, b, k, bMod, cabCfg, hsSrc, h10, buildKey));
+      if (p.fato) for (const q of fatoCabare(this, c, k, p.fato)) { const o = new THREE.SkinnedMesh(q.geo[0], q.mat); o.bindMode = 'detached'; o.skeleton = v.s; o.matrixAutoUpdate = false; o.boundingSphere = v.bola; o.castShadow = o.receiveShadow = true; o.geos = q.geo; this.cena.add(o); v.m.push(o); }
     }
     v.d = d;
     v.cabCfg = cabCfg;
@@ -324,7 +327,7 @@ export class Reais {
     const twB = p.look.troncoW || 1, pwB = p.look.pernaW || 1, brB = 1 + (twB - 1) * .45;
     osso(ANCA, A, B[ANCA], 1 + (pwB - 1) * .35); osso(MEIO, mist(A, C, .6), B[MEIO], 1 + (twB - 1) * .55, 1 + (twB - 1) * .35); osso(PEITO, C, B[PEITO], twB, 1 + (twB - 1) * .55);
     for (let i = 0; i < 2; i++) { const a = COXA + i * 3; osso(a, X[1 + i * 3], B[a], pwB); osso(a + 1, X[2 + i * 3], B[a + 1], pwB); osso(a + 2, X[3 + i * 3], B[a + 2]); }   // a primeira perna é a esquerda
-    for (let i = 0; i < 2; i++) { const l = 1 - i, b = BRACO + l * 3, o = X[8 + i * 2], f = X[9 + i * 2]; W.copy(o); if (brB !== 1) W.multiply(SC.makeScale(brB, 1, brB)); W.multiply(B[b]); poe(b, W); R.copy(C); if (twB !== 1) R.multiply(SC.makeScale(twB, 1, 1 + (twB - 1) * .55)); R.multiply(B[PEITO]); poe(CLAV + l, mist(R, W, .3)); osso(b + 1, f, B[b + 1], brB); W.copy(f).multiply(R.makeTranslation(0, -Q.v, 0)); if (v.mao[i]) W.copy(v.mao[i]); osso(b + 2, W, B[b + 2]); const Z = Q['dedos' + l][+v.pega[i]]; for (let k = 0; k < 10; k++) osso(DEDOS + l * 10 + k, W, v.lod > 1 ? B[b + 2] : Z[k]); }   // e o primeiro braço é o direito
+    for (let i = 0; i < 2; i++) { const l = 1 - i, b = BRACO + l * 3, o = X[8 + i * 2], f = X[9 + i * 2]; W.copy(o); if (brB !== 1) W.multiply(SC.makeScale(brB, 1, brB)); W.multiply(B[b]); poe(b, W); R.copy(C); if (twB !== 1) R.multiply(SC.makeScale(twB, 1, 1 + (twB - 1) * .55)); R.multiply(B[PEITO]); poe(CLAV + l, mist(R, W, .3)); osso(b + 1, f, B[b + 1], brB); W.copy(f).multiply(R.makeTranslation(0, -Q.v, 0)); if (v.mao[i]) W.copy(v.mao[i]); osso(b + 2, W, B[b + 2]); const Z = Q['dedos' + l][p.fato ? 1 : +v.pega[i]]; for (let k = 0; k < 10; k++) osso(DEDOS + l * 10 + k, W, v.lod > 1 ? B[b + 2] : Z[k]); }   // e o primeiro braço é o direito
     const H = X[14].multiplyMatrices(D, B[CABECA]); poe(CABECA, H); poe(PESCOCO, mist(R.multiplyMatrices(C, B[PEITO]), H, .5));
     const L = p.look, d = v.d, t = 40 * 16, t2 = 41 * 16;
     const cor = (base, o, c, w) => { E[base + o] = c.r; E[base + o + 1] = c.g; E[base + o + 2] = c.b; E[base + o + 3] = w; };

@@ -1,4 +1,6 @@
 import { hash } from './util.js';
+import { GRAFITIS } from './grafitis.js';
+import { RISCOS } from './riscosposto.js';
 
 // Letreiros: nomes reais das casas de Campo Maior, escritos em letra simples e em cores próximas das que se veem na rua.
 const P = {
@@ -194,6 +196,7 @@ const HERO = [
   // centro: Julius, Taberna O Ministro, Tabacaria, Grab & Go e Perinuga
   ['h_jul', "Juliu's", { w: 306, h: 128, fg: '#1a1b1d', f: 'c', st: 'italic bold' }], ['h_julb', 'Bar', { w: 198, h: 128, fg: '#1a1b1d', f: 'c', st: 'italic bold' }], ['h_jult', 'um café com história…', { w: 300, h: 40, fg: '#1a1b1d', f: 'c', st: 'italic' }],
   ['h_min', 'TABERNA  O MINISTRO', { w: 400, h: 34, bg: '#16181a', fg: '#ecebe6' }], ['h_mint', 'TABERNA', { w: 230, h: 60, bg: '#b98a55', fg: '#2a1a0e', f: 't' }], ['h_mino', 'O MINISTRO', { w: 300, h: 60, bg: '#b98a55', fg: '#2a1a0e', f: 't' }], ['h_minp', 'PRATO DO DIA\nPETISCOS\nVINHO DA CASA', { w: 170, h: 110, bg: '#1d2220', fg: '#f1efe6', f: 'c', st: 'italic' }],
+  ...GRAFITIS, ...RISCOS,
   ['h_clin', 'CLÍNICA MÉDICO DENTÁRIA', { w: 560, h: 70, bg: '#23407f', fg: '#ffffff' }], ['h_rev', 'JORNAIS\nREVISTAS\nTABACO', { w: 120, h: 150, bg: '#e8b62c', fg: '#8f1a1c' }], ['h_jogos', 'JOGOS\nSANTA CASA', { w: 170, h: 80, bg: '#1f7a43', fg: '#ffffff' }],
   ['h_disc', 'DISCOTECA\nBAR  PUB', { w: 330, h: 96, bg: '#2743a0', fg: '#f2d23a', f: 'b', st: '' }], ['h_vende', 'VENDE', { w: 200, h: 170, bg: '#26241f', fg: '#d8b765' }], ['h_24h', 'ABERTO 24 H', { w: 200, h: 40, bg: '#1d1d1f', fg: '#ffffff' }],
   ['h_cafe', 'CAFÉ', { w: 120, h: 40, bg: '#c4122a', fg: '#ffffff' }], ['h_farm', '+', { w: 90, h: 90, bg: '#0a9c43', fg: '#ffffff' }], ['h_taxi', 'TÁXI', { w: 110, h: 46, bg: '#1b55ab', fg: '#ffffff', bd: '#ffffff' }], ['h_wc', 'WC', { w: 70, h: 40, bg: '#1b55ab', fg: '#ffffff' }], ['h_snr', 'SANTA BEATRIZ DA SILVA', { w: 260, h: 34, fg: '#4a4238', f: 'e' }], ['h_rui', 'COMENDADOR RUI NABEIRO', { w: 280, h: 34, fg: '#4a4238', f: 'e' }], ['h_desp', 'PROIBIDO JOGAR À BOLA', { w: 240, h: 34, bg: '#f7f5ee', fg: '#444444' }], ['h_parque', 'PARQUE COBERTO', { w: 300, h: 50, bg: '#1b55ab', fg: '#ffffff', bd: '#ffffff' }], ['h_ev', 'Carregamento elétrico', { w: 260, h: 40, bg: '#1f8a4a', fg: '#ffffff' }]

@@ -9,7 +9,7 @@ import { PRECOS, MAX_CARROS, compra, vende, valor, nomeCor } from './garagem.js'
 
 export const CATEGORIAS = [
   ['Pequenos', ['uno', 'grilo', 'c2cv', 'saxo', 'corsa', 'punto', 'sardinha', 'fiesta', 'p206', 'ibiza', 'raposa', 'golf4']],
-  ['Familiares', ['cegonha', 'carrinha', 'serie3', 'passat', 'lebre', 'classec', 'a4', 'focus', 'octavia', 'classea', 'serie5', 'golf7', 'lobo', 'a6']],
+  ['Familiares', ['cegonha', 'carrinha', 'master', 'serie3', 'passat', 'lebre', 'classec', 'a4', 'focus', 'octavia', 'classea', 'serie5', 'golf7', 'lobo', 'a6']],
   ['Desportivos', ['z350', 'falcao', 'impreza', 'evo', 'rx7', 'mustang', 'skyline', 'm4', 'supra', 'gtr', 'porsche']],
   ['Jipes', ['ceifeira', 'wrangler', 'landcruiser', 'javali', 'x6', 'range', 'cayenne', 'g63', 'urus']],
   ['Supercarros', ['aguia', 'f458', 'huracan', 'ferrari', 'mclaren', 'lambo', 'sf90', 'f40', 'veyron', 'bugatti']],

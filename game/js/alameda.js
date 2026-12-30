@@ -1,12 +1,11 @@
-import { w, BT, DT, FT, pb, beam, pole, chao } from './places.js';
+import { w, BT, DT, pb, beam, pole, chao, sebe } from './places.js';
 import { rgb, lerp, hash, TAU } from './util.js';
 import { LISO } from './casco.js';
 import { letras } from './letras.js';
-import { fac, laje, piso, sala, fachada, movel, trava, caixa, sinal, quadroParede } from './entrar.js';
+import { fac, piso, movel, trava, caixa, sinal, disco } from './entrar.js';
 
-// Largo da entrada do estádio, na Alameda dos Bombeiros Voluntários, a partir da fotografia: chão de pedra irregular com faixas de cantaria, o monumento aos bombeiros e a entrada branca do Estádio Cap. César Correia.
-// O átrio da bilheteira é inventado.
-const BRANCO = rgb(0xf6f5f3), BRANCOE = rgb(0xe4e4e3), VERM = rgb(0xd8443c), PEDRA = rgb(0xd4cec5), FAIXA = rgb(0xb9ab97), LETRA = rgb(0xa9aeae), PRETO = rgb(0x24272a), ALU = rgb(0x5c6a62), CLUBE = rgb(0xb02430), CINZA = rgb(0x8d9396), MADEIRA = rgb(0x6d4a34);
+// Largo da entrada do estádio, na Alameda dos Bombeiros Voluntários, a partir da fotografia: chão de pedra irregular com faixas de cantaria, o monumento aos bombeiros e a entrada branca do Estádio Cap. César Correia com portão aberto para os arredores do estádio.
+const BRANCO = rgb(0xf8f9fb), BRANCOE = rgb(0xe6e8ea), VERM = rgb(0xd8443c), PEDRA = rgb(0xd4cec5), FAIXA = rgb(0xb9ab97), LETRA = rgb(0xa8acab), PRETO = rgb(0x24272a), CINZA = rgb(0x8d9396), MADEIRA = rgb(0x6d4a34), VERDEP = rgb(0x214a32), AMARELO = rgb(0xdcc25a), BETAOC = rgb(0xc8c4ba);
 const px = (f, u, d) => [f.x(u, d), f.z(u, d)], PA = [510.9, -54.9], PB = [534.28, -41.4], LARGO = [[504.5, -39.05], [528.35, -27.2], [533.55, -38.6], [534.6, -40.7], [533.6, -41.4], [522.9, -47.97], PA, [509.75, -53.7]];
 const dentro = (x, z, P) => { let r = false; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; if (p[1] > z !== q[1] > z && x < (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1]) + p[0]) r = !r; }); return r; };
 
@@ -38,51 +37,121 @@ function monumento() {
 }
 
 export function alameda() {
-  // ---------- chão: pedra irregular clara e faixas de cantaria
-  const PORTICO = [px(fac(PA, PB), 15.6, -3.1), px(fac(PA, PB), 15.6, .1), px(fac(PA, PB), 22.3, .1), px(fac(PA, PB), 22.3, -3.1)].reverse(), PASSAGEM = [px(fac(PA, PB), 22.5, -3), px(fac(PA, PB), 22.5, .1), px(fac(PA, PB), 23.5, .1), px(fac(PA, PB), 23.5, -3)].reverse(); for (const Q of [LARGO, PORTICO, PASSAGEM]) { w.fill([Q]); chao(Q, 25, PEDRA, .19, p => ({ aA: [p[0] + 500, p[1] + 500, 99, 2.4], aK: 25 })); }
+  const f = fac(PA, PB), bk = fac(PB, PA), L = f.L, P = (u, d) => px(f, u, d);
+  // ---------- chão: pedra irregular clara, faixas de cantaria e caminho exterior para os arredores do estádio
+  const PORTICO = [P(12.8, -2.25), P(12.8, .35), P(20.0, .35), P(20.0, -2.25)].reverse();
+  const PASSAGEM = [P(13.95, -4.15), P(13.95, -2.15), P(17.15, -2.15), P(17.15, -4.15)].reverse();
+  const FAIXA_D = [P(11.3, -.4), P(11.3, .45), P(27.6, .45), P(27.6, -.4)].reverse();
+  for (const Q of [LARGO, PORTICO, PASSAGEM, FAIXA_D]) { w.fill([Q]); chao(Q, 25, PEDRA, .19, p => ({ aA: [p[0] + 500, p[1] + 500, 99, 2.4], aK: 25 })); }
+  // caminho exterior desde o portão aberto até ao percurso dos arredores do estádio
+  { const W = 1.45, C = [P(15.55, -4.0), P(15.55, -7.8), [534.0, -57.6], [540.4, -60.7]], N = C.map((p, i) => {
+      const a = C[Math.max(0, i - 1)], b = C[Math.min(C.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+      return [-dz / l * W, dx / l * W];
+    });
+    for (let i = 0; i + 1 < C.length; i++) {
+      const p = C[i], q = C[i + 1], np = N[i], nq = N[i + 1];
+      chao([[p[0] + np[0], p[1] + np[1]], [p[0] - np[0], p[1] - np[1]], [q[0] - nq[0], q[1] - nq[1]], [q[0] + nq[0], q[1] + nq[1]]], 15, rgb(0xcfc9be), .088);
+    }
+  }
   const faixa = (P, L = .26) => { for (let i = 0; i + 1 < P.length; i++) { const f = fac(P[i], P[i + 1]), n = Math.max(1, Math.round(f.L / 1.1)); for (let k = 0; k < n; k++) { const a = f.L * k / n + .008, b = f.L * (k + 1) / n - .008; chao([[a, -L / 2], [a, L / 2], [b, L / 2], [b, -L / 2]].map(q => px(f, ...q)).reverse(), 16, FAIXA.map(v => v * (.94 + hash(k, i) * .12)), .215); } } };
   faixa([[505.9, -39.9], [526.1, -29.85]], .3); faixa([[513.95, -52.95], [514.75, -38.85]]); faixa([[517, -38.25], [520.1, -36.85], [523.1, -34.65], [525.5, -33], [526.1, -29.95]]); faixa([[518.4, -50.4], [519.05, -43.2]]); faixa([[521.4, -39.1], [523.9, -37.6], [526.1, -35.6], [529.6, -30.4]]);
   { const c = [519.9, -34.9]; chao(Array.from({ length: 24 }, (_, i) => [c[0] + Math.cos(i / 24 * TAU) * .95, c[1] - Math.sin(i / 24 * TAU) * .95]).reverse(), 16, rgb(0xc9c4b9), .216); for (const q of [[522.6, -35.6], [524.3, -33.9]]) chao(Array.from({ length: 16 }, (_, i) => [q[0] + Math.cos(i / 16 * TAU) * .3, q[1] - Math.sin(i / 16 * TAU) * .3]).reverse(), 16, rgb(0x6d6a63), .218); }
   monumento();
   for (const [x, z, k, e] of [[516.6, -47.3, 10, .56], [523.95, -36.5, 10, .54]]) { chao([[-.45, -.45], [.45, -.45], [.45, .45], [-.45, .45]].map(q => [x + q[0], z + q[1]]).reverse(), 16, rgb(0x9a6b4c), .216); w.extraTrees.push([x, k, z, e]); }
 
-  // ---------- muro branco e a entrada do estádio
-  const f = fac(PA, PB), L = f.L, U0 = 13.9, U1 = 22.6, FU = 8.7, G0 = w.T0(...px(f, 18, 0)) + .18, y = Math.max(...[[U0, -FU], [U1, -FU], [18, -FU], [16, -FU + .3]].map(q => w.T0(...px(f, ...q)))) + .05, YT = G0 + 3.2, YB = G0 + 2.45, PE = 2.4, M = G0 + 2.1, P = (u, d) => px(f, u, d), cx = (u0, u1, d0, d1, a, b, c = BRANCO, faces) => f.box(BT, u0, u1, a, b, d0, d1, c, faces);
-  { const m = (u0, u1, d, h) => { const c = P((u0 + u1) / 2, d - .11), b = w.T0(...c) - .6; w.wbox(c[0], b, c[1], u1 - u0, h - b, .22, f.rot, BRANCO, LISO); trava(P(u0, d - .11), P(u1, d - .11), h, .11); }; m(0, U0, 0, M); m(23.4, L, .5, M); const c = P(23.5, -1.3), b = w.T0(...c) - .5; w.wbox(c[0], b, c[1], .22, M - b, 3.8, f.rot, BRANCO, LISO); trava(P(23.5, .5), P(23.5, -3.2), M, .11); }
-  // bloco da esquerda, lateral, laje e pala com o nome
-  cx(U0, 15.7, -3.1, .02, G0 - .8, YT, BRANCO, 'flr'); trava(P(14.8, -.4), P(14.8, -2.6), YT, .88); cx(22.2, U1, -3.1, .02, G0 - .8, YT, BRANCO, 'flr'); trava(P(22.4, -.1), P(22.4, -3), YT, .2);
-  cx(15.7, 22.2, -.34, .02, YB, YT, BRANCO, 'fb'); fac(P(22.2, -.34), P(15.7, -.34)).wall(0, 6.5, YB, YB, YT, YT, 0, BRANCOE, LISO); laje([P(15.7, -.3), P(22.2, -.3), P(22.2, -3.1), P(15.7, -3.1)], YB + .16, BRANCO, LISO, 1); laje([P(U0, .02), P(U1, .02), P(U1, -FU), P(U0, -FU)], YT, rgb(0xcfd0ce), 10); cx(U0 - .02, U1 + .02, -.2, .04, YT - .02, YT + .05, BRANCOE, 'ftblr');
-  letras(DT, f, 'ESTÁDIO CAP. CÉSAR CORREIA', 15.75, 22.15, YB + .22, .3, .06, LETRA, .2);
-  // fundo do alpendre: porta de vidro e quatro postigos
-  const a = fac(P(15.7, -3.1), P(22.2, -3.1)), post = [3.55, 4.25, 4.95, 5.65].map(u => ['j', u - .15, u + .15, 1.05, 1.32, { d: -.1, c: PRETO, n: 1, int: 1, e: .025, peit: BRANCOE }]);
-  fachada(a, y - .9, YB + .16, [['o', .45, 2.35, 0, 2.1, { c: ALU, sol: FAIXA, folha: [.9] }], ...post], BRANCO, LISO, { z: y, gy: y, dentro: BRANCO, y, teto: y + PE }); a.box(DT, 2.98, 6.2, y + .9, y + .94, 0, .16, BRANCOE); a.box(DT, 2.6, 2.86, y + 1.2, y + 1.6, 0, .02, rgb(0xe9e4d2)); laje([P(15.7, -2.72), P(22.2, -2.72), P(22.2, -3.1), P(15.7, -3.1)], y - .02, FAIXA); a.box(BT, 0, 6.5, y - .5, y - .02, 0, .38, FAIXA, 'f'); piso([P(15.72, -2.72), P(22.18, -2.72), P(22.18, -3.1), P(15.72, -3.1)], y - .02);
-  // lados e traseiras
-  { const l = fac(P(U0, -FU), P(U0, -3.1)), r = fac(P(U1, -3.1), P(U1, -FU)), t = fac(P(U1, -FU), P(U0, -FU)); for (const q of [l, r]) { q.wall(0, q.L, y - 1, y - 1, YT, YT, 0, BRANCO, LISO, { gy: y }); trava(q.p, q.q, YT, .06); } fachada(t, y - 1, YT, [['o', 3.7, 5.6, 0, 2.1, { c: ALU, sol: FAIXA, folha: [-.9, .9] }], ['j', 1, 2.6, 1.2, 1.95, { d: -.1, c: ALU, n: 2, int: 1 }], ['j', 6.4, 7.8, 1.2, 1.95, { d: -.1, c: ALU, n: 2, int: 1 }]], BRANCO, LISO, { z: y, gy: y, dentro: BRANCO, y, teto: y + PE }); }
-  // portão cinzento entre a entrada e o muro da direita
-  { const g = fac(P(U1, -.5), P(23.4, -.5)), h = w.H(...P(23, -.5)); for (const q of [g, fac(g.q, g.p)]) { q.box(DT, 0, .8, h + .08, h + 1.95, -.02, .02, rgb(0x9aa59f), 'f'); for (let i = 0; i < 6; i++) q.box(DT, .08 + i * .125, .11 + i * .125, h + .1, h + 1.93, .02, .035, rgb(0x7f8a85), 'f'); } trava(g.p, g.q, h + 1.95, .05); }
+  // ---------- muro branco e pórtico de entrada do estádio (sem interior)
+  const U0 = 11.4, U1 = 23.9, D1 = -2.2, D2 = -3.8, G0 = w.T0(...P(16, 0)) + .18, YT = G0 + 3.35, YB = G0 + 2.42, YG = G0 + 2.35, M = G0 + 2.0;
+  const blk = (u0, u1, d0, d1, a, b, c = BRANCO, faces = 'ftblrk') => {
+    const fs = faces.replace('k', '');
+    if (fs) f.box(BT, u0, u1, a, b, d0, d1, c, fs);
+    if (faces.includes('k')) bk.box(BT, L - u1, L - u0, a, b, -d1, -d0, c, 'f');
+  };
+  // muro branco à esquerda
+  blk(0, U0 + .02, -.37, -.15, G0 - 1.2, M, BRANCO, 'ftlk');
+  trava(P(0, -.26), P(U0, -.26), M, .13);
+  // pilar esquerdo, plinto lateral, viga frontal com o nome e bloco maciço da direita
+  blk(U0, 12.85, D1, 0, G0 - 1.2, YT, BRANCO, 'ftlr');
+  blk(12.85, 13.18, -1.25, -.78, G0 - .3, G0 + .5, BRANCO, 'ftrk');
+  blk(12.85, 19.95, -.45, 0, YB, YT, BRANCO, 'ftbk');
+  letras(DT, f, 'ESTÁDIO CAP. CÉSAR CORREIA', 12.92, 19.88, YB + .27, .38, .011, LETRA, .2);
+  blk(19.95, U1, D1, 0, G0 - 1.2, YT, BRANCO, 'ftlr');
+  blk(19.95, U1, D2, D1, G0 - 1.2, YT, BRANCO, 'trk');
+  disco(f, U1 - .48, w.H(...P(U1 - .48, .1)) + .22, .075, .008, PRETO, DT, 12);
+  // parede recuada com passagem aberta do portão e quatro pequenas aberturas com grelha
+  blk(U0, 12.85, D2, D1, G0 - 1.2, YT, BRANCO, 'tlk');
+  blk(12.85, 14.0, D2, D1, G0 - 1.2, YT, BRANCO, 'ftrk');
+  blk(14.0, 17.1, D2, D1, YG, YT, BRANCO, 'ftbk');
+  blk(17.1, 19.95, D2, D1, G0 - 1.2, YT, BRANCO, 'ftlk');
+  for (const u of [17.72, 18.36, 19.0, 19.64]) {
+    const w0 = u - .14, w1 = u + .14, y0 = G0 + .96, y1 = G0 + 1.26;
+    f.plain(DT, w0, w1, y0, y1, D1 + .005, rgb(0x8a8f8c));
+    f.box(DT, w0 - .02, w1 + .02, y1, y1 + .025, D1, D1 + .022, rgb(0xd0d4d2), 'ftblr');
+    f.box(DT, w0 - .025, w1 + .025, y0 - .025, y0, D1, D1 + .03, rgb(0xd8dcd9), 'ftblr');
+    f.box(DT, w0 - .02, w0, y0, y1, D1, D1 + .02, rgb(0xd4d8d6), 'flr');
+    f.box(DT, w1, w1 + .02, y0, y1, D1, D1 + .02, rgb(0xd4d8d6), 'flr');
+    for (let i = 1; i <= 4; i++) { const x = lerp(w0, w1, i / 5); f.box(DT, x - .01, x + .01, y0, y1, D1 + .006, D1 + .016, rgb(0xdfe3e0), 'flr'); }
+  }
+  // colisões do pórtico (passagem u = 14.0..17.1 totalmente livre)
+  trava(P(U0, -.1), P(12.85, -.1), YT, .12);
+  trava(P(U0 + .1, 0), P(U0 + .1, D2), YT, .12);
+  trava(P(12.75, 0), P(12.75, D1), YT, .12);
+  trava(P(12.85, D1 - .1), P(14.0, D1 - .1), YT, .12);
+  trava(P(13.9, D1), P(13.9, D2), YT, .12);
+  trava(P(U0, D2 + .1), P(14.0, D2 + .1), YT, .12);
+  trava(P(17.2, D1), P(17.2, D2), YT, .12);
+  trava(P(17.1, D1 - .1), P(19.95, D1 - .1), YT, .12);
+  trava(P(17.1, D2 + .1), P(U1, D2 + .1), YT, .12);
+  trava(P(20.05, 0), P(20.05, D1), YT, .12);
+  trava(P(19.95, -.1), P(U1, -.1), YT, .12);
+  trava(P(U1 - .1, 0), P(U1 - .1, D2), YT, .12);
+
+  // ---------- portão metálico verde-escuro de duas folhas abertas para dentro
+  { const y0 = G0 + .06, h = 1.9, hd = -2.75, Wf = 1.48, cs = .139, sn = .99;
+    movel(f, 14.04, hd, G0 - .1, .07, YG - G0 + .1, .07, VERDEP, DT);
+    movel(f, 17.06, hd, G0 - .1, .07, YG - G0 + .1, .07, VERDEP, DT);
+    const folhaPortao = (a, b) => {
+      const g = fac(a, b), l = g.L, t = .045;
+      movel(g, l / 2, 0, y0, l, t, t, VERDEP, DT);
+      movel(g, l / 2, 0, y0 + h - t, l, t, t, VERDEP, DT);
+      movel(g, t / 2, 0, y0, t, h, t, VERDEP, DT);
+      movel(g, l - t / 2, 0, y0, t, h, t, VERDEP, DT);
+      movel(g, l / 2, 0, y0 + h * .24, l - t * 2, .022, .026, VERDEP, DT);
+      movel(g, l - .09, 0, y0 + .86, .1, .24, .052, VERDEP, DT);
+      movel(g, l - .09, 0, y0 + .96, .03, .08, .08, PRETO, DT);
+      const cores = [AMARELO, VERDEP, BRANCO, VERDEP, VERDEP, BRANCO, VERDEP, AMARELO, VERDEP, BRANCO];
+      for (let i = 0; i < cores.length; i++) {
+        const u = lerp(.12, l - .14, i / (cores.length - 1)), c = cores[i], gr = c === VERDEP ? .018 : .026;
+        movel(g, u, 0, y0 + t, gr, h - t * 2, gr, c, DT);
+      }
+      trava(a, b, y0 + h, .04);
+    };
+    folhaPortao(P(14.08, hd), P(14.08 + Wf * cs, hd - Wf * sn));
+    folhaPortao(P(17.02, hd), P(17.02 - Wf * cs, hd - Wf * sn));
+  }
+
+  // ---------- estrutura coberta com vedação metálica imediatamente à direita do pórtico
+  { const R0 = U1, R1 = 27.5, yBase = G0 + .25, yMesh = 1.25;
+    blk(R0, R1, -.34, -.06, G0 - 1.2, yBase, BETAOC, 'ftrk');
+    blk(R0, R1 + .05, -2.45, -.04, YT - .28, YT - .06, BRANCO, 'ftblrk');
+    for (const u of [R0 + .16, (R0 + R1) / 2, R1 - .08]) for (const d of [-.2, -2.3]) movel(f, u, d, G0 - .6, .1, YT - .26 - (G0 - .6), .1, BRANCOE, DT);
+    w.railRun(...P(R0 + .16, -.2), ...P(R1 - .08, -.2), 0, yMesh, 'mesh', 1.4, rgb(0xc2c7c8), DT, yBase);
+    for (const y of [yBase + .04, yBase + yMesh + .02]) beam(DT, [P(R0 + .16, -.2)[0], y, P(R0 + .16, -.2)[1]], [P(R1 - .08, -.2)[0], y, P(R1 - .08, -.2)[1]], .024, BRANCO);
+    for (const y of [G0 + .65, G0 + 1.05, G0 + 1.45, G0 + 1.85]) beam(DT, [P(R0 + .18, -1.1)[0], y, P(R0 + .18, -1.1)[1]], [P(R1 - .1, -1.1)[0], y, P(R1 - .1, -1.1)[1]], .022, BRANCOE);
+    trava(P(R0, -.2), P(R1, -.2), yBase + yMesh + .1, .1);
+  }
+  // sebe aparada atrás da zona direita, visível pelo portão aberto sem interferir com o caminho
+  sebe(...P(20.6, -6.8), 4.4, .75, 1.15, f.rot);
 
   // ---------- vedação branca do parque de estacionamento
-  for (const V of [[P(L, .4), [535.25, -41.75]], [[538.6, -43.6], [542.4, -43], [551, -38.65]]]) { let o; for (let i = 0; i + 1 < V.length; i++) { const e = fac(V[i], V[i + 1]), n = Math.max(1, Math.round(e.L / 2)); for (let k = i ? 1 : 0; k <= n; k++) { const q = px(e, e.L * k / n, 0), h = w.H(...q); pole(q[0], h - .1, q[1], 1.2, .035, BRANCO, DT, 6); if (o) for (const s of [.25, .62, 1.05]) beam(DT, [o[0], o[2] + s, o[1]], [q[0], h + s, q[1]], .022, BRANCO); o = [...q, h]; } trava(V[i], V[i + 1], w.H(...V[i]) + 1.1, .05); } }
+  for (const V of [[P(27.5, -.2), [535.3, -41.7]], [[538.6, -43.6], [542.4, -43], [551, -38.65]]]) { let o; for (let i = 0; i + 1 < V.length; i++) { const e = fac(V[i], V[i + 1]), n = Math.max(1, Math.round(e.L / 2)); for (let k = i ? 1 : 0; k <= n; k++) { const q = px(e, e.L * k / n, 0), h = w.H(...q); pole(q[0], h - .1, q[1], 1.2, .035, BRANCO, DT, 6); if (o) for (const s of [.25, .62, 1.05]) beam(DT, [o[0], o[2] + s, o[1]], [q[0], h + s, q[1]], .022, BRANCO); o = [...q, h]; } trava(V[i], V[i + 1], w.H(...V[i]) + 1.1, .05); } }
   // ---------- à esquerda: abrigo baixo com chapa, postes e as copas por trás do muro
   { const q = fac([510.75, -52.15], [512.6, -51.1]), h = w.H(...px(q, 1, 0)), m = q.L / 2; movel(q, m, 0, h + 1.46, 2.9, .06, 1.15, CINZA, DT); movel(q, m - .25, 0, h + .12, 1.15, 1.34, .5, BRANCO, DT); movel(q, m + .95, 0, h, .16, 1.46, .8, CINZA, DT); movel(q, m - 1.2, 0, h, .06, 1.46, .06, CINZA, DT); trava(q.p, q.q, h + 1.5, .3); }
   for (const [x, z, h, r, c] of [[509.95, -52.4, 7.6, .14, 0xb5aa98], [512.2, -56.4, 7.2, .1, 0x6d4a34]]) { const b = w.H(x, z); DT.at(x, z).lathe(x, b - .2, z, [[r, 0], [r * .62, h]], 8, rgb(c), pb); trava([x - .05, z], [x + .05, z], b + h, r); }
-  for (const [u, d, k, e] of [[2.2, -4, 10, .62], [5.6, -5.2, 0, 1.05], [9.4, -4.2, 10, .55], [12, -7, 0, .9], [15.2, -13, 10, .8], [21.8, -13.6, 10, .74]]) { const [x, z] = P(u, d); w.extraTrees.push([x, k, z, e]); }
+  for (const [u, d, k, e] of [[2.2, -4, 10, .62], [5.6, -5.2, 0, 1.05], [9.4, -4.2, 10, .55], [12, -7, 0, .9], [15.2, -13, 10, .8], [22.8, -10.5, 10, .95]]) { const [x, z] = P(u, d); w.extraTrees.push([x, k, z, e]); }
   // ---------- à direita: sinal, contentores e vedação de madeira
   { const [x, z, a] = [525.5, -29.55, Math.atan2(-.7, .7)], h = w.H(x, z) + 2.2, V = (u, v) => [x + u * Math.cos(a) + .058 * Math.sin(a), h + v, z - u * Math.sin(a) + .058 * Math.cos(a)]; sinal(x, z, a, VERM, { h: 2.2, aro: rgb(0x2450a4) }); beam(DT, V(-.17, .17), V(.17, -.17), .022, VERM); }
   { const q = fac([535.6, -27.6], [541.6, -24.55]), h = u => w.H(...px(q, u, 0)); for (let i = 0; i < 7; i++) { const u = .5 + i * .82, [x, z] = px(q, u, 0), b = h(u); caixa(x, b, z, .72, .78, .74, q.rot, rgb(0x3d4144), DT); caixa(x, b + .78, z, .66, .12, .68, q.rot, [rgb(0x2f5fb0), rgb(0x4a4f52), rgb(0x3f8a4a), rgb(0xd9b02c)][i % 4], DT); caixa(...[px(q, u, .385)[0], b + .42, px(q, u, .385)[1]], .4, .16, .02, q.rot, PRETO, DT); } trava(px(q, .2, 0), px(q, 5.7, 0), h(3) + .9, .36);
     const c = fac(px(q, -.4, -1.35), px(q, 7.2, -1.35)); for (let i = 0; i <= 5; i++) { const [x, z] = px(c, c.L * i / 5, 0), b = w.H(x, z); pole(x, b - .1, z, 1.35, .06, MADEIRA, DT, 6); if (i) for (const s of [.3, .62, .94, 1.16]) { const [X, Z] = px(c, c.L * (i - 1) / 5, 0); beam(DT, [X, w.H(X, Z) + s, Z], [x, b + s + (hash(i, s) - .5) * .06, z], .045, MADEIRA); } } trava(c.p, c.q, w.H(...c.p) + 1.2, .08); }
 
-  // ---------- átrio: bilheteira atrás dos postigos, torniquetes, fotografias e taças
-  const S = [P(14.12, -3.32), P(22.38, -3.32), P(22.38, -FU + .22), P(14.12, -FU + .22)];
-  piso([S[0], P(16.15, -3.32), P(16.15, -3.1), P(18.05, -3.1), P(18.05, -3.32), S[1], S[2], P(18.9, -FU + .22), P(18.9, -FU), P(17, -FU), P(17, -FU + .22), S[3]], y); laje([P(18.9, -FU + .22), P(18.9, -FU - .02), P(17, -FU - .02), P(17, -FU + .22)].reverse(), y + .002, FAIXA); laje([P(16.15, -3.32), P(16.15, -3.1), P(18.05, -3.1), P(18.05, -3.32)], y + .002, FAIXA);
-  sala(S, y, PE, { abertas: [0, 2], alt: null, cor: rgb(0xf3f1ec), piso: rgb(0xbdb9ae), pk: 7, lt: .35, H: 1.05, band: CLUBE, luzes: [[...P(16.6, -4.8)], [...P(16.6, -7.2)], [...P(20.6, -4.6)], [...P(20.6, -7.2)]], rot: f.rot, raio: 4.5 });
-  // bilheteira: parede baixa com vidro e balcão por dentro dos postigos
-  { const p = P(18.75, -3.32), q = P(18.75, -6.1), r = P(22.38, -6.1), d1 = fac(p, q), d2 = fac(q, r); for (const [e, o] of [[d1, fac(q, p)], [d2, fac(r, q)]]) { for (const [g, k] of [[e, .05], [o, .05]]) { g.wall(0, g.L, y, y, y + 1.05, y + 1.05, k, rgb(0xf3f1ec), LISO, { gy: y, H: 1.05, band: CLUBE }); g.wall(0, g.L, y + 2.05, y + 2.05, y + PE, y + PE, k, rgb(0xf3f1ec), LISO, { gy: y }); } e.box(DT, 0, e.L, y + 1.04, y + 1.09, -.1, .1, MADEIRA); for (let i = 0; i <= 3; i++) { const u = lerp(.03, e.L - .03, i / 3); e.box(DT, u - .03, u + .03, y + 1.05, y + 2.05, -.03, .03, ALU); } trava(e.p, e.q, y + PE, .07); }
-    const c = fac(P(22.2, -3.32), P(18.9, -3.32)); movel(c, 1.65, .42, y + .72, 3.2, .05, .6, MADEIRA, DT); movel(c, 1.65, .62, y, 3.1, .72, .04, BRANCOE, DT); for (const u of [.6, 1.7, 2.7]) { movel(c, u, .4, y + .77, .3, .22, .24, PRETO); movel(c, u + .4, .45, y + .77, .16, .03, .3, rgb(0xfbfaf5)); const [x, z] = px(c, u, 1.15); DT.at(x, z).lathe(x, y, z, [[.2, 0], [.03, .05], [.03, .44], [.2, .46], [.2, .52], [0, .53]], 9, PRETO, pb); } letras(DT, fac(q, p), 'BILHETEIRA', .4, 2.4, y + 2.14, .16, .07, CLUBE, .18); }
-  // torniquetes, com uma passagem larga aberta ao lado
-  { const c = fac(P(14.12, -6.4), P(18.7, -6.4)); for (const u of [.55, 1.7]) { const [x, z] = px(c, u, 0); caixa(x, y, z, .28, 1, .95, f.rot, rgb(0xc5cacb), DT); caixa(x, y + 1, z, .3, .03, .97, f.rot, PRETO, DT); trava(px(c, u, -.4), px(c, u, .4), y + 1.05, .16); for (let i = 0; i < 3; i++) { const g = i / 3 * TAU + .5; beam(DT, [px(c, u + .14, 0)[0], y + .86, px(c, u + .14, 0)[1]], [px(c, u + .32 + .24 * Math.abs(Math.cos(g)), Math.sin(g) * .3)[0], y + .86 - .32 * Math.max(0, Math.cos(g)), px(c, u + .32 + .24 * Math.abs(Math.cos(g)), Math.sin(g) * .3)[1]], .02, rgb(0xd5dadb)); } } }
-  { const e = fac(S[3], S[0]), r = fac(S[1], S[2]), n = [0x4f8a4a, 0x7a9a5a, 0xa8503a, 0x5f86a8]; for (let i = 0; i < 3; i++) quadroParede(e, 3 + i * .85, y + 1.45, .7, .5, rgb(n[i])); e.box(DT, .5, 1.9, y + 1.3, y + 2.1, 0, .03, rgb(0xf4f2ea)); for (let i = 0; i < 5; i++) e.box(DT, .62, 1.75 - hash(i) * .4, y + 1.4 + i * .12, y + 1.43 + i * .12, .03, .035, i === 4 ? CLUBE : CINZA, 'f');
-    // vitrina das taças
-    movel(r, 4.2, .24, y, 1.8, .9, .42, MADEIRA, DT); movel(r, 4.2, .24, y + 1.95, 1.8, .05, .42, MADEIRA, DT); for (const u of [3.32, 5.08]) movel(r, u, .24, y + .9, .04, 1.05, .42, MADEIRA, DT); movel(r, 4.2, .24, y + 1.42, 1.72, .02, .36, rgb(0xcfd8da)); trava(px(r, 3.35, .24), px(r, 5.05, .24), y + 1.9, .24); for (const [j, h] of [[0, .9], [1, 1.44]]) for (let i = 0; i < 5; i++) { const [x, z] = px(r, 3.55 + i * .33, .24), s = .75 + hash(i, j) * .35, c = hash(i, j + 4) < .6 ? rgb(0xd8b04a) : rgb(0xc9ced0); FT.at(x, z).lathe(x, y + h, z, [[.06 * s, 0], [.06 * s, .05 * s], [.018 * s, .08 * s], [.018 * s, .17 * s], [.07 * s, .24 * s], [.09 * s, .36 * s], [.08 * s, .36 * s], [0, .26 * s]], 8, c, pb); } }
-  w.entradaEstadio = { x: P(17.2, 1)[0], z: P(17.2, 1)[1] };
+  w.entradaEstadio = { x: P(15.55, 1)[0], z: P(15.55, 1)[1] };
 }

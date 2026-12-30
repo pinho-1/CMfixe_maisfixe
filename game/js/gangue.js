@@ -5,21 +5,22 @@ import { ARMAS, gesto } from './pistola.js';
 import { parteUm } from './vehicles.js';
 import { $ } from './hud.js';
 import { Animais } from './animais.js';
+import { baixa } from './movimento.js';
 import { clamp, lerp, rnd, pick, TAU, wrap, dist } from './util.js';
 
 // A malta do Bairro de São Sebastião. Quem o jogo gera dentro do bairro é de lá: anda pelas ruas ou junta-se à volta do lume e da música, e mete-se com quem passa.
 // Um crime dentro do bairro põe-nos todos contra o jogador, com pedras, facas, pistolas e caçadeiras, até ele morrer ou sair.
 // Quem sai vivo fica marcado: durante MARCA segundos atacam-no se voltar, e os poucos que andam pela vila também, se o virem.
 export const MARCA = 15 * 60;
-const FOLGA = 14, LONGE = 135, FORA = 165, VILA = 2, VILA_MARCADO = 4, JUNTOS = .45;   // JUNTOS: parte da gente nova que vai para os sítios de convívio
+const FOLGA = 14, LONGE = 135, FORA = 165, VILA = 2, VILA_MARCADO = 4, JUNTOS = .45, ABRIGAM = .7;   // JUNTOS: parte da gente nova que vai para os sítios de convívio. ABRIGAM: parte de quem tem arma de fogo que luta atrás de abrigos
 // onde se juntam: [u, v, quantos cabem, pose]. Ficam em roda, virados uns para os outros
 const GRUPOS = [[48.6, 13.2, 3, 'talk'], [54.4, 12.6, 2, null], ...FOGOS.map(([u, v]) => [u, v, 3, 'talk']), [1.2, 5, 2, 'talk'], [63, 3.2, 2, null], [100, 21, 2, 'talk'], [21, 21.2, 1, null]];
 const FEROS = ['pedra', 'pistola', 'faca', 'pedra', 'cacadeira', 'faca', 'pistola', 'pedra'], NUM = { pistola: 1, cacadeira: 2 };
 
 // o que dizem os guardas parados à entrada do bairro
 const MEDOS = ['Ui, para ali não entro!', 'Se entro ali, conhecem-me logo pela cabeça.', 'Vai tu à frente, que eu cubro-te. Daqui.', 'O meu turno acaba mesmo aqui nesta esquina.', 'Eu? Eu tenho filhos para criar.', 'Isto já não é da nossa zona, pois não?', 'Ele há de sair. Eu espero. Tenho tempo.', 'Da última vez fiquei sem os pneus.', 'Põe no relatório que não vimos nada.', 'Pagam-me para multar carros, não é para isto.', 'Chama reforços. Muitos. E que vão eles.', 'Entrar ali? Nem com o carro emprestado!'];
-export const BOCAS = ['Que é que queres daqui, ó palhaço?', 'Estás perdido, ó totó?', 'Baza daqui, cromo.', 'Olha-me este parvalhão.', 'Ó artista, isto aqui não é para turistas.', 'Com essa cara até o espelho foge.', 'Estás a olhar para onde, ó morcão?', 'Ó nabo, a saída é por ali.', 'Tanta rua e tinhas de vir cheirar para esta.', 'Vieste de pijama ou é mesmo assim que andas?', 'Quem é que deixou entrar este banana?', 'Circula, pá, que me tapas o sol.', 'Que andar é esse, ó pato?', 'Cheira-me a medricas.'],
-  GRITOS = ['Apanhem-no!', 'Daqui não sais inteiro!', 'Vais pagar por isso!', 'Cerquem o gajo!', 'No nosso bairro ninguém faz isso!', 'Anda cá, ó valente!', 'Tapem-lhe a saída!', 'Agora é que vais ver!'], VOLTOU = ['Olha quem ele é! Voltou!', 'Tiveste a lata de voltar?', 'É ele outra vez! Apanhem-no!'], VISTO = ['É este! O do bairro!', 'Pensavas que te esquecíamos?', 'Olha quem anda por aqui!'];
+export const BOCAS = ['Me cago na tua raça!', 'Cara dum sapo!', 'Baza daqui, ó cara dum sapo.', 'Me cago na tua raça, pá!', 'Que é que queres daqui, ó palhaço?', 'Estás perdido, ó totó?', 'Baza daqui, cromo.', 'Olha-me este parvalhão.', 'Ó artista, isto aqui não é para turistas.', 'Com essa cara até o espelho foge.', 'Estás a olhar para onde, ó morcão?', 'Ó nabo, a saída é por ali.', 'Tanta rua e tinhas de vir cheirar para esta.', 'Vieste de pijama ou é mesmo assim que andas?', 'Quem é que deixou entrar este banana?', 'Circula, pá, que me tapas o sol.', 'Que andar é esse, ó pato?', 'Cheira-me a medricas.'],
+  GRITOS = ['Me cago na tua raça!', 'Anda cá, cara dum sapo!', 'Apanhem-no!', 'Daqui não sais inteiro!', 'Vais pagar por isso!', 'Cerquem o gajo!', 'No nosso bairro ninguém faz isso!', 'Anda cá, ó valente!', 'Tapem-lhe a saída!', 'Agora é que vais ver!'], VOLTOU = ['Olha quem ele é! Voltou!', 'Tiveste a lata de voltar?', 'É ele outra vez! Apanhem-no!'], VISTO = ['É este! O do bairro!', 'Pensavas que te esquecíamos?', 'Olha quem anda por aqui!'];
 
 const X0 = .47, Z0 = .8827;   // os eixos das ruas, como em saosebastiao.js
 // limites do bairro, nos eixos das ruas (ver saosebastiao.js), com o terreiro da sucata
@@ -73,7 +74,7 @@ export class Gangue {
   }
   // toda a gente do bairro larga o que está a fazer e vai atrás do jogador
   arma() { for (const p of this.daqui()) if (p.st !== 'gang' && p.pose !== 'down' && p.st !== 'puxado') { this.G.solta(p); p.st = 'gang'; p.cd = rnd(.5, 2); p.setPose(null); } }
-  acalma() { this.hostil = false; for (const p of this.daqui()) { if (p.pose === 'aim') p.setPose(null); p.arma = 0; p.fero = null; p.volta = 0; } }
+  acalma() { this.hostil = false; for (const p of this.daqui()) { if (p.pose === 'aim') p.setPose(null); p.arma = 0; p.fero = null; p.volta = 0; this.larga1(p); } }
 
   passo(dt) {
     const G = this.G, f = G.focus(), d = fora(f.x, f.z); if (d < 260 && !this.mapa.pronto) this.mapa.pronto = this.mapa.mede();
@@ -131,18 +132,26 @@ export class Gangue {
     if (d < 60 || (this.tv -= .5) > 0) return; this.tv = 6; if (L.length >= (this.marca > 0 ? VILA_MARCADO : VILA) || Math.random() < .4) return;
     const c = G.peds.find(p => p.st === 'walk' && !p.gang && !p.keep && p.sem && p.pose !== 'down' && dist(p, f) > 55 && fora(p.x, p.z) > 60 && G.w.ray(p.x, p.z, f.x, f.z, p.y + 1.5, f.y + 1.5) < 1); if (c) { c.sem = GANGA + 1 + (Math.random() * 9e5 | 0); c.look = randomLook({}, c.sem); c.gang = c.vila = 1; c.fe = pick(['pedra', 'faca', 'pedra', 'pistola', 'faca', 'cacadeira']); }
   }
-  larga(p) { if (p.st !== 'gang') return; p.st = 'flee'; p.ft = 0; p.fa = p.h; p.arma = 0; p.fero = null; if (p.pose === 'aim') p.setPose(null); }
-  ve(p, f) { return this.G.w.ray(p.x, p.z, f.x, f.z, p.y + 1.45, f.y + this.alto()) >= 1; }
+  larga(p) { if (p.st !== 'gang') return; p.st = 'flee'; p.ft = 0; p.fa = p.h; p.arma = 0; p.baixa = 0; this.larga1(p); p.fero = null; if (p.pose === 'aim') p.setPose(null); }
+  ve(p, f) { return this.limpo(p.x, p.z, p.y + 1.45, f.x, f.z, f.y + this.alto()); }
+  // linha de vista entre dois pontos: param-na as paredes, os muros e os carros (um carro só tapa quem estiver baixo, uma carrinha tapa também quem está de pé)
+  limpo(x, z, y, X, Z, Y) {
+    const G = this.G, dx = X - x, dz = Z - z, l2 = dx * dx + dz * dz || 1; if (G.w.ray(x, z, X, Z, y, Y) < 1) return false;
+    for (const L of [G.cars, G.online.cars]) for (const v of L) { if (v === G.dentro || v.t.bike) continue; const t = clamp(((v.x - x) * dx + (v.z - z) * dz) / l2, 0, 1), a = x + dx * t - v.x, b = z + dz * t - v.z; if (a * a + b * b > 9) continue;
+      const S = Math.sin(v.h), C = Math.cos(v.h), M = [v.t.half + v.t.r - .1, v.t.w / 2 - .05], O = [(x - v.x) * S + (z - v.z) * C, (x - v.x) * C - (z - v.z) * S], D = [dx * S + dz * C, dx * C - dz * S]; let p = 0, q = 1; for (let i = 0; i < 2; i++) { if (Math.abs(D[i]) < 1e-6) { if (Math.abs(O[i]) > M[i]) q = -1; continue; } const m = (-M[i] - O[i]) / D[i], n = (M[i] - O[i]) / D[i]; p = Math.max(p, Math.min(m, n)); q = Math.min(q, Math.max(m, n)); }
+      if (p < q && lerp(y, Y, (p + q) / 2) < v.y + (v.t.van ? 2.1 : 1.2)) return false; } return true;
+  }
   alto() { const P = this.G.P; return this.G.dentro ? 1 : lerp(lerp(1.3, .85, P.baixa || 0), .35, P.deita || 0); }   // quem se agacha atrás de um muro deixa de estar à vista
 
   // ---------- o que faz cada um: devolve a velocidade e o rumo
   anda(p, dt) {
-    const G = this.G, P = G.P, f = G.focus(), d = dist(p, f); p.cd = (p.cd ?? 1) - dt; if (p.coice > 0) p.coice = Math.max(0, p.coice - dt * 8); if (p.arma) gesto(G, p, ARMAS[p.arma], dt, clamp(1 - d / 25, 0, 1));
+    const G = this.G, P = G.P, f = G.focus(), d = dist(p, f); p.cd = (p.cd ?? 1) - dt; if (p.baixo || p.baixa) baixa(p, dt); if (p.coice > 0) p.coice = Math.max(0, p.coice - dt * 8); if (p.arma) gesto(G, p, ARMAS[p.arma], dt, clamp(1 - d / 25, 0, 1));
     if (!this.ataca(p) || G.morto || G.maca) return this.sossego(p, dt, d);
     if (p.pose && p.pose !== 'aim') p.setPose(null); const T = G.sala.rumo(p, P), alvo = Math.atan2(T.x - p.x, T.z - p.z), cima = Math.abs(f.y - p.y) > 1.5;
     if (!p.fe) p.fe = 'pedra'; const fe = p.fe === 'faca' && (cima || G.dentro && f.speed > 3) ? 'pedra' : p.fe; p.arma = NUM[fe] || 0; p.fero = p.arma ? null : fe;
     const ve = !T.meio && d < 40 && (p.veT = (p.veT ?? rnd(.2)) - dt) < 0 ? (p.veT = .2, p.vejo = this.ve(p, f)) : p.vejo && !T.meio && d < 40, conversa = G.dlg || G.busy && !G.mont;
     if (p.aimT > 0) { p.aimT -= dt; if (p.aimT <= 0 && p.pose === 'aim') p.setPose(null); return { sp: 0, a: alvo }; }
+    if (p.arma && !p.vila && (p.tat ??= Math.random() < ABRIGAM) && !T.meio && !conversa) { const r = this.abriga(p, f, d, dt, alvo); if (r) return r; } else if (p.ab) this.larga1(p);
     const [min, max] = fe === 'pistola' ? [9, 28] : fe === 'cacadeira' ? [5, 15] : fe === 'pedra' ? [6, 19] : [0, 0];
     if (max && ve && d < max && !conversa) {
       if (p.arma && p.cd < .45 && p.pose !== 'aim') p.setPose('aim');
@@ -154,19 +163,40 @@ export class Gangue {
     let a = null; if (d > 4 || !ve) { a = p.vila || T.meio ? null : this.mapa.rumo(p, p.desT > 0); if (cima && !p.vila && !max && d < 5) return { sp: 0, a: alvo }; } if (a === null) { a = alvo; if (p.desT > 0) { p.desT -= dt; a += p.desS * 1.3; } } else if (p.desT > 0) { p.desT -= dt; if (d < 1.2) p.desT = 0; } if (d < 1.2) return { sp: 0, a: alvo };
     return { sp: d > 6 ? 4.9 - p.id % 5 * .12 : 3.2, a: a + this.aparta(p) };
   }
+  // ---------- parte de quem tem arma de fogo não corre para o jogador: esconde-se atrás de um muro, de uma esquina ou de um carro, espreita, dispara e volta a baixar-se
+  // p.ab: { x, z: onde se esconde; X, Z: de onde dispara; cima: levanta-se por cima do abrigo, em vez de sair para o lado; f: o que está a fazer }
+  larga1(p) { p.ab = null; p.baixo = 0; }
+  // está escondido do jogador, agachado neste sítio?
+  tapado(x, z, f) { return !this.limpo(x, z, this.G.w.T0(x, z) + .85, f.x, f.z, f.y + 1.4); }
+  procura(p, f) {
+    const G = this.G, w = G.w, M = this.mapa, max = p.arma === 2 ? 13 : 24, bom = p.arma === 2 ? 8 : 13; let b = null, bd = 1e9; for (let k = 0; k < 26; k++) {
+      const a = rnd(TAU), r = rnd(.5, 11), i = M.casa(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r); if (i < 0 || !(M.livre[i] & 1) || M.d[i] >= 65534) continue; const [x, z] = M.meio(i), e = Math.hypot(x - f.x, z - f.z), n = Math.hypot(x - p.x, z - p.z) + Math.abs(e - bom) * .5; if (n >= bd || e < 6 || e > max || G.peds.some(q => q !== p && q.ab && q.pose !== 'down' && Math.hypot(q.ab.x - x, q.ab.z - z) < 1.4)) continue;
+      const y = w.T0(x, z), Y = f.y + 1.2; if (!this.tapado(x, z, f) || !this.limpo(p.x, p.z, p.y + .4, x, z, y + .4)) continue; if (this.limpo(x, z, y + 1.45, f.x, f.z, Y)) { b = { x, z, X: x, Z: z, cima: 1 }; bd = n; continue; }
+      for (const s of [-1, 1]) { const X = x + s * (f.z - z) / e * 1.05, Z = z - s * (f.x - x) / e * 1.05, h = w.T0(X, Z); if (w.push(X, Z, .32, h + .2).n || !this.limpo(x, z, y + .4, X, Z, h + .4) || !this.limpo(X, Z, h + 1.45, f.x, f.z, Y)) continue; b = { x, z, X, Z }; bd = n; break; } } return b;
+  }
+  abriga(p, f, d, dt, alvo) {
+    const G = this.G; p.abT = (p.abT || 0) - dt; let A = p.ab; if (d < 4.5 || d > 32 || G.dentro && f.speed > 4) { if (A) this.larga1(p); return null; }
+    if (!A) { if (p.abT > 0 || G.time < (this.abG || 0) || !this.mapa.ok) return null; this.abG = G.time + .1; p.abT = rnd(1, 2); A = p.ab = this.procura(p, f); if (!A) return null; A.f = 'vai'; A.t = 5; A.ate = G.time + rnd(9, 16); A.nada = 0; if (p.pose === 'aim') p.setPose(null); }
+    const ir = (x, z, sp) => { const e = Math.hypot(x - p.x, z - p.z); return e < .28 ? null : { sp: e < 1 ? Math.min(sp, 2.2) : sp, a: Math.atan2(x - p.x, z - p.z) }; }, quieto = { sp: 0, a: alvo }; A.t -= dt;
+    if (A.f === 'vai') { const r = ir(A.x, A.z, 4.9); if (r) { p.baixo = 0; if (A.t < 0) { this.larga1(p); return null; } return r; } A.f = 'baixo'; A.t = rnd(.6, 1.5); }
+    if (A.f === 'baixo') { p.baixo = 1; if (p.pose === 'aim') p.setPose(null); if ((A.v = (A.v || 0) - dt) < 0) { A.v = .4; if (!this.tapado(p.x, p.z, f) || G.time > A.ate) { this.larga1(p); p.abT = 0; return quieto; } } if (A.t < 0) { A.f = 'espreita'; A.t = 2.8; A.n = p.arma === 2 ? 1 : rnd() < .5 ? 2 : 3; A.deu = 0; p.cd = Math.max(p.cd, .5); } return quieto; }
+    // espreita: levanta-se ou dá um passo para o lado, faz pontaria e só dispara se estiver a ver
+    const volta = () => { if (!A.deu && ++A.nada > 1) { this.larga1(p); p.abT = rnd(2, 4); return; } A.f = 'vai'; A.t = 3; if (p.pose === 'aim') p.setPose(null); }; if (A.t < 0 || A.n < 1 || G.time - (p.sangT ?? -9) < .25) { volta(); return quieto; }
+    if (!A.cima) { const r = ir(A.X, A.Z, 2.4); if (r && !A.deu) return r; } p.baixo = 0; if ((p.baixa || 0) > .3) return quieto; if (p.pose !== 'aim') p.setPose('aim'); if (p.cd < 0 && Math.abs(wrap(alvo - p.h)) < .15 && G.time > this.tiroT && this.ve(p, f)) { this.tiroT = G.time + .3; this.dispara(p, f, d, .12); p.cd = p.arma === 2 ? 1 : rnd(.55, .95); A.deu = 1; A.n--; } return quieto;
+  }
   aparta(p) { for (const q of this.G.peds) if (q !== p && q.gang && q.pose !== 'down' && Math.abs(q.x - p.x) < .75 && Math.abs(q.z - p.z) < .75) return Math.sin(Math.atan2(q.x - p.x, q.z - p.z) - p.h) > 0 ? -.7 : .7; return 0; }
   sossego(p, dt, d) {
-    const G = this.G, P = G.P; p.arma = 0; p.fero = null; if (p.vila || !p.base) { this.larga(p); return { sp: 0, a: p.h }; } const q = p.base, e = dist(p, q);
+    const G = this.G, P = G.P; p.arma = 0; p.fero = null; if (p.ab || p.baixo) this.larga1(p); if (p.vila || !p.base) { this.larga(p); return { sp: 0, a: p.h }; } const q = p.base, e = dist(p, q);
     if (e > .7 && !(p.quieto && e < 2.5)) { p.quieto = 0; p.volta = (p.volta || 0) + dt; if (p.volta > 14 && d > 38) { p.x = q.x; p.z = q.z; p.volta = 0; return { sp: 0, a: q.h }; } let a = Math.atan2(q.x - p.x, q.z - p.z); if (p.desT > 0) { p.desT -= dt; a += p.desS * 1.4; } if (p.pose) p.setPose(null); return { sp: e > 8 ? 2.6 : 1.3, a }; }
     p.volta = 0; if (!p.quieto) { p.quieto = 1; p.setPose(q.danca ? 'dance' : q.pose); if (d > 25 && p.hp > 0) p.hp = 60; } if (G.morto || G.dentro && d > 5 || d > 7.5) return { sp: 0, a: q.h };
     return { sp: 0, a: Math.atan2(P.x - p.x, P.z - p.z) };
   }
 
   // ---------- ataques
-  dispara(p, f, d) {
+  dispara(p, f, d, calma = 0) {
     const G = this.G, c = p.arma === 2, W = ARMAS[p.arma], y = f.y + this.alto(), S = Math.sin(p.h), K = Math.cos(p.h), b = { x: p.x + S * W.boca, y: p.y + 1.42, z: p.z + K * W.boca }, som = clamp(1.15 - d / 45, .15, 1), sai = G.w.ray(p.x, p.z, b.x, b.z, p.y + 1.42) >= 1 && this.ve(p, f); p.setPose('aim'); p.aimT = c ? .9 : .5; p.cd = c ? rnd(2.2, 3.6) : rnd(1.1, 2.2); p.mira = Math.atan2(y - p.y - 1.4, d); p.coice = 1; p.ciclo = c ? 1 : 0;
     G.snd.sfx(W.som, som); G.glow.emit({ ...b, life: .06, s: c ? 1.1 : .7, r: 1, gg: .8, b: .42 }); G.smoke.emit({ ...b, life: .5, s: .12, grow: .6, a: .3, vy: .4, r: .75, gg: .75, b: .75 });
-    const acerta = sai && Math.random() < clamp((c ? .72 : .5) - d * (c ? .02 : .009) - (f.speed || Math.hypot(f.vx || 0, f.vz || 0)) * .03 - (G.P.baixa || 0) * .1, .08, .7), ex = acerta ? 0 : rnd(-1.3, 1.3), ez = acerta ? 0 : rnd(-1.3, 1.3), ey = acerta ? 0 : rnd(-.3, .8), para = G.w.ray(p.x, p.z, f.x + ex, f.z + ez, p.y + 1.42, y + ey); for (let i = 1; i < 9; i++) { const t = i / 9; if (t > para) break;   // o risco da bala acaba na parede
+    const acerta = sai && Math.random() < clamp((c ? .72 : .5) - d * (c ? .02 : .009) - (f.speed || Math.hypot(f.vx || 0, f.vz || 0)) * .03 - (G.P.baixa || 0) * .1 + calma, .08, .7), ex = acerta ? 0 : rnd(-1.3, 1.3), ez = acerta ? 0 : rnd(-1.3, 1.3), ey = acerta ? 0 : rnd(-.3, .8), para = G.w.ray(p.x, p.z, f.x + ex, f.z + ez, p.y + 1.42, y + ey); for (let i = 1; i < 9; i++) { const t = i / 9; if (t > para) break;   // o risco da bala acaba na parede
       G.glow.emit({ x: lerp(b.x, f.x + ex, t), y: lerp(b.y, y + ey, t), z: lerp(b.z, f.z + ez, t), life: .08, s: c ? .1 : .16, r: 1, gg: .85, b: .5 }); }
     if (acerta) { const n = c ? lerp(20, 6, clamp(d / 15, 0, 1)) : 7; if (G.dentro) this.noCarro(c ? 8 : 5, n * .4, p); else G.hurt(n, p); }
   }

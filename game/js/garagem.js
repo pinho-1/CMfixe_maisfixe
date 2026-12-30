@@ -9,7 +9,7 @@ import { abreMala, temCoisas } from './mala.js';
 // Preços: a lista do Rafael. Até 4500 € é o que ele pediu; daí para cima desce cada vez mais (4500 · (preço / 4500)^0,745), porque um trabalho rende 50 a 80 € e um carro de 65 000 € levava dias a juntar.
 export const PRECOS = {
   uno: 800, grilo: 900, c2cv: 1000, saxo: 1200, corsa: 1500, punto: 1800, sardinha: 2500, fiesta: 2800, p206: 3000, ibiza: 3500, raposa: 3800, golf4: 4500,
-  cegonha: 2400, carrinha: 3400, serie3: 7500, passat: 8200, lebre: 9000, classec: 9300, a4: 9900, focus: 11500, octavia: 12000, classea: 12200, serie5: 12500, golf7: 13000, lobo: 13500, a6: 14500,
+  cegonha: 2400, carrinha: 3400, master: 3900, serie3: 7500, passat: 8200, lebre: 9000, classec: 9300, a4: 9900, focus: 11500, octavia: 12000, classea: 12200, serie5: 12500, golf7: 13000, lobo: 13500, a6: 14500,
   z350: 16000, falcao: 20500, impreza: 22000, evo: 23000, rx7: 25000, mustang: 29000, skyline: 33000, m4: 33000, supra: 36500, gtr: 38000, porsche: 45000,
   ceifeira: 3600, wrangler: 25000, landcruiser: 29000, javali: 33000, x6: 36500, range: 38000, cayenne: 40000, g63: 61000, urus: 90000,
   aguia: 64000, f458: 76000, huracan: 84000, ferrari: 95000, mclaren: 103000, lambo: 115000, sf90: 140000, f40: 240000, veyron: 290000, bugatti: 500000,

@@ -16,6 +16,8 @@ const FOLGA = 14, LONGE = 135, FORA = 165, VILA = 2, VILA_MARCADO = 4, JUNTOS = 
 const GRUPOS = [[48.6, 13.2, 3, 'talk'], [54.4, 12.6, 2, null], ...FOGOS.map(([u, v]) => [u, v, 3, 'talk']), [1.2, 5, 2, 'talk'], [63, 3.2, 2, null], [100, 21, 2, 'talk'], [21, 21.2, 1, null]];
 const FEROS = ['pedra', 'pistola', 'faca', 'pedra', 'cacadeira', 'faca', 'pistola', 'pedra'], NUM = { pistola: 1, cacadeira: 2 };
 
+// o que dizem os guardas parados à entrada do bairro
+const MEDOS = ['Ui, para ali não entro!', 'Se entro ali, conhecem-me logo pela cabeça.', 'Vai tu à frente, que eu cubro-te. Daqui.', 'O meu turno acaba mesmo aqui nesta esquina.', 'Eu? Eu tenho filhos para criar.', 'Isto já não é da nossa zona, pois não?', 'Ele há de sair. Eu espero. Tenho tempo.', 'Da última vez fiquei sem os pneus.', 'Põe no relatório que não vimos nada.', 'Pagam-me para multar carros, não é para isto.', 'Chama reforços. Muitos. E que vão eles.', 'Entrar ali? Nem com o carro emprestado!'];
 export const BOCAS = ['Que é que queres daqui, ó palhaço?', 'Estás perdido, ó totó?', 'Baza daqui, cromo.', 'Olha-me este parvalhão.', 'Ó artista, isto aqui não é para turistas.', 'Com essa cara até o espelho foge.', 'Estás a olhar para onde, ó morcão?', 'Ó nabo, a saída é por ali.', 'Tanta rua e tinhas de vir cheirar para esta.', 'Vieste de pijama ou é mesmo assim que andas?', 'Quem é que deixou entrar este banana?', 'Circula, pá, que me tapas o sol.', 'Que andar é esse, ó pato?', 'Cheira-me a medricas.'],
   GRITOS = ['Apanhem-no!', 'Daqui não sais inteiro!', 'Vais pagar por isso!', 'Cerquem o gajo!', 'No nosso bairro ninguém faz isso!', 'Anda cá, ó valente!', 'Tapem-lhe a saída!', 'Agora é que vais ver!'], VOLTOU = ['Olha quem ele é! Voltou!', 'Tiveste a lata de voltar?', 'É ele outra vez! Apanhem-no!'], VISTO = ['É este! O do bairro!', 'Pensavas que te esquecíamos?', 'Olha quem anda por aqui!'];
 
@@ -113,11 +115,13 @@ export class Gangue {
     const e = fora(v.x, v.z); if (e > 60 || v.ai.out) return false; const la = this.la(f), l = 7 + v.speed * 1.15, S = Math.sin(v.h), K = Math.cos(v.h); let perto = e <= 1; for (const k of [.35, .7, 1]) if (fora(v.x + S * l * k, v.z + K * l * k) < 3) perto = true;
     if (!la && !v.ai.route?.slice(0, 6).some(q => fora(q.x, q.z) < 2)) return false; if (!perto) { v.ai.medo = 0; return false; }
     v.ai.medo = (v.ai.medo || 0) + dt; if (!la) { v.ai.rt -= dt; if (v.ai.rt < 0) return false; if (v.ai.medo > 8 && dist(v, f) > 70) { this.G.rm(v); return true; } }
-    const s = Math.abs(v.v); v.steer *= .9; v.thr = s > .9 ? -Math.sign(v.v) : 0; v.hand = s > .9 ? 0 : 1; if (la && !this.avisou && dist(v, f) < 90) { this.avisou = true; this.G.hud.toast('A Guarda não se mete no bairro. Ficou à espera cá fora.'); } return true;
+    const s = Math.abs(v.v); v.steer *= .9; v.thr = s > .9 ? -Math.sign(v.v) : 0; v.hand = s > .9 ? 0 : 1; if (la && !this.avisou && dist(v, f) < 90) { this.avisou = true; this.G.hud.toast('A Guarda não se mete no bairro. Ficou à espera cá fora.'); } if (la && s < 1) this.lamenta(v, f); return true;
   }
+  // um guarda de cada vez, com a fala de quem está no carro por cima do tejadilho. As duas primeiras são sempre as mesmas
+  lamenta(q, f) { const G = this.G; if (G.time < (this.tg || 0) || G.morto || dist(q, f) > 65) return; this.tg = G.time + rnd(5, 9); if (!this.filaG?.length) { const [a, b, ...o] = MEDOS; this.filaG = this.filaG ? [...MEDOS].sort(() => Math.random() - .5) : [...o.sort(() => Math.random() - .5), b, a]; } G.bubble(this.filaG.pop(), q); q.say.longe = 1; }
   // acabou a busca com o carro à porta: fica ali encostado, sem sirene, e some-se quando ninguém estiver a olhar. Se voltar a haver busca, segue
   espera(v) { if (fora(v.x, v.z) > 45) return false; v.ai = { kind: 'espera', era: v.ai, t: this.G.time + 25 }; v.thr = 0; v.hand = 1; return true; }
-  parados(f) { const G = this.G; for (const v of [...G.cars]) if (v.ai?.kind === 'espera') { v.thr = 0; v.hand = 1; const dx = v.x - f.x, dz = v.z - f.z, d = Math.hypot(dx, dz); if (G.time > v.ai.t && d > 28 && (dx * Math.sin(G.camYaw) + dz * Math.cos(G.camYaw)) / d < .2) G.rm(v); } }
+  parados(f) { const G = this.G; for (const v of [...G.cars]) if (v.ai?.kind === 'espera') { v.thr = 0; v.hand = 1; const dx = v.x - f.x, dz = v.z - f.z, d = Math.hypot(dx, dz); if (G.time > v.ai.t && d > 28 && (dx * Math.sin(G.camYaw) + dz * Math.cos(G.camYaw)) / d < .2) G.rm(v); else if (this.la(f)) this.lamenta(v, f); } }
   // guarda a pé: devolve o rumo de saída se já lá estiver dentro, 'para' à beira do bairro, ou null
   medo(p, a) { const e = fora(p.x, p.z); if (e > 4) return null; if (e <= 0) { const [u, v] = uv(p.x, p.z), L = [[u + 8, -1, 0], [127 - u, 1, 0], [v + 31, 0, -1], [52 - v, 0, 1]].sort((a, b) => a[0] - b[0])[0]; return Math.atan2(L[1] * X0 - L[2] * Z0, L[1] * Z0 + L[2] * X0); } return fora(p.x + Math.sin(a) * 2, p.z + Math.cos(a) * 2) < e ? 'para' : null; }
 

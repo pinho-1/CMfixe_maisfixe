@@ -1,4 +1,4 @@
-import { curvaMota, dinamica, amolga, contacto, comprimento } from './conducao.js';
+import { direcaoCarro, rodaDianteira, curvaMota, dinamica, amolga, contacto, comprimento } from './conducao.js';
 import { Matriculas, chapaAoCalhas, naCor } from './matriculas.js';
 import { THREE, Geo, rgb, clamp, lerp, damp, rnd, pick, TAU, wrap, hash } from './util.js';
 import { U, ESPELHO, poeEspelho } from './mats.js';
@@ -190,20 +190,22 @@ const postura = (v, M) => { M.makeRotationY(v.h).setPosition(v.x, v.y, v.z).mult
 export class Garage {
   constructor(scene) {
     // so: material de uma só peça, com a cor em u.uCor; vao: abre um buraco no sítio da porta
-    const faz = (so, vao, ml) => { const u = { uZa: { value: new THREE.Vector4() }, uZb: { value: new THREE.Vector4() }, uCor: { value: new THREE.Color() }, uP: { value: new THREE.Vector4() }, uQ: { value: new THREE.Vector4() } }, mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 84, specular: 0x54585e, side: THREE.DoubleSide }); mat.u = u; if (so) mat.defines = { SO: '' }; if (vao) mat.defines.VAO = vao; if (ml) mat.defines.MALA = ml; mat.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.uniforms.uCeu = U.top; s.uniforms.uHor = U.hor; s.uniforms.uNight = U.night; poeEspelho(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iDano; attribute float aP; varying float vAP; varying vec3 vL; uniform vec3 uCor;').replace('#include <color_vertex>', 'vColor=color; vAP=aP; vL=position;\n#ifdef SO\nvColor.rgb*=mix(vec3(1.),uCor,max(aP,0.));\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb*=mix(vec3(1.),instanceColor.rgb,max(aP,0.));\n#endif');
+    const faz = (so, vao, ml) => { const u = { uZa: { value: new THREE.Vector4() }, uZb: { value: new THREE.Vector4() }, uCor: { value: new THREE.Color() }, uP: { value: new THREE.Vector4() }, uQ: { value: new THREE.Vector4() } }, mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 112, specular: 0x747981, side: THREE.DoubleSide }); mat.u = u; if (so) mat.defines = { SO: '' }; if (vao) mat.defines.VAO = vao; if (ml) mat.defines.MALA = ml; mat.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.uniforms.uCeu = U.top; s.uniforms.uHor = U.hor; s.uniforms.uNight = U.night; poeEspelho(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iDano; attribute float aP; varying float vAP; varying vec3 vL; uniform vec3 uCor;').replace('#include <color_vertex>', 'vColor=color; vAP=aP; vL=position;\n#ifdef SO\nvColor.rgb*=mix(vec3(1.),uCor,max(aP,0.));\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb*=mix(vec3(1.),instanceColor.rgb,max(aP,0.));\n#endif');
       // A chapa de cada instância dobra só na zona atingida, sem clonar malhas.
       s.vertexShader=s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
           float frente = dot(iDano.xy,vec2(step(0.,position.z),1.-step(0.,position.z)));
           float lado = dot(iDano.zw,vec2(step(0.,position.x),1.-step(0.,position.x)));
-          float chapa = 1.-smoothstep(.72,1.28,position.y);
+          float chapa = 1.-smoothstep(.85,1.38,position.y);
           float af = frente*smoothstep(1.,2.,abs(position.z))*chapa;
           float al = lado*smoothstep(.48,.84,abs(position.x))*(1.-smoothstep(.42,1.65,abs(position.z)))*chapa;
           float vinco = sin(position.y*26.+position.z*7.+position.x*5.);
-          transformed.z -= sign(position.z)*af*(.32+.045*vinco);
-          transformed.x -= sign(position.x)*al*(.18+.035*vinco);
-          transformed.y += af*(.075+.05*vinco);
-          vColor.rgb *= 1.-(.4+.12*vinco)*max(af,al);
+          transformed.z -= sign(position.z)*af*(.46+.063*vinco);
+          transformed.x -= sign(position.x)*al*(.25+.041*vinco);
+          transformed.y += af*(.125+.072*vinco)+al*.036*vinco;
+          float desgaste=max(af,al);
+          vColor.rgb *= 1.-(.49+.17*vinco)*desgaste;
+          if(aP>.5) vColor.rgb=mix(vColor.rgb,vec3(.19,.18,.17),smoothstep(.52,.98,desgaste)*smoothstep(.15,.83,vinco));
         #endif`);
       // reflexo simples do céu, do horizonte e da rua, sem textura
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAP; varying vec3 vL; uniform vec3 uCeu,uHor; uniform vec4 uP,uQ,uFx,uZa,uZb; uniform float uNight; float dentro=0.;' + ESPELHO).replace('#include <color_fragment>', `#include <color_fragment>
@@ -217,7 +219,10 @@ export class Garage {
         #endif
         if(!gl_FrontFacing&&dot(vNormal,vViewPosition)<0.&&vAP>-.1){ dentro=1.; diffuseColor.rgb=vec3(.05,.05,.053); }`).replace('#include <opaque_fragment>', `{ vec3 V=normalize(vViewPosition), Nn=normalize(normal), Rr=reflect(-V,Nn); float up=dot(Rr,viewMatrix[1].xyz), fr=pow(1.-clamp(dot(V,Nn),0.,1.),4.);
         vec3 env=mix(uHor*.95,mix(uCeu,vec3(dot(uCeu,vec3(.33))),.55),smoothstep(.12,.7,up)); env=mix(vec3(.13,.12,.11)*(1.-uNight*.8),env,smoothstep(-.02,.1,up+.025*sin(atan(Rr.x,Rr.z)*7.)));
-        if(vAP>.5) env=mix(vec3(dot(env,vec3(.3,.5,.2))),env,.15); float g=vAP<-.5?.05+.13*smoothstep(-.1,.9,up)+.6*fr:vAP>.5?.04+.40*fr:.02*fr; if(vAP<-.5) outgoingLight-=reflectedLight.directSpecular*.85; outgoingLight=mix(outgoingLight,env,g*(1.-dentro)*(1.-uFx.y)); if(uFx.y>0.&&vAP>-.1||uFx.y>0.&&vAP<-.5){ vec3 rw=inverseTransformDirection(Rr,viewMatrix); float q=vAP<-.5?.12+.75*fr:vAP>.5?.045+.46*fr:.03*fr; vec3 es=espelho(rw,.8); if(vAP>.5) es=mix(vec3(dot(es,vec3(.3,.5,.2))),es,.15); outgoingLight=mix(outgoingLight*(vAP>.5?1.06:1.),es,q*(1.-dentro)*uFx.y); } }
+        // Reflexo rasante da cintura da carroçaria e do vidro.
+        float verniz=smoothstep(.86,1.,1.-abs(up-.19));
+        if(vAP>.5) env=mix(vec3(dot(env,vec3(.3,.5,.2))),env,.15); float g=vAP<-.5?.05+.13*smoothstep(-.1,.9,up)+.6*fr:vAP>.5?.058+.46*fr:.02*fr; if(vAP<-.5) outgoingLight-=reflectedLight.directSpecular*.85; outgoingLight=mix(outgoingLight,env,g*(1.-dentro)*(1.-uFx.y)); if(uFx.y>0.&&vAP>-.1||uFx.y>0.&&vAP<-.5){ vec3 rw=inverseTransformDirection(Rr,viewMatrix); float q=vAP<-.5?.12+.75*fr:vAP>.5?.06+.51*fr:.03*fr; vec3 es=espelho(rw,.8); if(vAP>.5) es=mix(vec3(dot(es,vec3(.3,.5,.2))),es,.15); outgoingLight=mix(outgoingLight*(vAP>.5?1.06:1.),es,q*(1.-dentro)*uFx.y); }
+        if(vAP>.5||vAP<-.5) outgoingLight+=vec3(.93,.97,1.)*verniz*verniz*(.028+.07*fr)*(1.-dentro)*(1.-uNight*.9); }
         #include <opaque_fragment>`); }; return mat; }, mat = faz();
     // dois carros podem ter a porta aberta ao mesmo tempo
     const peca = (so, vao, ml) => { const m = new THREE.Mesh(new THREE.BufferGeometry(), faz(so, vao, ml)); m.visible = m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }; this.ab = [0, 1].map(() => ({ c: peca(1, 1), p: peca(1, 2), t: peca(1) })); this.geo = {}; this.am = [0, 1].map(() => ({ c: peca(1, 0, 1), p: peca(1, 0, 2), f: peca(1) }));
@@ -281,7 +286,7 @@ export class Garage {
           q.setMatrixAt(q.count, MV);
         } if (q) q.setColorAt(q.count++, cc.copy(v.col).multiplyScalar(v.hp <= 0 ? v.sucata || .15 : .65 + .35 * Math.min(1,v.hp/t.hp))); }
       if (t.bike) { const lo = this.olho && (v.x - this.olho.x) ** 2 + (v.z - this.olho.z) ** 2 > 484 ? 1 : 0, L = (this.mt[v.type] || this.fazMota(v.type))[lo], ch = t.mota.chapa && !lo, c = cc.copy(v.col).multiplyScalar(v.hp <= 0 ? v.sucata || .15 : 1), D = MD.copy(v.dir); if (L[0].count >= MAX) continue; const põe = (m, M) => { m.setMatrixAt(m.count, M); m.setColorAt(m.count++, c); }; põe(L[0], MV); põe(L[1], D); if (ch) { t.ch ||= [t.mota.chapa]; this.mb.poe(v, MV, 0); } t.wh.forEach(([, z, r], i) => põe(L[2 + i], MW.copy(i ? MV : D).multiply(T.makeTranslation(0, r, z)).multiply(R.makeRotationX(v.spin / r)))); continue; }
-      const lo = this.olho && (v.x - this.olho.x) ** 2 + (v.z - this.olho.z) ** 2 > 700; for (let i = 0; i < t.wh.length; i++) { const [, z, r] = t.wh[i]; for (const s of [-1, 1]) { if (n >= 400 || nj > 58) break; if (t.m) { const vz = v.fu >> i * 2 + (s > 0 ? 1 : 0) & 1 ? 1 - v.pr[i * 2 + (s > 0 ? 1 : 0)] : 0, la = t.m.pneu || .105; MW.copy(MV).multiply(T.makeTranslation(s * (t.w / 2 - la - (t.m.recuo ?? .022)), r, z)); if (!i) MW.multiply(R.makeRotationY(-v.st * .55)); if (s < 0) MW.multiply(R.makeRotationY(Math.PI)); MW.multiply(R.makeRotationX(s * v.spin / r)).multiply(Sc.makeScale(la * (1 + .2 * vz), r, r)); if (v.ja >> i * 2 + (s > 0 ? 1 : 0) & 1) { MW.multiply(Sc.makeScale(1.7, 1, 1)); this.j.setMatrixAt(nj++, MW); } else { const m = this.rd[[t.m.roda,'estrela','gti','f40'][v.jante||0]][lo ? 1 : 0]; if (m.count < 200) m.setMatrixAt(m.count++, MW); } continue; } const wd = t.trator ? (i ? .42 : .24) : .22; MW.copy(MV).multiply(T.makeTranslation(s * (t.trator ? .72 : t.w / 2 - .09), r, z)); if (!i) MW.multiply(R.makeRotationY(-v.st * .55)); const k = i * 2 + (s > 0 ? 1 : 0), vz = v.fu >> k & 1 ? 1 - v.pr[k] : 0; MW.multiply(R.makeRotationX(v.spin / r)).multiply(Sc.makeScale(wd * (1 + .2 * vz), r, r)); if (v.ja >> k & 1) this.j.setMatrixAt(nj++, MW); else this.w.setMatrixAt(n++, MW); } } }
+      const lo = this.olho && (v.x - this.olho.x) ** 2 + (v.z - this.olho.z) ** 2 > 700; for (let i = 0; i < t.wh.length; i++) { const [, z, r] = t.wh[i]; for (const s of [-1, 1]) { if (n >= 400 || nj > 58) break; if (t.m) { const vz = v.fu >> i * 2 + (s > 0 ? 1 : 0) & 1 ? 1 - v.pr[i * 2 + (s > 0 ? 1 : 0)] : 0, la = t.m.pneu || .105; MW.copy(MV).multiply(T.makeTranslation(s * (t.w / 2 - la - (t.m.recuo ?? .022)), r, z)); if (!i) MW.multiply(R.makeRotationY(rodaDianteira(v,s))); if (s < 0) MW.multiply(R.makeRotationY(Math.PI)); MW.multiply(R.makeRotationX(s * v.spin / r)).multiply(Sc.makeScale(la * (1 + .2 * vz), r, r)); if (v.ja >> i * 2 + (s > 0 ? 1 : 0) & 1) { MW.multiply(Sc.makeScale(1.7, 1, 1)); this.j.setMatrixAt(nj++, MW); } else { const m = this.rd[[t.m.roda,'estrela','gti','f40'][v.jante||0]][lo ? 1 : 0]; if (m.count < 200) m.setMatrixAt(m.count++, MW); } continue; } const wd = t.trator ? (i ? .42 : .24) : .22; MW.copy(MV).multiply(T.makeTranslation(s * (t.trator ? .72 : t.w / 2 - .09), r, z)); if (!i) MW.multiply(R.makeRotationY(rodaDianteira(v,s))); const k = i * 2 + (s > 0 ? 1 : 0), vz = v.fu >> k & 1 ? 1 - v.pr[k] : 0; MW.multiply(R.makeRotationX(v.spin / r)).multiply(Sc.makeScale(wd * (1 + .2 * vz), r, r)); if (v.ja >> k & 1) this.j.setMatrixAt(nj++, MW); else this.w.setMatrixAt(n++, MW); } } }
     this.ma.acaba(); this.mb.acaba(); for (const k in this.v) this.v[k].instanceMatrix.needsUpdate = true; for (const L of [this.m, this.lo]) for (const k in L) if (L[k].count) L[k].instanceMatrix.needsUpdate = L[k].instanceColor.needsUpdate = true; for (const m of this.motas) { m.visible = m.count > 0; if (m.count) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; } for (const L of [this.m, this.lo, this.v]) for (const k in L) L[k].visible = L[k].count > 0; this.cx.visible = this.cx.count > 0; if (this.cx.count) this.cx.instanceMatrix.needsUpdate = this.cx.instanceColor.needsUpdate = true; this.w.count = n; this.w.visible = n > 0; this.w.instanceMatrix.needsUpdate = true; for (const k in this.rd) for (const m of this.rd[k]) { m.visible = m.count > 0; if (m.count) m.instanceMatrix.needsUpdate = true; } this.j.count = nj; this.j.visible = nj > 0; this.j.instanceMatrix.needsUpdate = true;
   }
 }
@@ -333,25 +338,29 @@ export class Vehicle {
       const th = on ? this.thr : 0; if (th * v < -.5) v += Math.sign(th) * 17 * (d?.travagem ?? 1) * dt; else if (th) v += th * t.acc * (d?.motor ?? 1) * (th < 0 ? .7 : 1) * Math.max(0, 1 - Math.abs(v) / (th < 0 ? 9 : t.max * (d?.ponta ?? 1) * (this.rough ? .62 : 1))) * dt;
       const slope = w.T0(this.x + fx, this.z + fz) - w.T0(this.x - fx, this.z - fz); v -= slope * 2.6 * dt * (Math.abs(v) > .3 || th ? 1 : 0);
       if (this.hand) v -= Math.sign(v) * Math.min(Math.abs(v), 9 * dt); v -= v * (.12 + (this.rough ? .25 : 0)) * dt; if (!th) v -= Math.sign(v) * Math.min(Math.abs(v), (this.driver ? 1.6 : 5) * dt);
-      const ang = this.st * steerMax / (1 + Math.abs(v) * .045); let yaw = v / (t.half * 2 * .95) * Math.tan(ang); const lim = (this.hand ? 17 : 12.5) / Math.max(4, Math.abs(v)); yaw = clamp(yaw, -lim, lim); if (mota) yaw=curvaMota(this,v,dt); else if (this.hand && Math.abs(v) > 5) yaw *= 1.35; if (this.fu) { yaw += abana(this, dt); v -= Math.sign(v) * Math.min(Math.abs(v), .9 * dt); }
-      this.yaw = yaw; const nh = this.h + yaw * dt * -1; const wx = fx * v - fz * u, wz = fz * v + fx * u; this.h = nh; fx = Math.sin(nh); fz = Math.cos(nh); v = wx * fx + wz * fz; u = wx * -fz + wz * fx; const u0 = u; u *= Math.exp(-(mota ? (this.hand ? 2.45 : this.rough ? 4.5 : 6.35) : this.hand ? 1.5 : this.rough ? 4 : 7.5) * (d?.grip ?? 1) * dt); v += Math.sign(v) * Math.abs(u0 - u) * .22; this.skid = Math.abs(u);
+      const ang = this.st * steerMax / (1 + Math.abs(v) * .045); let yaw = v / (t.half * 2 * .95) * Math.tan(ang); const lim = (this.hand ? 17 : 12.5) / Math.max(4, Math.abs(v)); yaw = clamp(yaw, -lim, lim); if (mota) yaw=curvaMota(this,v,dt); else if(d) yaw=direcaoCarro(this,v,dt,d); else if (this.hand && Math.abs(v) > 5) yaw *= 1.35; if (this.fu) { yaw += abana(this, dt); v -= Math.sign(v) * Math.min(Math.abs(v), .9 * dt); }
+      this.yaw = yaw; const nh = this.h + yaw * dt * -1; const wx = fx * v - fz * u, wz = fz * v + fx * u; this.h = nh; fx = Math.sin(nh); fz = Math.cos(nh); v = wx * fx + wz * fz; u = wx * -fz + wz * fx; const u0 = u; u *= Math.exp(-(mota ? (this.hand ? 2.45 : this.rough ? 5.2 : 9.6) : this.hand ? 1.5 : this.rough ? 4 : 7.5) * (d?.grip ?? 1) * dt); if(d||mota) {
+        const perda=Math.min(Math.abs(v),Math.abs(u0-u)*(this.hand?.19:.035));
+        v-=Math.sign(v)*perda;
+      } else v += Math.sign(v) * Math.abs(u0 - u) * .22; this.skid = Math.abs(u);
     }
     this.v = v; this.lat = u; this.vx = fx * v - fz * u; this.vz = fz * v + fx * u;
     const D = Math.hypot(this.vx, this.vz) * dt, n = Math.max(1, Math.ceil(D / (this.ai ? .7 : .42)));
     // paredes: quem conduz bate e pára; os carros do trânsito afastam-se aos poucos, para não darem puxões nas esquinas apertadas
     for (let k = 0; k < n; k++) { this.x += this.vx * dt / n; this.z += this.vz * dt / n; if (solid) for (const s of t.m ? EIXOS : t.half > .8 ? [1, -1, 0] : [1, -1]) { const raio = t.m ? t.m.W/2 : t.r, raioZ = t.m ? comprimento(t)-raio : t.half, ox = fx * s * raioZ, oz = fz * s * raioZ, h = w.push(this.x + ox, this.z + oz, raio, this.y + .3); if (h.n) { const ex = h.px - ox - this.x, ez = h.pz - oz - this.z, m = this.ai?.kind === 'traffic' ? clamp(1.5 * dt / (Math.hypot(ex, ez) || 1), .3, 1) : 1; this.x += ex * m; this.z += ez * m; const vn = this.vx * h.x + this.vz * h.z; if (vn < 0) { this.vx -= h.x * vn * 1.25; this.vz -= h.z * vn * 1.25; this.vx *= 1 - .6 * dt; this.vz *= 1 - .6 * dt; if (-vn > this.crash) amolga(this, -h.x, -h.z, -vn); this.crash = Math.max(this.crash, -vn); if (s) { const c = (fx * h.z - fz * h.x) * s; this.h += clamp(-vn, 0, 8) * .012 * -Math.sign(c); } } } } }
-    if (!w.circuito) CAIA.limita(this, 25, w);
+    CAIA.limita(this, 25, w);
     const g = this.molas(dt); this.vy -= 13 * dt; let y = this.y + this.vy * dt;
     // As rodas acompanham o chão. Só levanta quem passa uma lomba muito depressa, ou quando o chão acaba.
-    const bo = !w.circuito && boia(this, dt, w, g.y); if (bo) { this.vy = 0; this.air = 0; this.y = damp(this.y, bo.y, this.y > bo.y + .3 ? 6 : 3, dt); this.pitch = damp(this.pitch, bo.y > g.y + .05 ? bo.nariz : g.p, 2, dt); this.roll = damp(this.roll, bo.y > g.y + .05 ? Math.sin(this.agua * 1.1) * .035 : g.r, 2, dt); return; }
+    const bo = boia(this, dt, w, g.y); if (bo) { this.vy = 0; this.air = 0; this.y = damp(this.y, bo.y, this.y > bo.y + .3 ? 6 : 3, dt); this.pitch = damp(this.pitch, bo.y > g.y + .05 ? bo.nariz : g.p, 2, dt); this.roll = damp(this.roll, bo.y > g.y + .05 ? Math.sin(this.agua * 1.1) * .035 : g.r, 2, dt); return; }
     if (!this.air && y > g.y && y - g.y < .4 && (this.ai || this.vy < 2.4)) y = g.y;
     if (y <= g.y) { if (this.air > .35) this.crash = Math.max(this.crash, -this.vy * .5); y = g.y; this.vy = clamp((g.tf - g.tb) / (t.half * 2) * v, -6, 6); this.air = 0; } else this.air += dt; this.y = y;
     if (!this.air) { this.pitch = damp(this.pitch, g.p - clamp(this.thr * .02, -.03, .03), 14, dt); this.roll = damp(this.roll, mota ? (this.inclinacao || 0) : t.bike ? clamp((this.yaw || 0) * v * .07, -.6, .6) : g.r - clamp((this.yaw || 0) * v * .006, -.07, .07) * (this.fu ? 1.6 : 1), 12, dt); }
-    this.spin += v * dt; if (this.crash > 4) this.hp -= (this.crash - 3) * 1.5 * (t.trator ? .4 : 1) * (this.tough === undefined ? 1 : Math.min(1, this.tough));
+    this.spin += v * dt; if (!this.ensaio && this.crash > 4) this.hp -= (this.crash - 3) * 1.8 * (t.trator ? .4 : 1) * (this.tough === undefined ? 1 : Math.min(1, this.tough));
   }
 }
 const EIXOS = [1, -1, 0, .5, -.5];
 export function bump(a, b) {
+  if(a.ensaio||b.ensaio) return 0;
   const hit = contacto(a,b);
   if (!hit) return 0;
   let imp = 0;

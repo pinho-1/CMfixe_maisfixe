@@ -128,7 +128,7 @@ class Game {
     for (const p of w.pitch) if (p.sp === 0 || p.sp === 3 && p.L > 26) { const b = { p, x: p.x, z: p.z, y: w.H(p.x, p.z) + .13, vx: 0, vy: 0, vz: 0, q: new THREE.Quaternion(), kt: 0, out: 0, gw: p.sp ? 3 : 7.32, gh: p.sp ? 2 : 2.44, gk: [] }; for (const s of [-1, 1]) { const o = s * (p.L / 2 - 1.75), k = new Person(p.x + p.ux * o, p.z + p.uz * o, LOOK({ skin: 0xc78c64, hair: 0x1a1512, top: s > 0 ? 0xd9d02a : 0x2aa86a, leg: 0x15171a, shoe: 0xe8e6e2, slv: true })); k.s = s; k.b = 0; k.fixed = true; k.h = Math.atan2(-p.ux * s, -p.uz * s); b.gk.push(k); } this.balls.push(b); }
   }
   // ---------- utilidades usadas pelas missões
-  focus() { return this.dentro || this.P; }
+  focus() { return this.prova?.v || this.dentro || this.P; }
   // o veículo onde vou, a conduzir (veh) ou de passageiro (lugar: { v, n, ref })
   get dentro() { return this.veh || this.lugar?.v || null; }
   hit(k) { return this.pressed.has(k); }
@@ -180,7 +180,7 @@ class Game {
   }
   look(dx, dy) { if (this.roda.aberta) { this.roda.mexe(dx, dy); return; } if (this.lun > .5 || this.weapon === 3 && this.cam.fov < 55) { const k = this.cam.fov / 62 * 1.15; dx *= k; dy *= k; } this.camYaw = wrap(this.camYaw - dx * .0024 * this.sens); this.camPitch = clamp(this.camPitch + dy * .002 * this.sens, -.55, 1.25); this.camIdle = 0; }
   key(k) {
-    if(this.prova) return this.stand.circuito.tecla(this,k);
+    if(this.prova) return this.stand.teclaTeste(k);
     if (this.fabrica?.ativo) { if (this.state === 'play') this.fabrica.tecla(k); return; }
     if (this.estilo?.aberto) { if (this.state === 'play') this.estilo.tecla(k); return; }
     if (this.carta) { if (this.state === 'play') this.sala.tecla(k); return; }
@@ -236,7 +236,7 @@ class Game {
   // ---------- lugares de passageiro
   // carros onde se pode ir de passageiro: sem ninguém a conduzir, ou com outro jogador ao volante
   temBoleia(v) { return !v.ensaio && !v.fechado && lugares(v.t) > 1 && v.hp > 0 && (!v.driver || v.driver.morto || !!v.driver.jog); }
-  livres(v) { const o = this.online.ocupados(v); if (v.driver) o.add(0); return Array.from({ length: lugares(v.t) }, (_, n) => n).filter(n => !o.has(n)); }
+  livres(v) { const o = this.online.ocupados(v); if (v.driver) o.add(0); if(v.colega) o.add(1); return Array.from({ length: lugares(v.t) }, (_, n) => n).filter(n => !o.has(n)); }
   // o lugar livre mais perto de onde estou, sem contar com o volante
   lugarPerto() {
     const P = this.P; if (P.pose === 'down' || P.nada || P.air || this.busy) return null; let b = null, bd = 1.7; for (const v of [...this.cars, ...this.online.cars]) { if (Math.abs(v.x - P.x) > 5 || Math.abs(v.z - P.z) > 5 || v.speed > 3 || Math.abs(v.y - P.y) > 1.6 || !this.temBoleia(v)) continue;
@@ -292,10 +292,32 @@ class Game {
   // no máximo não se mexe em nada sozinho: se ficar mesmo lento, diz-se uma vez onde se muda
   avisa(t) { if (this.qual !== 'alta' || this.state !== 'play' || this.avisou || t < (this.adT || 0)) return; this.adT = t + 3000; this.lento = this.frameMs > 36 ? (this.lento || 0) + 1 : 0; if (this.lento > 2) { this.avisou = 1; this.hud.toast('O jogo está lento? No Esc, em Gráficos, escolhe Automática.'); } }
   adapt(t) { this.avisa(t); if (this.qual !== 'auto' || this.state !== 'play' || t < (this.adT || 0)) return; this.adT = t + 1600; const f = this.frameMs; if (!this.adT0) { this.adT0 = 1; return; } if (f > 24 && alivia()) { this.adT = t + 4000; return; } if (f > 24 && this.res > .55) { this.res = Math.max(.55, this.res - .12); this.resize(); } else if (f > 26 && !this.shadowsOff) { this.shadowsOff = true; this.sun.castShadow = false; } else if (f > 26 && this.view > 600) { this.view = 600; this.cam.far = 680; this.fog.near = 120; this.fog.far = 600; this.cam.updateProjectionMatrix(); } else if (f < 17.4 && this.res < 1) { this.res = Math.min(1, this.res + .06); this.resize(); } }
+  testeVila(dt,draw) {
+    const q=this.prova, v=q.v, P=this.P;
+    if((q.tempo-=dt)<=0 || v.afogado) return this.stand.termina();
+    this.time+=dt;
+    this.steerPlayer(dt,v); this.pressed.clear();
+    if(this.prova!==q) return;
+    for(let i=0;i<2;i++) v.step(dt/2);
+    // Trânsito e rede só conhecem o jogador no stand. O carro de teste
+    // colide com a geometria da vila, fora das listas de colisão e de rede.
+    this.vehicles(dt); this.people(dt);
+    if((this.spawnT-=dt)<=0){ this.spawnT=.35; this.populate(); }
+    if(this.online.lig) this.online.tick(dt);
+    if(this.prova!==q) return;
+    const {x,y,z,h}=P;
+    try {
+      this.veh=v; this.cars.push(v);
+      this.camera(dt); this.render(dt,draw); painelAuto(this);
+    } finally {
+      this.cars.pop(); this.veh=null;
+      Object.assign(P,{x,y,z,h});
+    }
+  }
   frame(dt, draw = true) {
-    if(this.prova) return this.stand.circuito.passo(this,dt,draw);
+    if(this.prova) return this.testeVila(dt,draw);
     if (this.state === 'play') { const n = dt > .034 ? 2 : 1; for (let i = 0; i < n; i++) { this.update(dt / n); this.pressed.clear(); } } else if (this.state === 'menu') { this.time += dt; this.clock = 10.5; this.menuCam(dt); }
-    painelAuto(this); if (this.online.lig || this.cabAnterior) partilha(this); if (this.state === 'map' || this.state === 'pause') { if (this.online.lig) { this.online.tick(dt); if (this.state === 'map') { this.voz?.tick(dt); if ((this.mapaT = (this.mapaT || 0) - dt) < 0) { this.mapaT = .2; this.hud.drawBig(); } } } return; } /* com o mapa ou a pausa abertos, os outros continuam a mexer-se */ this.render(dt, draw);
+    painelAuto(this); if (this.online.lig || this.cabAnterior) partilha(this); if (this.state === 'map' || this.state === 'pause') { if (this.online.lig) { this.online.tick(dt); if (this.state === 'map') { this.voz?.tick(dt); if ((this.mapaT = (this.mapaT || 0) - dt) < 0) { this.mapaT = .2; this.hud.drawBig(); } } } return; } /* com o mapa ou a pausa abertos, os outros continuam a mexer-se */ if(this.oficina?.open && draw) this.oficina.pinta(dt); else this.render(dt, draw);
   }
   menuCam() { const K = this.w.casita, c = this.cam, u = 1.6 + Math.sin(this.time * .16) * 1.3, d = 4.9 + Math.cos(this.time * .11) * .5, X = K.x + K.tx * u + K.nx * d, Z = K.z + K.tz * u + K.nz * d; c.position.set(X, this.w.H(X, Z) + 1.75, Z); c.lookAt(K.x + K.tx * -4.6 - K.nx * 6, K.py - .1, K.z + K.tz * -4.6 - K.nz * 6); } // da rua, com a placa do andar de cima à vista
 
@@ -383,11 +405,11 @@ class Game {
       if (v.skid > 3.2 && !v.air && d < 60 && Math.random() < .7) this.smoke.emit({ x: v.x - Math.sin(v.h) * v.t.half + rnd(-.6, .6), y: v.y + .15, z: v.z - Math.cos(v.h) * v.t.half + rnd(-.6, .6), vy: .6, life: .9, s: .7, grow: 1.6, a: .3, r: .85, gg: .83, b: .8 }); if (v.rough && v.speed > 5 && Math.random() < .5) this.smoke.emit({ x: v.x - Math.sin(v.h) * 1.6, y: v.y + .1, z: v.z - Math.cos(v.h) * 1.6, vx: rnd(-1, 1), vz: rnd(-1, 1), vy: .8, life: 1.2, s: .8, grow: 2.2, a: .28, r: .72, gg: .6, b: .4 });
       if (v.hp < v.t.hp * .35 && !v.dead && Math.random() < .3) this.smoke.emit({ x: v.x + Math.sin(v.h) * v.t.half, y: v.y + 1, z: v.z + Math.cos(v.h) * v.t.half, vy: 1.6, life: 1.5, s: .4, grow: 1.1, a: .5, r: .2, gg: .2, b: .2 }); if (v.hp <= 0 && !v.dead) { v.burn += dt; if (Math.random() < .7) this.glow.emit({ x: v.x + Math.sin(v.h) + rnd(-.4, .4), y: v.y + .9, z: v.z + Math.cos(v.h) + rnd(-.4, .4), vy: 2.6, life: .5, s: 1.3, r: 1, gg: .45, b: .1 }); if (v.burn > .1 && !v.warn && v === me) { v.warn = 1; this.hud.toast('O carro está a arder. Sai já! (F)', 'bad'); } if (v.driver && v !== me && v.burn > .8) this.eject(v, true); if (v.burn > 5) this.explode(v); }
     }
-    const C = this.cars; for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) { const a = C[i], b = C[j]; if (Math.abs(a.x - b.x) > 6 || Math.abs(a.z - b.z) > 6) continue; const m = bump(a, b); if (m > .3) { a.wake = b.wake = 1; this.desprende(a); this.desprende(b); if (m > 2.5) { const g = clamp(m / 12, .1, 1) * clamp(1.2 - dist(a, f) / 60, 0, 1); if (g > .05) this.snd.sfx('crash', g); { const M = a.t.mass + b.t.mass; batida(this, a, m * 1.3 * b.t.mass / M, b); batida(this, b, m * 1.3 * a.t.mass / M, a); } const cz = (a === me && b.chase) || (b === me && a.chase) ? .4 : 1; a.hp -= (m - 2) * 1.6 * cz / a.t.mass * (a.tough ?? 1); b.hp -= (m - 2) * 1.6 * cz / b.t.mass * (b.tough ?? 1); if (a === me || b === me) { this.shake = Math.min(1, m * .05); const o = a === me ? b : a; if (o.driver && m > 4) { if (o.ai?.kind === 'traffic') { o.ai.scared = 6; } if (this.time - (this.bmT || -9) > 1.5) { this.bmT = this.time; if (!o.chase) this.crime(o.t.cop ? 1.2 : .3); } } } } } } // contra os carros dos outros jogadores: cada um trata da sua metade do choque
-    for (const a of C) for (const b of this.online.cars) { if (a.slot || Math.abs(a.x - b.x) > 6 || Math.abs(a.z - b.z) > 6) continue; const m = bump(a, b); if (m > .3) { a.wake = 1; if (m > 2.5) { const g = clamp(m / 12, .1, 1) * clamp(1.2 - dist(a, f) / 60, 0, 1); if (g > .05 && this.time - (a.cqT ?? -9) > .25) { a.cqT = this.time; this.snd.sfx('crash', g); } a.hp -= (m - 2) * 1.6 * (b.chase ? .4 : 1) / a.t.mass * (a.tough ?? 1); if (a === me) this.shake = Math.min(1, m * .05); batida(this, a, m * 1.3 * b.t.mass / (a.t.mass + b.t.mass), b); } } }
+    const C = this.cars; for (let i = 0; i < C.length; i++) for (let j = i + 1; j < C.length; j++) { const a = C[i], b = C[j]; if (Math.abs(a.x - b.x) > 6 || Math.abs(a.z - b.z) > 6) continue; const m = bump(a, b); if (m > .3) { a.wake = b.wake = 1; this.desprende(a); this.desprende(b); if (m > 2.5) { const g = clamp(m / 12, .1, 1) * clamp(1.2 - dist(a, f) / 60, 0, 1); if (g > .05) this.snd.sfx('crash', g); { const M = a.t.mass + b.t.mass; batida(this, a, m * 1.3 * b.t.mass / M, b); batida(this, b, m * 1.3 * a.t.mass / M, a); } const cz = (a === me && b.chase) || (b === me && a.chase) ? .4 : 1; a.hp -= (m - 2) * 1.92 * cz / a.t.mass * (a.tough ?? 1); b.hp -= (m - 2) * 1.92 * cz / b.t.mass * (b.tough ?? 1); if (a === me || b === me) { this.shake = Math.min(1, m * .05); const o = a === me ? b : a; if (o.driver && m > 4) { if (o.ai?.kind === 'traffic') { o.ai.scared = 6; } if (this.time - (this.bmT || -9) > 1.5) { this.bmT = this.time; if (!o.chase) this.crime(o.t.cop ? 1.2 : .3); } } } } } } // contra os carros dos outros jogadores: cada um trata da sua metade do choque
+    for (const a of C) for (const b of this.online.cars) { if (a.slot || Math.abs(a.x - b.x) > 6 || Math.abs(a.z - b.z) > 6) continue; const m = bump(a, b); if (m > .3) { a.wake = 1; if (m > 2.5) { const g = clamp(m / 12, .1, 1) * clamp(1.2 - dist(a, f) / 60, 0, 1); if (g > .05 && this.time - (a.cqT ?? -9) > .25) { a.cqT = this.time; this.snd.sfx('crash', g); } a.hp -= (m - 2) * 1.92 * (b.chase ? .4 : 1) / a.t.mass * (a.tough ?? 1); if (a === me) this.shake = Math.min(1, m * .05); batida(this, a, m * 1.3 * b.t.mass / (a.t.mass + b.t.mass), b); } } }
     if (this.veh) atropela(this, this.veh);
     for (const v of [...C]) if (v.gone) this.rm(v);
-    const som = this.dentro; this.snd.engine(som, !!som, [...C, ...this.online.cars], this.cam); let sir = 0; for (const v of [...C, ...this.online.cars]) if (v.t.cop && v.siren) sir = Math.max(sir, clamp(1 - dist(v, f) / 140, 0, 1)); this.snd.loops(sir, som ? som.speed : 0, me && !me.air ? me.ja && !me.cp ? Math.max(me.skid, 2.1 + me.speed * .2) : me.skid : 0); radio(this);
+    const som = this.prova?.v || this.dentro; this.snd.engine(som, !!som, [...C, ...this.online.cars], this.cam); let sir = 0; for (const v of [...C, ...this.online.cars]) if (v.t.cop && v.siren) sir = Math.max(sir, clamp(1 - dist(v, f) / 140, 0, 1)); this.snd.loops(sir, som ? som.speed : 0, me && !me.air ? me.ja && !me.cp ? Math.max(me.skid, 2.1 + me.speed * .2) : me.skid : 0); radio(this);
   }
   // só o que se vê e se sente de uma explosão; explode() trata também do carro
   rebenta(v) { const d = dist(this.focus(), v); if (d > 160 || this.state !== 'play') return; this.snd.sfx('boom', clamp(1.2 - d / 130, .1, 1)); this.shake = Math.max(this.shake || 0, clamp(1 - d / 45, 0, 1)); this.bola2(v); if (!this.dentro && d < 7) this.hurt(60 - d * 6, v, true); }
@@ -520,6 +542,9 @@ class Game {
     let nbo = 0; for (const b of this.balls) if (b.on) { M.compose(VV.set(b.x, b.y, b.z), b.q, SS.set(1, 1, 1)); this.ballM.setMatrixAt(nbo++, M); } this.ballM.count = nbo; this.ballM.instanceMatrix.needsUpdate = true;
     this.shT = (this.shT || 0) + 1; this.ren.shadowMap.autoUpdate = false; if (this.sun.castShadow) this.ren.shadowMap.needsUpdate = true; if (draw) pinta(this); if (this.state === 'play') { this.hud.frame(); if (this.shT % 2) this.hud.drawMini(); this.bubbles(); }
   }
-  bubbles() { const L = [this.P, ...this.peds, ...Object.values(this.npc), ...this.online.list, ...this.cars].filter(p => (p.say && p.say.u > this.time || p.tag) && dist(p, this.P) < (p.tag ? 60 : p.say.longe ? 170 : 26)).slice(0, 8), H = $('bubs'), W = innerWidth, V = this._bv ||= new THREE.Vector3(); while (H.children.length < 8) { const e = document.createElement('div'); H.append(e); } for (let i = 0; i < 8; i++) { const e = H.children[i], p = L[i]; if (!p) { if (!e.hidden) e.hidden = true; continue; } V.set(p.x, p.y + 2.05, p.z).project(this.cam); const lg = p.say?.longe && p.say.u > this.time; if (lg) { /* fala de um guarda: se ele não estiver à vista, fica na beira do ecrã, do lado dele */ if (V.z > 1) { V.x = V.x > 0 ? -1 : 1; V.y = .35; V.z = 0; } const mx = 1 - 280 / W; V.x = clamp(V.x, -mx, mx); V.y = clamp(V.y, -.1, .72); } if (V.z > 1) { e.hidden = true; continue; } e.hidden = false; e.classList.toggle('falando', !!(p.falaVoz > 0)); const on = p.say && p.say.u > this.time, t = (p.tag ? p.tag + (on ? ': ' : '') : lg ? 'Guarda: ' : '') + (on ? p.say.t : ''); if (e.textContent !== t) e.textContent = t; e.style.transform = `translate(-50%,-100%) translate(${((V.x + 1) / 2 * W).toFixed(1)}px,${((1 - V.y) / 2 * innerHeight).toFixed(1)}px)`; } for (const p of [this.P, ...this.peds]) if (p.say && p.say.u < this.time) p.say = null; }
+  bubbles() {
+    const v=this.dentro;
+    const nome=p=>v && (p===v.driver || p.car===v || p.banco?.v===v || p===this.P) ? '' : p.tag;
+    const L = [this.P, ...this.peds, ...Object.values(this.npc), ...this.online.list, ...this.cars].filter(p => (p.say && p.say.u > this.time || nome(p)) && dist(p, this.focus()) < (p.tag ? 60 : p.say.longe ? 170 : 26)).slice(0, 8), H = $('bubs'), W = innerWidth, V = this._bv ||= new THREE.Vector3(); while (H.children.length < 8) { const e = document.createElement('div'); H.append(e); } for (let i = 0; i < 8; i++) { const e = H.children[i], p = L[i]; if (!p) { if (!e.hidden) e.hidden = true; continue; } V.set(p.x, p.y + 2.05, p.z).project(this.cam); const lg = p.say?.longe && p.say.u > this.time; if (lg) { /* fala de um guarda: se ele não estiver à vista, fica na beira do ecrã, do lado dele */ if (V.z > 1) { V.x = V.x > 0 ? -1 : 1; V.y = .35; V.z = 0; } const mx = 1 - 280 / W; V.x = clamp(V.x, -mx, mx); V.y = clamp(V.y, -.1, .72); } if (V.z > 1) { e.hidden = true; continue; } e.hidden = false; e.classList.toggle('falando', !!(p.falaVoz > 0)); const on = p.say && p.say.u > this.time, t = (nome(p) ? nome(p) + (on ? ': ' : '') : lg ? 'Guarda: ' : '') + (on ? p.say.t : ''); if (e.textContent !== t) e.textContent = t; e.style.transform = `translate(-50%,-100%) translate(${((V.x + 1) / 2 * W).toFixed(1)}px,${((1 - V.y) / 2 * innerHeight).toFixed(1)}px)`; } for (const p of [this.P, ...this.peds]) if (p.say && p.say.u < this.time) p.say = null; }
 }
 const G = window.G = new Game(); window.LIGA = LIGA; G.init().catch(e => { console.error(e); $('ltxt').textContent = 'Não consegui abrir o jogo neste browser. É preciso WebGL 2 ativo.'; });

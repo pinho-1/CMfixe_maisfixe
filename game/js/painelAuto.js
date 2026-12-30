@@ -1,7 +1,6 @@
-import { naCor, indice } from './matriculas.js';
-import { arranja } from './vehicles.js';
-import { BUZINAS, buzina, mudaVolume } from './habitaculo.js';
-import { perfil } from './conducao.js';
+export { oficina } from './oficina.js';
+import { buzina, mudaVolume } from './habitaculo.js';
+import { lugares } from './vehicles.js';
 import { dist } from './util.js';
 
 const comandos = [
@@ -25,10 +24,12 @@ function painel(G) {
   const lista=box.querySelector('div');
   for (const [k,n,p] of comandos) lista.insertAdjacentHTML('beforeend',
     '<div><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+p+'"/></svg><span>'+n+'</span><kbd>'+k+'</kbd></div>');
-  document.body.append(box);
+  const bancos=document.createElement('div');
+  bancos.id='lugaresAuto'; bancos.setAttribute('role','img');
+  document.body.append(box,bancos);
   const botao=box.querySelector('button'), guia=box.querySelector('section');
   botao.onclick=()=>{ guia.hidden=!guia.hidden; botao.setAttribute('aria-expanded',String(!guia.hidden)); botao.blur(); };
-  return {box,botao,guia,estado:box.querySelector('span')};
+  return {box,botao,guia,bancos,estado:box.querySelector('span')};
 }
 export function painelAuto(G) {
   const v=G.dentro;
@@ -36,6 +37,8 @@ export function painelAuto(G) {
   if (!v && !G.painelAuto) return;
   const ui=G.painelAuto ||= painel(G);
   ui.box.hidden=!v || G.state!=='play' || G.morto || !!G.oficina || !!G.tel?.aberto || !!G.roda?.aberta;
+  ui.bancos.hidden=ui.box.hidden || !!G.prova;
+  if(!ui.bancos.hidden) mostraLugares(G,v,ui);
   if (!v) { if (!ui.guia.hidden) ui.botao.click(); return; }
   if (ui.box.hidden) return;
   const mota=v.t.bike && !v.t.pe;
@@ -47,7 +50,7 @@ export function painelAuto(G) {
     linhas[2].querySelector('span').textContent=mota?'Travão traseiro':'Travão de mão';
     ui.guia.querySelector('strong').textContent=mota?'AO GUIADOR':'AO VOLANTE';
   }
-  const linhas=[v.fechado?'Trancado':'', v.cruise?'CC '+Math.round(v.cruise*3.6)+' km/h':'',
+  const linhas=[G.prova?'FANTASMA  ·  '+Math.ceil(G.prova.tempo)+' s  ·  F para sair':'',v.fechado?'Trancado':'', v.cruise?'CC '+Math.round(v.cruise*3.6)+' km/h':'',
     v.hp<v.t.hp*.8?'Chapa '+Math.max(0,Math.round(v.hp/v.t.hp*100))+'%':''];
   const s=linhas.filter(Boolean).join('   /   ');
   if (s!==ui.estado.textContent) ui.estado.textContent=s;
@@ -83,60 +86,34 @@ export function saltaFora(G,v) {
     if (G.veh) { v.driver=null; v.thr=v.steer=v.hand=v.cruise=0; v.left=G.time; G.veh=null; }
     G.lugar=G.troca=null;
     Object.assign(p,{x,y,z,h:v.h,vx:v.vx*.22,vz:v.vz*.22}); p.setPose(null);
-    G.snd.sfx('door');
-    if (v.speed>10) G.hurt(Math.min(42,Math.round((v.speed-10)*1.3)),v);
+    if(!v.t.bike) G.snd.sfx('door');
+    if(v.speed>2) {
+      const mota=!!v.t.bike, sp=v.speed, impulso=mota?.81:.70;
+      p.ap=null; p.kT=G.time; p.rola=0;
+      p.setPose('down'); p.poseT=p.ergue=p.sobe=0; p.cai=.001;
+      p.vx=v.vx*impulso+l*c*1.35; p.vz=v.vz*impulso-l*s*1.35;
+      p.h=Math.atan2(p.vx,p.vz);
+      p.y=Math.max(y,v.y)+(mota?.59:.32);
+      p.vy=Math.min(mota?3.2:2.1,(mota?1.3:.55)+sp*.052);
+      p.caiT=(p.vy+Math.sqrt(p.vy*p.vy+19.6*(p.y-y)))/9.8;
+      if(sp>10) G.hurt(Math.min(42,Math.round((sp-10)*1.3)),v);
+      if(p.hp<=0) G.morreT=p.caiT+.8;
+    }
     return;
   }
   G.hud.toast('Saída bloqueada dos dois lados.');
 }
-const tintas=[['Bordô',0x771b32],['Pérola',0xf3eddd],['Petróleo',0x126766],['Grafite',0x282e36],['Azul',0x164dac],['Âmbar',0xff970b]];
-export function oficina(G,v,nome) {
-  if (v.ensaio) return G.hud.toast('Oficina indisponível durante o test drive.');
-  if (G.oficina || v.hp<=0 || v.speed>1) return G.hud.toast('Imobiliza o veículo antes de abrir a oficina.');
-  const d=G.oficina=document.createElement('dialog');
-  v.cruise=0; G.keys.clear(); G.busy=true; document.exitPointerLock?.();
-  d.id='oficinaAuto'; document.body.append(d);
-  d.innerHTML='<header><b></b><button aria-label="Fechar">×</button></header><h2></h2><p></p><main></main><footer>Alterações pagas no momento. Só os veículos comprados ficam guardados.</footer>';
-  d.querySelector('b').textContent=nome; d.querySelector('h2').textContent=v.t.name;
-  d.querySelector('button').onclick=()=>d.close();
-  d.onclose=()=>{d.remove(); G.oficina=null; G.keys.clear(); if (G.state==='play'&&!document.body.classList.contains('touch')) document.querySelector('#c').requestPointerLock?.()?.catch?.(()=>{});};
-  const main=d.querySelector('main'), info=d.querySelector('p');
-  function mostra() {
-    main.replaceChildren();
-    info.textContent=perfil(v)+'   /   Estado '+Math.round(v.hp/v.t.hp*100)+'%   /   Saldo '+G.money+' €';
-    function grupo(t) { const h=document.createElement('h3'); h.textContent=t; main.append(h); }
-    function opcao(label,preco,ativo,fn,cor) {
-      const b=document.createElement('button'); b.disabled=ativo;
-      b.textContent=label+' · '+(ativo?'Instalado':preco+' €');
-      if(cor!==undefined) b.style.borderLeft='12px solid #'+cor.toString(16).padStart(6,'0');
-      b.onclick=()=>{
-        if (G.veh!==v || v.hp<=0 || v.speed>2 || G.stars && G.evade<1.5) return d.close();
-        if (G.money<preco) { info.textContent='Faltam '+(preco-G.money)+' €'; return; }
-        if (!G.paga(preco)) return;
-        fn(); G.save(); G.snd.sfx('ok'); mostra();
-      };
-      main.append(b);
-    }
-    grupo('Manutenção');
-    opcao('Reparação completa',G.stars?150:60,false,()=>{ arranja(v); G.setStarsQ(); });
-    if (!v.t.bike && !v.t.trator) {
-      grupo('Motor · potência adicional');
-      for (let i=0;i<4;i++) opcao(i?'Nível '+i+' · +'+i*12+'%':'Origem',i*150,(v.tune||0)===i,()=>v.tune=i);
-    }
-    BUZINAS.forEach((t,i)=>{
-      if(i===0 || i===4) grupo(i?'Buzinas divertidas':'Buzinas clássicas');
-      opcao(t,i?35:0,(v.buzina||0)===i,()=>{v.buzina=i; buzina(G.snd,i);});
-      const ouvir=document.createElement('button');
-      ouvir.textContent='▷ Ouvir · '+t;
-      ouvir.onclick=()=>buzina(G.snd,i);
-      main.append(ouvir);
-    });
-    grupo('Pintura');
-    tintas.forEach(([t,c])=>{ const tinta=naCor(c,indice(v)); opcao(t,45,v.col.getHex()===tinta,()=>v.col.set(tinta),c); });
-    if(v.t.m) {
-      grupo('Jantes');
-      ['Origem','Estrela','GTI','F40'].forEach((t,i)=>opcao(t,i?85:0,(v.jante||0)===i,()=>v.jante=i));
-    }
-  }
-  mostra(); d.showModal();
+
+export function estadoLugares(G,v) {
+  const livres=G.livres(v), eu=G.lugar?.n??0;
+  return Array.from({length:lugares(v.t)},(_,i)=>i===eu?'eu':livres.includes(i)?'livre':'ocupado');
+}
+function mostraLugares(G,v,ui) {
+  const lista=estadoLugares(G,v), chave=lista.join()+!!v.t.bike;
+  if(ui.ultima===chave) return;
+  ui.ultima=chave;
+  const e=ui.bancos,total=lista.length,n=lista.filter(s=>s!=='livre').length;
+  e.classList.toggle('mota',!!v.t.bike);
+  e.setAttribute('aria-label',lista.map((s,i)=>(i?'Lugar '+(i+1):'Condutor')+' '+s).join(', '));
+  e.innerHTML='<div>'+lista.map(s=>'<svg class="'+s+'" viewBox="0 0 16 18"><rect x="4" y="1" width="8" height="4" rx="1.5"/><rect x="2" y="6" width="12" height="11" rx="3"/></svg>').join('')+'</div><b>'+n+' / '+total+'</b>';
 }

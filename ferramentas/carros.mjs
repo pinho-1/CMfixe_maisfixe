@@ -66,38 +66,44 @@ for (const tipo of ['mt07','panigale','pcx','r1','gs1250','vespa','zorra125']) {
 }
 console.log('OK · curvas, recuperação e saída de sete motas');
 
-import { Circuito } from '../game/js/circuito.js';
-import { BUZINAS,buzina } from '../game/js/habitaculo.js';
-import { familia,extrai } from '../game/js/gravacoes.js';
-const sons=new Set();
-for(let i=0;i<BUZINAS.length;i++){
-  const notas=[]; buzina({tone:(...n)=>notas.push(n)},i);
-  sons.add(JSON.stringify(notas));
-  a.buzina=i; equipa(b,equipamento(a)); assert.equal(b.buzina,i);
+import { readFileSync } from 'node:fs';
+import { BUZINAS } from '../game/js/habitaculo.js';
+import { familia } from '../game/js/gravacoes.js';
+import { orcamento,desempenho } from '../game/js/oficina.js';
+import { rodaDianteira } from '../game/js/conducao.js';
+assert(p.cai>0 && p.vy>0 && p.vz>8);
+for(const [nome,n] of [['motor',8],['buzina',BUZINAS.length]]){
+  for(let i=0;i<n;i++){
+    const wav=readFileSync(new URL('../game/audio/'+nome+i+'.wav',import.meta.url));
+    assert(wav.subarray(0,4).toString()==='RIFF' && wav.length>10000);
+    if(nome==='buzina'){a.buzina=i; equipa(b,equipamento(a)); assert.equal(b.buzina,i);}
+  }
 }
-assert.equal(sons.size,BUZINAS.length);
-const noop=()=>{}, mock=new Proxy({},{get:()=>noop});
-document.body={append:noop,classList:mock};
-const pista=new Circuito(), jogo={online:{},stand:{termina(){jogo.prova=null;}},
-  cam:{aspect:1.6},snd:mock,ren:mock,keys:new Set(),pressed:new Set(),steerPlayer(dt,v){v.thr=1;}};
 const familias=new Set();
 for(const t in TYPES){
-  pista.inicia(jogo,t,0xffffff);
-  const v=jogo.prova.v;
-  if(!v.t.bike) familias.add(familia(v,MOTOR[t]));
-  v.vz=65; v.z=402;
-  for(let i=0;i<20;i++) pista.passo(jogo,1/30,i===0);
-  assert(v.z<405.5 && v.hp===v.t.hp && !jogo.veh && !jogo.cars,t);
-  pista.passo(jogo,61,false);assert.equal(jogo.prova,null);
+  const fantasma=carro(t), outro=carro();
+  if(!fantasma.t.bike) familias.add(familia(fantasma,MOTOR[t]));
+  fantasma.ensaio=true; fantasma.vz=30;
+  assert.equal(bump(fantasma,outro),0);assert.equal(outro.speed,0);
 }
 assert.equal(familias.size,8);
-const audio=(n,sampleRate=22050)=>{
-  const data=new Float32Array(n);
-  return {length:n,sampleRate,getChannelData:()=>data};
-};
-const exemplo=audio(22050*4);
-exemplo.getChannelData().forEach((_,i,d)=>d[i]=Math.sin(i*2*Math.PI*110/22050));
-const [loop]=await extrai({createBuffer:(_,n,r)=>audio(n,r)},exemplo);
-const dados=loop.getChannelData();
-assert(dados.every(Number.isFinite) && Math.max(...dados)>.1 && Math.abs(dados[0]-dados.at(-1))<.03);
-console.log('OK · pista privada, limites, tempo, buzinas, famílias e ciclo de áudio');
+const f40=carro('f40'), orc=orcamento(f40,0), copia=carro('f40');
+orc.atual.tune=3; orc.atual.cor=0x118877;orc.aplicar(copia);
+assert.equal(orc.total,495); assert(!f40.tune && desempenho(copia)[0]>desempenho(f40)[0]);
+orc.atual.tune=1;assert.equal(orc.total,195);
+Object.assign(orc.atual,orc.base);assert.equal(orc.total,0);
+for(const t of ['f40','mt07','panigale','mustang']){
+  for(const s of [8,20,40]){
+    const car=carro(t); car.vz=s; car.steer=1; car.thr=.5;
+    for(let i=0;i<24;i++) car.step(1/60);
+    assert(car.h<0 && car.x<0 && Number.isFinite(car.roll));
+    if(!car.t.bike){
+      assert(Math.abs(car.angulo-Math.atan(car.yaw*car.t.half*2/car.v))<.025);
+      assert(rodaDianteira(car,-1)<rodaDianteira(car,1));
+    }else assert(car.roll>0 && car.yaw>.38);
+  }
+}
+console.log('OK · impulso, gravações, fantasma, orçamento, trajetória e direção');
+import {estadoLugares} from '../game/js/painelAuto.js';
+assert.deepEqual(estadoLugares({livres:()=>[1]},f40),['eu','livre']);
+assert.deepEqual(estadoLugares({livres:()=>[],lugar:{n:1}},carro('mt07')),['ocupado','eu']);

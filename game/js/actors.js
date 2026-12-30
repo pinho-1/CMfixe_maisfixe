@@ -67,6 +67,11 @@ export class Crowd {
     if (!kp) return null;
     return this.l[k] = new Lote(oculosRealGeo(kp, estilo), this.matOc, 24, this.scene);
   }
+  // medidas da cabeça e do cabelo de um modelo realista, da testa para cima, para lhe assentar um boné ou um lenço
+  medeCab(k) {
+    if (!k) return null; if (k._chap) return k._chap; const [, ey] = k.H.olho, [, ny, nz] = k.H.j.Neck; let x = 0, a = 9, b = -9, t = 0; for (const q of k.P) { const p = (Array.isArray(q.geo) ? q.geo[0] : q.geo).attributes.position; for (let i = 0; i < p.count; i++) { const Y = p.getY(i); if (Y < ey + .035) continue; t = Math.max(t, Y); if (Y > ey + .09) continue; x = Math.max(x, Math.abs(p.getX(i))); a = Math.min(a, p.getZ(i)); b = Math.max(b, p.getZ(i)); } }
+    const h = (t - ey) / 1.03; return k._chap = [x * .92, h, (b - a) / 2 * .92, ey - ny - .07 * h, (a + b) / 2 - nz];
+  }
   // invólucros no ar (pistola.js)
   solta(L) { for (const c of L) { const k = c.e * (1 - sm(1.4, 1.7, c.t)); B.makeRotationY(c.s).multiply(R.makeRotationX(c.r)).setPosition(c.x, c.y, c.z).multiply(S.makeScale(k, k, k)); this.put(c.k, B, BRANCO); } }
   // cam: a cabeça e as mãos têm menos pormenor ao longe
@@ -238,7 +243,8 @@ export class Crowd {
       if (X) { const ol = this.ocReal(Q.fem, L.oculos, X.kParte); if (ol) ol.put(D, L.ocCor || OC_ARM, L.ocLente || OC_LEN); }
       else if (l['oc_' + L.oculos]) { const [w, h, f, y, z] = Q.chapeu; S.copy(D).multiply(T.makeTranslation(0, y, z)).multiply(B.makeScale(w, h, f)); l['oc_' + L.oculos].put(S, L.ocCor || OC_ARM, L.ocLente || OC_LEN); }
     }
-    if (L.hat) { const [w, h, f, y, z] = Q.chapeu; D.multiply(T.makeTranslation(0, y, z)).multiply(B.makeScale(w, h, f)); l[L.boina ? 'boina' : 'bone'].put(D, L.hat); }
+    const naCab = L.lenco && X ? this.medeCab(X.kParte) : Q.chapeu; if (L.lenco && !L.hat && naCab) { const [w, h, f, y, z] = naCab; S.copy(D).multiply(T.makeTranslation(0, y, z)).multiply(B.makeScale(w, h, f)); this.l.lenco.put(S, L.lenco); }
+    if (L.hat && naCab) { const [w, h, f, y, z] = naCab; D.multiply(T.makeTranslation(0, y, z)).multiply(B.makeScale(w, h, f)); (L.lenco ? this.l : l)[L.boina ? 'boina' : 'bone'].put(D, L.hat); }
     this.X = null;
   }
 }
@@ -246,12 +252,13 @@ const R1 = M(), W1 = M(), W2 = M(), DOIS = new THREE.Color(), CINZA = new THREE.
 const c3 = h => new THREE.Color(h), SK = [0xe8b894, 0xd9a27c, 0xc78c64, 0xf0c6a4, 0xa8714c, 0x7a4c32].map(c3), HR = [0x2a1d16, 0x46301f, 0x1a1512, 0x6b4a2c, 0x8c8a86, 0xc9c5bd, 0xa8783c].map(c3), TOP = [0xd8d3c6, 0x33475c, 0x6e2f2c, 0x46584a, 0xa88544, 0x4c4f54, 0x9a5f45, 0x758a99, 0x25282c, 0x8d6a70, 0x5a5064, 0x7d7a5c].map(c3), LEG = [0x2b3646, 0x37383b, 0x62564a, 0x202226, 0x4b566a, 0x7d715f].map(c3);
 // quem anda na vila: [tipo, peso, idoso, mulher]
 const POVO = [['homem', 5, 0, 0], ['nelo', 2, 0, 0], ['rapaz', 4, 0, 0], ['mecanico', 3, 0, 0], ['esguio', 2, 0, 0], ['velhote', 4, 1, 0], ['mulher', 6, 0, 1], ['lidia', 4, 0, 1], ['vizinha', 4, 1, 1], ['avo', 3, 1, 1]], SOMA = POVO.reduce((s, p) => s + p[1], 0);
-// malta do Bairro de São Sebastião (gangue.js): números a partir de GANGA. As caras são tão variadas como as do resto da vila, muda a roupa: fatos de treino, calções, bonés e ténis claros
-export const GANGA = 2e6;
-const RUA = [0x1b1c20, 0x25282c, 0x8f2430, 0x24406e, 0xd6d6d2, 0x4a4d52, 0x2f5a42, 0xc8772c, 0x5a3f73].map(c3);
+// malta do Bairro de São Sebastião (gangue.js): números a partir de GANGA. As caras são tão variadas como as do resto da vila; o que os distingue é a cor da
+// gangue, no boné, no lenço ou no casaco, com roupa de rua em tons neutros
+export const GANGA = 2e6, COR_GANGA = c3(0x650e18);
+const RUA = [0x1b1c20, 0x25282c, 0x4a4d52, 0x33363c, 0xb9b8b4, 0x2b3240].map(c3), CALCA = [0x1b1c20, 0x25282c, 0x2b3646, 0x4a4d52, 0x37383b].map(c3);
 function daGanga(o, sem) {
-  const R = rng(sem / 1e6), pk = a => a[R() * a.length | 0], tipo = pk(['rapaz', 'rapaz', 'homem', 'homem', 'esguio', 'nelo', 'mulher', 'lidia']), fem = tipo === 'mulher' || tipo === 'lidia', top = pk(RUA);
-  return Object.assign({ tipo, real: fem ? 'bairroF' : 'bairro', skin: SK[R() * (R() < .8 ? 4 : 6) | 0], hair: HR[R() * 4 | 0], top, leg: R() < .45 ? top : pk(LEG), shoe: c3(pk([0xd8d6d0, 0xc9c4b6, 0x1d1a18, 0x9c2b30])), slv: R() < .4, shorts: !fem && R() < .3, hat: !fem && R() < .5 ? pk(RUA) : null, boina: false, vest: null, fat: .94 + R() * .14 }, o);
+  const R = rng(sem / 1e6), pk = a => a[R() * a.length | 0], tipo = pk(['rapaz', 'rapaz', 'homem', 'homem', 'esguio', 'nelo', 'mulher', 'lidia', 'lidia']), fem = tipo === 'mulher' || tipo === 'lidia', q = R(), casaco = q < .5, cabeca = q > .3;
+  return Object.assign({ tipo, real: fem ? 'bairroF' : 'bairro', skin: SK[R() * (R() < .8 ? 4 : 6) | 0], hair: HR[R() * 4 | 0], top: casaco ? COR_GANGA : pk(RUA), leg: pk(CALCA), shoe: c3(pk([0xd8d6d0, 0xc9c4b6, 0x1d1a18])), slv: R() < .4, shorts: !fem && R() < .25, hat: cabeca && R() < (fem ? .3 : .55) ? COR_GANGA : null, lenco: cabeca ? COR_GANGA : null, boina: false, vest: null, fat: .94 + R() * .14 }, o);
 }
 // o mesmo número dá sempre a mesma pessoa: é o que se manda aos outros jogadores
 export function randomLook(o = {}, sem = 1 + Math.random() * 999999 | 0) {

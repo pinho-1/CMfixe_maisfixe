@@ -4,18 +4,19 @@ import { Person, randomLook, GANGA } from './actors.js';
 import { ARMAS, gesto } from './pistola.js';
 import { parteUm } from './vehicles.js';
 import { $ } from './hud.js';
+import { Animais } from './animais.js';
 import { clamp, lerp, rnd, pick, TAU, wrap, dist } from './util.js';
 
-// A malta do Bairro de São Sebastião. Está pelos pátios, à volta da fogueira e da música, e mete-se com quem passa.
+// A malta do Bairro de São Sebastião. Quem o jogo gera dentro do bairro é de lá: anda pelas ruas ou junta-se à volta do lume e da música, e mete-se com quem passa.
 // Um crime dentro do bairro põe-nos todos contra o jogador, com pedras, facas, pistolas e caçadeiras, até ele morrer ou sair.
 // Quem sai vivo fica marcado: durante MARCA segundos atacam-no se voltar, e os poucos que andam pela vila também, se o virem.
 export const MARCA = 15 * 60;
-const FOLGA = 14, LONGE = 135, FORA = 165, VILA = 2, VILA_MARCADO = 4, REFORCOS = 8;
-// onde param: [u, v, quantos, pose]. Ficam em roda, virados uns para os outros
-const GRUPOS = [[48.6, 13.2, 3, 'talk'], [54.4, 12.6, 2, null], [...FOGOS[0], 3, 'talk'], [...FOGOS[1], 3, 'talk'], [...FOGOS[2], 2, null], [1.2, 5, 2, 'talk'], [63, 3.2, 2, null], [100, 21, 2, 'talk'], [21, 21.2, 1, null]];
+const FOLGA = 14, LONGE = 135, FORA = 165, VILA = 2, VILA_MARCADO = 4, JUNTOS = .45;   // JUNTOS: parte da gente nova que vai para os sítios de convívio
+// onde se juntam: [u, v, quantos cabem, pose]. Ficam em roda, virados uns para os outros
+const GRUPOS = [[48.6, 13.2, 3, 'talk'], [54.4, 12.6, 2, null], ...FOGOS.map(([u, v]) => [u, v, 3, 'talk']), [1.2, 5, 2, 'talk'], [63, 3.2, 2, null], [100, 21, 2, 'talk'], [21, 21.2, 1, null]];
 const FEROS = ['pedra', 'pistola', 'faca', 'pedra', 'cacadeira', 'faca', 'pistola', 'pedra'], NUM = { pistola: 1, cacadeira: 2 };
 
-const BOCAS = ['Que é que queres daqui, ó palhaço?', 'Estás perdido, ó totó?', 'Baza daqui, cromo.', 'Olha-me este parvalhão.', 'Ó artista, isto aqui não é para turistas.', 'Com essa cara até o espelho foge.', 'Estás a olhar para onde, ó morcão?', 'Ó nabo, a saída é por ali.', 'Tanta rua e tinhas de vir cheirar para esta.', 'Vieste de pijama ou é mesmo assim que andas?', 'Quem é que deixou entrar este banana?', 'Circula, pá, que me tapas o sol.', 'Que andar é esse, ó pato?', 'Cheira-me a medricas.'],
+export const BOCAS = ['Que é que queres daqui, ó palhaço?', 'Estás perdido, ó totó?', 'Baza daqui, cromo.', 'Olha-me este parvalhão.', 'Ó artista, isto aqui não é para turistas.', 'Com essa cara até o espelho foge.', 'Estás a olhar para onde, ó morcão?', 'Ó nabo, a saída é por ali.', 'Tanta rua e tinhas de vir cheirar para esta.', 'Vieste de pijama ou é mesmo assim que andas?', 'Quem é que deixou entrar este banana?', 'Circula, pá, que me tapas o sol.', 'Que andar é esse, ó pato?', 'Cheira-me a medricas.'],
   GRITOS = ['Apanhem-no!', 'Daqui não sais inteiro!', 'Vais pagar por isso!', 'Cerquem o gajo!', 'No nosso bairro ninguém faz isso!', 'Anda cá, ó valente!', 'Tapem-lhe a saída!', 'Agora é que vais ver!'], VOLTOU = ['Olha quem ele é! Voltou!', 'Tiveste a lata de voltar?', 'É ele outra vez! Apanhem-no!'], VISTO = ['É este! O do bairro!', 'Pensavas que te esquecíamos?', 'Olha quem anda por aqui!'];
 
 const X0 = .47, Z0 = .8827;   // os eixos das ruas, como em saosebastiao.js
@@ -54,8 +55,8 @@ class Mapa {
 }
 
 export class Gangue {
-  constructor(G) { this.G = G; this.mapa = new Mapa(G.w); this.pedras = []; this.limpa(); }
-  limpa() { this.hostil = false; this.marca = 0; this.caidos = new Set(); this.ref = 0; this.t = this.tv = this.tb = this.tr = this.tiroT = this.mT = this.bat = 0; this.cheio = false; this.pedras.length = 0; if (this.G.peds) this.G.peds = this.G.peds.filter(p => !p.gang); }
+  constructor(G) { this.G = G; this.mapa = new Mapa(G.w); this.pedras = []; this.bichos = new Animais(G); this.limpa(); }
+  limpa() { this.hostil = false; this.marca = 0; this.t = this.tv = this.tb = this.tiroT = this.mT = this.bat = 0; this.cheio = this.avisou = false; this.pedras.length = 0; this.bichos.limpa(); if (this.G.peds) this.G.peds = this.G.peds.filter(p => !p.gang); }
   // o que se grava: quem sai do jogo a meio da perseguição fica marcado na mesma
   resto() { return this.G.morto ? 0 : this.hostil ? MARCA : Math.ceil(this.marca); }
   daqui() { return this.G.peds.filter(p => p.gang && !p.vila); }
@@ -63,11 +64,13 @@ export class Gangue {
   ataca(p) { return p.st === 'gang' && (this.hostil || !!p.vila); }
 
   // chamado por cada crime, tenha ou não sido visto pela Guarda
-  crime(x) { if (fora(x.x, x.z) > 0 && fora(this.G.P.x, this.G.P.z) > 0) return; this.zanga(GRITOS); }
+  crime(x) { this.bichos.assusta(x); if (fora(x.x, x.z) > 0 && fora(this.G.P.x, this.G.P.z) > 0) return; this.zanga(GRITOS); }
   zanga(frases) {
-    if (this.hostil) return; const G = this.G; this.hostil = true; this.ref = 0; this.tr = 4; G.hud.toast('O bairro inteiro virou-se contra ti. Foge!', 'bad'); G.snd.sfx('bad');
+    if (this.hostil) return; const G = this.G; this.hostil = true; this.arma(); G.hud.toast('O bairro inteiro virou-se contra ti. Foge!', 'bad'); G.snd.sfx('bad');
     const L = this.daqui().filter(p => p.pose !== 'down').sort((a, b) => dist(a, G.focus()) - dist(b, G.focus())); L.forEach((p, i) => { p.cd = rnd(.5, 1.6) + i * .12; if (i < 3) G.bubble(pick(frases), p); });
   }
+  // toda a gente do bairro larga o que está a fazer e vai atrás do jogador
+  arma() { for (const p of this.daqui()) if (p.st !== 'gang' && p.pose !== 'down' && p.st !== 'puxado') { this.G.solta(p); p.st = 'gang'; p.cd = rnd(.5, 2); p.setPose(null); } }
   acalma() { this.hostil = false; for (const p of this.daqui()) { if (p.pose === 'aim') p.setPose(null); p.arma = 0; p.fero = null; p.volta = 0; } }
 
   passo(dt) {
@@ -75,26 +78,54 @@ export class Gangue {
     if (G.morto || G.maca) { if (this.hostil || this.marca) { this.acalma(); this.marca = 0; for (const p of G.peds) if (p.gang && p.vila) this.larga(p); } }
     else if (this.hostil) { if (d > FOLGA) { this.acalma(); this.marca = MARCA; G.hud.toast('Saíste vivo, mas ficaste marcado. Durante 15 minutos, quem for do bairro ataca-te se te vir.', 'bad'); G.save(); } }
     else if (this.marca > 0) { if (d <= 0) this.zanga(VOLTOU); else if ((this.marca -= dt) <= 0) { this.marca = 0; G.hud.toast('No bairro já se esqueceram de ti.', 'good'); } }
-    if ((this.t -= dt) < 0) { this.t = .5; this.povoa(f, d); this.vila(f, d); this.mostra(); }
+    if ((this.t -= dt) < 0) { this.t = .5; if (this.hostil) this.arma(); this.visita(d); this.parados(f); this.vigia(f); this.vila(f, d); this.mostra(); }
     if (this.hostil && this.mapa.pronto && (this.mT -= dt) < 0) { this.mT = .4; this.mapa.espalha(f, [...G.cars, ...G.online.cars].filter(v => v !== G.dentro && Math.abs(v.vx) + Math.abs(v.vz) < 1 && dist(v, f) < 90)); }
-    this.voam(dt); if (d < 90) this.ambiente(dt, f);
+    this.voam(dt); this.bichos.passo(dt, this.hostil, (x, z) => { const i = this.mapa.casa(x, z); return i >= 0 && this.mapa.livre[i] & 1; }); if (d < 90) this.ambiente(dt, f);
   }
 
   // ---------- quem está onde
-  povoa(f, d) {
-    const G = this.G, w = G.w; if (d > FORA) { if (this.cheio) { this.cheio = false; this.caidos.clear(); G.peds = G.peds.filter(p => !p.gang || p.vila); } return; } if (d > LONGE) return;
-    const L = this.daqui(); this.lugares ||= GRUPOS.flatMap(([u, v, n, pose], g) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + g, r = n > 1 ? 1.35 : 0, [cx, cz] = W(u, v), [x, z] = W(u + Math.cos(a) * r, v + Math.sin(a) * r), q = { x, z }; for (let k = 0; k < 4; k++) { const h = w.push(q.x, q.z, .4, w.T0(q.x, q.z) + .3); if (!h.n) break; q.x = h.px; q.z = h.pz; } return { ...q, h: n > 1 ? Math.atan2(cx - q.x, cz - q.z) : rnd(TAU), pose: i % 2 ? null : pose, danca: g === 0 && i === 2 }; }));
-    // numa sala, os lugares onde já se vê alguém do bairro do lado de outro jogador ficam para ele
-    this.lugares.forEach((q, i) => { if (this.caidos.has(i) || L.some(p => p.lugarG === i) || this.cheio && dist(q, f) < 40 || G.online.agentes.some(p => p.sem >= GANGA && dist(p, q) < 2.5)) return; this.caidos.add(i); this.nasce(q, i); }); this.cheio = true;
-    // na confusão ainda sai mais gente das casas, sempre fora da vista
-    if (this.hostil && this.ref < REFORCOS && (this.tr -= .5) < 0 && L.filter(p => p.pose !== 'down').length < 14) { this.tr = 3; const S = this.lugares.filter(q => { const e = dist(q, f); return e > 20 && e < 70 && w.ray(f.x, f.z, q.x, q.z, f.y + 1.5, w.T0(q.x, q.z) + 1.5) < 1; }); if (S.length) { this.ref++; this.nasce(pick(S), -1).cd = 1; } }
+  passa(r) { return r.bairro ??= r.pts.some(q => fora(q.x, q.z) < 3); }   // esta rua toca no bairro?
+  la(q) { return fora(q.x, q.z) <= 0; }
+  // Chamado por cada pessoa que o jogo gera na rua (populate): se calhou dentro do bairro, é de lá. visto(x, z) diz se aí aparecia à frente dos olhos do jogador
+  adota(p, visto) {
+    if (!this.la(p)) return; const G = this.G; p.sem = GANGA + 1 + (Math.random() * 9e5 | 0); p.look = randomLook({}, p.sem); p.gang = 1; p.fe = pick(FEROS);
+    if (p.st !== 'seat' && Math.random() < JUNTOS) { const L = this.sitios().filter(q => !visto(q.x, q.z) && !G.peds.some(o => dist(o, q) < .8) && !G.online.agentes.some(o => dist(o, q) < .8)); if (L.length) { const q = pick(L); Object.assign(p, { x: q.x, z: q.z, y: G.w.H(q.x, q.z), h: q.h, base: q, st: 'gang', quieto: 1 }); p.setPose(q.danca ? 'dance' : q.pose); } }
+    if (this.hostil) { p.st = 'gang'; p.quieto = 0; p.cd = rnd(1, 3); if (p.seat) { G.solta(p); p.setPose(null); } }
   }
-  nasce(q, i) { const G = this.G, sem = GANGA + 1 + (Math.random() * 9e5 | 0), p = new Person(q.x, q.z, undefined, { sem }); Object.assign(p, { st: 'gang', gang: 1, keep: 1, lugarG: i, base: q, h: q.h, y: G.w.H(q.x, q.z), fe: FEROS[(i < 0 ? Math.random() * 8 : i * 3) % 8 | 0] }); p.setPose(q.danca ? 'dance' : q.pose); G.peds.push(p); return p; }
+  sitios() { const w = this.G.w; return this.lugares ||= GRUPOS.flatMap(([u, v, n, pose], g) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + g, r = n > 1 ? 1.35 : 0, [cx, cz] = W(u, v), [x, z] = W(u + Math.cos(a) * r, v + Math.sin(a) * r), q = { x, z }; for (let k = 0; k < 4; k++) { const h = w.push(q.x, q.z, .4, w.T0(q.x, q.z) + .3); if (!h.n) break; q.x = h.px; q.z = h.pz; } return { ...q, h: n > 1 ? Math.atan2(cx - q.x, cz - q.z) : rnd(TAU), pose: i % 2 ? null : pose, danca: g === 0 && i === 2 }; })); }
+  // os bichos mudam de cada vez que se chega ao bairro
+  visita(d) {
+    if (d > FORA) { if (this.cheio) { this.cheio = false; this.bichos.limpa(); } return; } if (d > LONGE || this.cheio || !this.mapa.pronto) return; this.cheio = true; const w = this.G.w;
+    this.bichos.chega(t => { for (let k = 0; k < 40; k++) { const c = t === 'cao', [x, z] = c ? W(rnd(5, 110), rnd(-20, 44)) : Math.random() < .6 ? W(rnd(75, 98), rnd(52, 63)) : W(rnd(2, 18), rnd(42, 50)), i = this.mapa.casa(x, z); if (i >= 0 && this.mapa.livre[i] & 1 && !w.push(x, z, c ? .5 : 1.1, w.T0(x, z) + .3).n && !this.G.cars.some(v => Math.hypot(v.x - x, v.z - z) < 4) && this.tem(x, z)) return { x, z }; } return null; });
+  }
+  // dá para lá chegar a pé a partir da rua? (há quadrados livres fechados dentro das casas)
+  tem(x, z) { const [a, b] = W(3, 0); if (!this.rua) { this.mapa.espalha({ x: a, z: b }, []); this.rua = this.mapa.d.slice(); } return this.rua[this.mapa.casa(x, z)] < 65534; }
+  // quem é do bairro dá meia volta quando sai, e quem não é (guardas incluídos) não entra
+  vigia(f) {
+    const G = this.G; for (const p of G.peds) { if (p.st !== 'walk' || p.vila || !p.r || p.pose === 'down') continue; const e = fora(p.x, p.z), mau = p.gang ? e > 3 : e <= 0; if (!mau) { if (p.gang ? e <= 0 : e > 5) p.virou = 0; continue; } if (p.virou) continue; p.virou = 1; p.side *= -1; const x = p.x, z = p.z; G.pedRoute(p, p.r, p.to); let b = 0; p.route.forEach((q, i) => { if (Math.hypot(q.x - x, q.z - z) < Math.hypot(p.route[b].x - x, p.route[b].z - z)) b = i; }); p.route.splice(0, b); }
+    if (G.dentro && f.speed > 6 || G.morto || this.hostil || G.time < this.tb) return; let b = null, bd = 7.5; for (const p of G.peds) if (p.gang && !p.vila && p.pose !== 'down' && ['walk', 'stand', 'seat', 'gang'].includes(p.st)) { const e = dist(p, f); if (e < bd) { bd = e; b = p; } } if (b) this.boca(b);
+  }
+  boca(p) { this.tb = this.G.time + rnd(2.4, 4.2); this.fila = this.fila?.length ? this.fila : [...BOCAS].sort(() => Math.random() - .5); this.G.bubble(this.fila.pop(), p); }
+
+  // ---------- a Guarda também tem medo do bairro: pára à entrada e espera cá fora
+  // carro da patrulha: devolve true enquanto está parado por causa disto
+  trava(v, f, dt) {
+    const e = fora(v.x, v.z); if (e > 60 || v.ai.out) return false; const la = this.la(f), l = 7 + v.speed * 1.15, S = Math.sin(v.h), K = Math.cos(v.h); let perto = e <= 1; for (const k of [.35, .7, 1]) if (fora(v.x + S * l * k, v.z + K * l * k) < 3) perto = true;
+    if (!la && !v.ai.route?.slice(0, 6).some(q => fora(q.x, q.z) < 2)) return false; if (!perto) { v.ai.medo = 0; return false; }
+    v.ai.medo = (v.ai.medo || 0) + dt; if (!la) { v.ai.rt -= dt; if (v.ai.rt < 0) return false; if (v.ai.medo > 8 && dist(v, f) > 70) { this.G.rm(v); return true; } }
+    const s = Math.abs(v.v); v.steer *= .9; v.thr = s > .9 ? -Math.sign(v.v) : 0; v.hand = s > .9 ? 0 : 1; if (la && !this.avisou && dist(v, f) < 90) { this.avisou = true; this.G.hud.toast('A Guarda não se mete no bairro. Ficou à espera cá fora.'); } return true;
+  }
+  // acabou a busca com o carro à porta: fica ali encostado, sem sirene, e some-se quando ninguém estiver a olhar. Se voltar a haver busca, segue
+  espera(v) { if (fora(v.x, v.z) > 45) return false; v.ai = { kind: 'espera', era: v.ai, t: this.G.time + 25 }; v.thr = 0; v.hand = 1; return true; }
+  parados(f) { const G = this.G; for (const v of [...G.cars]) if (v.ai?.kind === 'espera') { v.thr = 0; v.hand = 1; const dx = v.x - f.x, dz = v.z - f.z, d = Math.hypot(dx, dz); if (G.time > v.ai.t && d > 28 && (dx * Math.sin(G.camYaw) + dz * Math.cos(G.camYaw)) / d < .2) G.rm(v); } }
+  // guarda a pé: devolve o rumo de saída se já lá estiver dentro, 'para' à beira do bairro, ou null
+  medo(p, a) { const e = fora(p.x, p.z); if (e > 4) return null; if (e <= 0) { const [u, v] = uv(p.x, p.z), L = [[u + 8, -1, 0], [127 - u, 1, 0], [v + 31, 0, -1], [52 - v, 0, 1]].sort((a, b) => a[0] - b[0])[0]; return Math.atan2(L[1] * X0 - L[2] * Z0, L[1] * Z0 + L[2] * X0); } return fora(p.x + Math.sin(a) * 2, p.z + Math.cos(a) * 2) < e ? 'para' : null; }
+
   // Pela vila andam poucos, a passear como os outros. Só atacam quem estiver marcado
   vila(f, d) {
     const G = this.G, L = G.peds.filter(p => p.vila); for (const p of L) { if (p.pose === 'down') continue; const e = dist(p, f); if (p.st === 'gang') { if (e > 75 || !this.marca || G.morto) this.larga(p); } else if (this.marca > 0 && p.st === 'walk' && !G.morto && e < (G.dentro ? 15 : 30) && !(f.speed > 9) && this.ve(p, f)) { p.st = 'gang'; p.setPose(null); p.cd = rnd(.6, 1.4); G.bubble(pick(VISTO), p); } }
     if (d < 60 || (this.tv -= .5) > 0) return; this.tv = 6; if (L.length >= (this.marca > 0 ? VILA_MARCADO : VILA) || Math.random() < .4) return;
-    const c = G.peds.find(p => p.st === 'walk' && !p.gang && !p.keep && p.sem && p.pose !== 'down' && dist(p, f) > 55 && G.w.ray(p.x, p.z, f.x, f.z, p.y + 1.5, f.y + 1.5) < 1); if (c) { c.sem = GANGA + 1 + (Math.random() * 9e5 | 0); c.look = randomLook({}, c.sem); c.gang = c.vila = 1; c.fe = pick(['pedra', 'faca', 'pedra', 'pistola', 'faca', 'cacadeira']); }
+    const c = G.peds.find(p => p.st === 'walk' && !p.gang && !p.keep && p.sem && p.pose !== 'down' && dist(p, f) > 55 && fora(p.x, p.z) > 60 && G.w.ray(p.x, p.z, f.x, f.z, p.y + 1.5, f.y + 1.5) < 1); if (c) { c.sem = GANGA + 1 + (Math.random() * 9e5 | 0); c.look = randomLook({}, c.sem); c.gang = c.vila = 1; c.fe = pick(['pedra', 'faca', 'pedra', 'pistola', 'faca', 'cacadeira']); }
   }
   larga(p) { if (p.st !== 'gang') return; p.st = 'flee'; p.ft = 0; p.fa = p.h; p.arma = 0; p.fero = null; if (p.pose === 'aim') p.setPose(null); }
   ve(p, f) { return this.G.w.ray(p.x, p.z, f.x, f.z, p.y + 1.45, f.y + this.alto()) >= 1; }
@@ -121,10 +152,10 @@ export class Gangue {
   }
   aparta(p) { for (const q of this.G.peds) if (q !== p && q.gang && q.pose !== 'down' && Math.abs(q.x - p.x) < .75 && Math.abs(q.z - p.z) < .75) return Math.sin(Math.atan2(q.x - p.x, q.z - p.z) - p.h) > 0 ? -.7 : .7; return 0; }
   sossego(p, dt, d) {
-    const G = this.G, P = G.P; p.arma = 0; p.fero = null; if (p.vila) { this.larga(p); return { sp: 0, a: p.h }; } const q = p.base, e = dist(p, q);
+    const G = this.G, P = G.P; p.arma = 0; p.fero = null; if (p.vila || !p.base) { this.larga(p); return { sp: 0, a: p.h }; } const q = p.base, e = dist(p, q);
     if (e > .7 && !(p.quieto && e < 2.5)) { p.quieto = 0; p.volta = (p.volta || 0) + dt; if (p.volta > 14 && d > 38) { p.x = q.x; p.z = q.z; p.volta = 0; return { sp: 0, a: q.h }; } let a = Math.atan2(q.x - p.x, q.z - p.z); if (p.desT > 0) { p.desT -= dt; a += p.desS * 1.4; } if (p.pose) p.setPose(null); return { sp: e > 8 ? 2.6 : 1.3, a }; }
     p.volta = 0; if (!p.quieto) { p.quieto = 1; p.setPose(q.danca ? 'dance' : q.pose); if (d > 25 && p.hp > 0) p.hp = 60; } if (G.morto || G.dentro && d > 5 || d > 7.5) return { sp: 0, a: q.h };
-    if (G.time > this.tb) { this.tb = G.time + rnd(2.4, 4.2); this.fila = this.fila?.length ? this.fila : [...BOCAS].sort(() => Math.random() - .5); G.bubble(this.fila.pop(), p); } return { sp: 0, a: Math.atan2(P.x - p.x, P.z - p.z) };
+    return { sp: 0, a: Math.atan2(P.x - p.x, P.z - p.z) };
   }
 
   // ---------- ataques
@@ -144,7 +175,7 @@ export class Gangue {
 
   // ---------- fogueiras nos bidões e música na garagem
   ambiente(dt, f) {
-    const G = this.G; if ((this.fT = (this.fT || 0) - dt) < 0) { this.fT = .045; for (const [u, v] of FOGOS) { const [x, z] = W(u, v); if (Math.hypot(x - f.x, z - f.z) > 70) continue; const y = G.w.T0(x, z) + .92; G.glow.emit({ x: x + rnd(-.14, .14), y, z: z + rnd(-.14, .14), vy: rnd(.9, 1.9), life: rnd(.4, .75), s: rnd(.55, .85), grow: -.5, a: .9, r: 1, gg: rnd(.35, .6), b: .1 }); if (Math.random() < .25) G.smoke.emit({ x, y: y + .7, z, vx: rnd(-.1, .3), vy: 1, life: 2, s: .25, grow: .6, a: .22, r: .2, gg: .19, b: .18 }); } }
+    const G = this.G; if ((this.fT = (this.fT || 0) - dt) < 0) { this.fT = .045; for (const [u, v, alto] of FOGOS) { const [x, z] = W(u, v); if (Math.hypot(x - f.x, z - f.z) > 70) continue; const y = G.w.T0(x, z) + alto + .05, l = alto < .5 ? .26 : .14; if (Math.random() < .12) G.glow.emit({ x, y: y + .25, z, life: .5, s: 3.4, a: .13 + .1 * G.nite, r: 1, gg: .42, b: .12 }); G.glow.emit({ x: x + rnd(-l, l), y, z: z + rnd(-l, l), vy: rnd(.9, 1.9), life: rnd(.4, .75), s: rnd(.55, .85) * (alto < .5 ? 1.5 : 1), grow: -.5, a: .9, r: 1, gg: rnd(.35, .6), b: .1 }); if (Math.random() < .25) G.smoke.emit({ x, y: y + .7, z, vx: rnd(-.1, .3), vy: 1, life: 2, s: .25, grow: .6, a: .22, r: .2, gg: .19, b: .18 }); } }
     const s = G.snd; if (this.hostil || !s.c) { this.bat = 0; return; } const [x, z] = W(...FOGOS.som), g = clamp(1 - Math.hypot(x - f.x, z - f.z) / 42, 0, 1) ** 1.6 * s.vm * (G.dentro ? .4 : 1), agora = s.c.currentTime; if (g < .01) { this.bat = 0; return; }
     // batida lenta, marcada com uma folga à frente para não falhar quando o jogo perde imagens
     if (!this.bat || this.bat < agora - .3) { this.bat = agora + .05; this.nb = 0; } while (this.bat < agora + .25) { const n = this.nb++ % 32, at = this.bat - agora; if ([0, 6, 10, 16, 22, 27].includes(n)) s.tone(92, .22, 'sine', .34 * g, 42, at); if (n % 16 === 8) { s.noise(.13, 1800, .2 * g, 'bandpass', at); s.tone(190, .08, 'triangle', .1 * g, 120, at); } if (n % 2 === 0 || n === 29 || n === 31) s.noise(.03, 7500, .05 * g, 'highpass', at); const b = { 0: 55, 6: 55, 10: 65.4, 16: 49, 22: 49, 27: 58.3 }[n]; if (b) s.tone(b * 2, .3, 'triangle', .13 * g, b * 2, at); if (n % 8 === 4) for (const q of n < 16 ? [220, 261.6, 329.6] : [196, 246.9, 293.7]) s.tone(q, .2, 'triangle', .028 * g, q, at); this.bat += 60 / 88 / 4; }

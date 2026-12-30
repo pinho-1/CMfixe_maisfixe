@@ -82,7 +82,7 @@ export function escolhe(p) {
   let d = sem1.get(L);
   if (!d) {
     const s = p.sem || Math.round((L.top.r * 91 + L.leg.g * 57 + L.skin.b * 33) * 997), h = n => hash(s % 9973, n), A = POR[t], [c, k] = A[h(1) * A.length | 0], gnr = t === 'gnr';
-    sem1.set(L, d = { c, b: c, c0: c, k, bMod: '', cima: gnr || t === 'largo' || h(2) < .62, baixo: gnr || t === 'largo' || h(3) < .4, cabelo: gnr && k === 'h13', chapeu: gnr, risca: t === 'largo', hs: '', rs: '' });
+    sem1.set(L, d = { c, b: c, c0: c, k, bMod: '', cima: gnr || t === 'largo' || t.startsWith('bairro') || h(2) < .62, baixo: gnr || t === 'largo' || h(3) < .4, cabelo: gnr && k === 'h13', chapeu: gnr, risca: t === 'largo', hs: '', rs: '' });
     if (c === 'h11' || c === 'h12' || t === 'dono') d.cima = d.baixo = false;
     if (c === 'h8') d.cima = false;
   }

@@ -3,7 +3,6 @@ import { rgb, lerp, hash, clamp } from './util.js';
 import { LISO, CHAPA, BLOCOS } from './casco.js';
 import { fachada, trava } from './entrar.js';
 import { W, ret, lados, mato } from './saosebastiao.js';
-import { GRANDES, FRASES } from './grafitis.js';
 
 // O estado do bairro: a garagem ao centro, casas estragadas e pintadas, pátios com tralha e sucata, sítios onde uma pessoa se pode abrigar e
 // escadas e tábuas para andar pelos telhados. As ruas (v = -22, 0, 23 e 44) ficam livres para os carros passarem.
@@ -40,8 +39,8 @@ function muro(p, q, h, k = BLOCOS) { const a = W(...p), b = W(...q), c = k === 4
 export function grafiti(f, u, y, L, key, d = .03) { const r = S[key]; if (!r) return; GT.at(f.x(u), f.z(u)).face(f.x(u - L / 2, d), f.z(u - L / 2, d), f.x(u + L / 2, d), f.z(u + L / 2, d), y, y + L / r.k, f.nx, f.nz, r, [1, 1, 1]); }
 export function degrada(n, { K, rua, V, F, E, L, D, s, livreN, dentro }) {
   const r = i => hash(n, i + 80), falha = (f, u, y, a, h) => { for (const [p, q, x, z] of [[0, 1, 0, .6], [.12, .8, .6, .85], [.3, 1, -.22, 0]]) f.wall(u + a * p, u + a * q, Math.max(F - .1, y + h * x), Math.max(F - .1, y + h * x), y + h * z, y + h * z, .012, TIJOLO.map(c => c * .95), 4, { gy: F }); };
-  for (const [m, f] of [[0, K.S], [1, K.N]]) { if (m && !livreN) continue; if (r(m) < .75) grafiti(f, D * (.38 + r(m + 2) * .24), F + .35 + r(m + 4) * .3, 4.2 + r(m + 6) * 1.5, GRANDES[r(m + 8) * GRANDES.length | 0]); else falha(f, D * .2 + r(m + 3) * D * .3, F + .4, 2.2, 1.5); if (r(m + 10) < .75) falha(f, D * (r(m + 12) < .5 ? .04 : .74), F, 1.3 + r(m + 13) * .5, 1.1); }
-  if (dentro) return; if (L > 11) { if (r(20) < .45) grafiti(rua, L / 2, F + .55, 2.1, GRANDES[r(21) * GRANDES.length | 0]); else if (r(20) < .8) grafiti(rua, L / 2, F + 1.05, 2, FRASES[r(22) * FRASES.length | 0]); else falha(rua, L / 2 - .7, F + .3, 1.3, 1.1); }
+  for (const [m, f] of [[0, K.S], [1, K.N]]) { if (m && !livreN) continue; if (r(m) > .75) falha(f, D * .2 + r(m + 3) * D * .3, F + .4, 2.2, 1.5); if (r(m + 10) < .75) falha(f, D * (r(m + 12) < .5 ? .04 : .74), F, 1.3 + r(m + 13) * .5, 1.1); }
+  if (dentro) return; if (L > 11) { if (r(20) > .8) falha(rua, L / 2 - .7, F + .3, 1.3, 1.1); }
   // janelas entaipadas com tábuas
   V.forEach(([t, a, b, p, q], i) => { if (t !== 'j' || hash(n, i + 120) > .34) return; for (let k = 0; k < 4; k++) { const y = F + lerp(p, q, k / 4) + .01; rua.box(DT, a - .1 - hash(i, k) * .1, b + .08 + hash(k, i) * .1, y, y + .19, .02, .05, PAU.map(c => c * (.65 + hash(n + k, i) * .4)), 'ftblr'); } });
 }
@@ -50,9 +49,9 @@ export function degrada(n, { K, rua, V, F, E, L, D, s, livreN, dentro }) {
 function garagem() {
   const [u0, u1, v0, vm, v1] = [43.7, 52.1, 5.9, 11, 16.6], K = lados(u0, u1, v0, vm), F = w.T0(...W(48, 9)) + .1, T = F + 2.65, um = (u0 + u1) / 2, C = T + .62, b = .45, Y = p => lerp(C, T, Math.min(1, Math.abs(uDe(p) - um) / ((u1 - u0) / 2))) + .08, teto = w.addTeto(ret(u0 - b, u1 + b, v0 - b, v1 + b), Y, T - .05), ed = f => { const e = w.addEdge(...f.p, ...f.q, T, .1); if (e) e.tel = teto; }, sujo = CREME.map(c => c * .9);
   fachada(K.L, F - 1.2, T, [['p', 1, 3.6, 0, 2.2, { it: 'gar1', c: rgb(0x9d998e) }], ['p', 4.6, 7.2, 0, 2.2, { it: 'gar1', c: FERRUGEM }]], sujo, 15, { z: F, gy: F });
-  for (const f of [K.N, K.S, K.P]) { f.wall(0, f.L, F - 1.2, F - 1.2, T, T, 0, sujo, f === K.S ? 15 : 1, { gy: F }); ed(f); } grafiti(K.S, K.S.L / 2, F + .4, 3.9, 'g_zona'); grafiti(K.P, 5.5, F + .5, 3.3, 'g_fumo'); grafiti(K.N, K.N.L / 2, F + .9, 1.9, 'g_vend');
+  for (const f of [K.N, K.S, K.P]) { f.wall(0, f.L, F - 1.2, F - 1.2, T, T, 0, sujo, f === K.S ? 15 : 1, { gy: F }); ed(f); } grafiti(K.S, K.S.L / 2, F + .45, 4.4, 'g_bairro');
   // telheiro: parede de bloco atrás e pilares de ferro
-  const N = lados(u0, u0 + .2, vm, v1); for (const k of 'NS') N[k].wall(0, N[k].L, F - 1.2, F - 1.2, T, T, 0, BLOCO, BLOCOS, { gy: F }); N.P.wall(0, .2, F - 1.2, F - 1.2, T, T, 0, BLOCO, BLOCOS, { gy: F }); ed(N.N); grafiti(N.S, N.S.L / 2, F + .6, 3.4, 'g_7370');
+  const N = lados(u0, u0 + .2, vm, v1); for (const k of 'NS') N[k].wall(0, N[k].L, F - 1.2, F - 1.2, T, T, 0, BLOCO, BLOCOS, { gy: F }); N.P.wall(0, .2, F - 1.2, F - 1.2, T, T, 0, BLOCO, BLOCOS, { gy: F }); ed(N.N); grafiti(N.S, N.S.L / 2, F + .5, 3.6, 'g_7370');
   const A = (u, v, y) => { const [x, z] = W(u, v); return [x, y, z]; }; for (const [u, v] of [[u1 - .15, v1 - .15], [u1 - .15, vm + 2.7], [um, v1 - .15], [u0 + .3, v1 - .15]]) { const y = alt(u, v); cx(u, v, y - .3, .12, (u === um ? C : T) - y + .28, .12, FERRUGEM); barra(u, v, .2, .14, 0, T); }
   // telhado: duas águas pouco inclinadas, em chapa ondulada, com a cumeeira e as vigas por baixo
   const e = (p, q) => ({ aF: [p, q, 0, CHAPA], aB: [0, 0, 0, .45] }), l = Math.hypot(um - u0 + b, C - T), yb = T - (C - T) * b / (um - u0) + .07, L = v1 - v0 + 2 * b, g = BT.at(...W(um, 11)); for (const s of [-1, 1]) { const ue = s < 0 ? u0 - b : u1 + b, nh = (C - T) / l, n = [s * UX * nh, 1, s * UZ * nh]; for (let i = 0; i < 6; i++) { const p = i / 6, q = (i + 1) / 6, a = v0 - b, z = v1 + b, c = CASTANHO.map(k => k * (.82 + hash(i, s + 3) * .36)); g.quad(A(ue, lerp(a, z, p), yb), A(ue, lerp(a, z, q), yb), A(um, lerp(a, z, q), C + .07), A(um, lerp(a, z, p), C + .07), c, e(L * p, 0), e(L * q, 0), e(L * q, l), e(L * p, l), n); } beam(DT, A(ue, v0 - b, yb - .03), A(ue, v1 + b, yb - .03), .035, CASTANHO.map(k => k * .6)); }
@@ -81,9 +80,10 @@ function ponte(p, q, v) {
   w.addTeto(ret(a, b, v - .52, v + .52), k => Y(uDe(k)), Math.min(y0, y1) - .05);
 }
 
-// bidões a arder onde a malta se junta, e a coluna de som na garagem (gangue.js)
-export const FOGOS = Object.assign([[30.4, -14.6], [52.4, 31.4], [86, 60.2]], { som: [50.6, 15.6] });
-function convivio() { for (const [u, v] of FOGOS) bidao(u, v); const [u, v] = FOGOS.som, y = alt(u, v); cx(u, v, y, .5, 1.05, .42, PRETO); for (const [r, h] of [[.17, .3], [.17, .68], [.07, .94]]) { cx(u, v - .215, y + h - r, r * 2, r * 2, .012, rgb(0x4a4d52)); cx(u, v - .223, y + h - r * .6, r * 1.2, r * 1.2, .012, PRETO); } barra(u, v, .55, .45, 0, y + 1.05); }
+// lume onde a malta se junta, em bidões ou no chão, e a coluna de som na garagem (gangue.js). [u, v, altura da chama]
+export const FOGOS = Object.assign([[30.4, -14.6, .92], [52.4, 31.4, .92], [86, 60.2, .16], [8, 46.6, .16]], { som: [50.6, 15.6] });
+function fogueira(u, v) { const y = alt(u, v); roda(u, v, y - .03, [[.62, 0], [.5, .045], [0, .05]], 11, rgb(0x2a2623)); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, s = .1 + hash(i, u) * .05; roda(u + Math.cos(a) * .62, v + Math.sin(a) * .62, y - .02, [[s, 0], [s * 1.1, s * .6], [s * .6, s * 1.2], [0, s * 1.3]], 7, BLOCO.map(q => q * (.6 + hash(u, i) * .5))); } for (let i = 0; i < 5; i++) cx(u, v, y + .03 + i * .055, .85 - i * .07, .075, .085, i % 2 ? rgb(0x3a2a1e) : rgb(0x1d1815), i * 1.25); }
+function convivio() { for (const [u, v, h] of FOGOS) h > .5 ? bidao(u, v) : fogueira(u, v); const [u, v] = FOGOS.som, y = alt(u, v); cx(u, v, y, .5, 1.05, .42, PRETO); for (const [r, h] of [[.17, .3], [.17, .68], [.07, .94]]) { cx(u, v - .215, y + h - r, r * 2, r * 2, .012, rgb(0x4a4d52)); cx(u, v - .223, y + h - r * .6, r * 1.2, r * 1.2, .012, PRETO); } barra(u, v, .55, .45, 0, y + 1.05); }
 
 // ---------- pátios entre as casas
 function patios() {

@@ -65,3 +65,39 @@ for (const tipo of ['mt07','panigale','pcx','r1','gs1250','vespa','zorra125']) {
   bike.hp=0;assert(!pedeSaida(g));
 }
 console.log('OK · curvas, recuperação e saída de sete motas');
+
+import { Circuito } from '../game/js/circuito.js';
+import { BUZINAS,buzina } from '../game/js/habitaculo.js';
+import { familia,extrai } from '../game/js/gravacoes.js';
+const sons=new Set();
+for(let i=0;i<BUZINAS.length;i++){
+  const notas=[]; buzina({tone:(...n)=>notas.push(n)},i);
+  sons.add(JSON.stringify(notas));
+  a.buzina=i; equipa(b,equipamento(a)); assert.equal(b.buzina,i);
+}
+assert.equal(sons.size,BUZINAS.length);
+const noop=()=>{}, mock=new Proxy({},{get:()=>noop});
+document.body={append:noop,classList:mock};
+const pista=new Circuito(), jogo={online:{},stand:{termina(){jogo.prova=null;}},
+  cam:{aspect:1.6},snd:mock,ren:mock,keys:new Set(),pressed:new Set(),steerPlayer(dt,v){v.thr=1;}};
+const familias=new Set();
+for(const t in TYPES){
+  pista.inicia(jogo,t,0xffffff);
+  const v=jogo.prova.v;
+  if(!v.t.bike) familias.add(familia(v,MOTOR[t]));
+  v.vz=65; v.z=402;
+  for(let i=0;i<20;i++) pista.passo(jogo,1/30,i===0);
+  assert(v.z<405.5 && v.hp===v.t.hp && !jogo.veh && !jogo.cars,t);
+  pista.passo(jogo,61,false);assert.equal(jogo.prova,null);
+}
+assert.equal(familias.size,8);
+const audio=(n,sampleRate=22050)=>{
+  const data=new Float32Array(n);
+  return {length:n,sampleRate,getChannelData:()=>data};
+};
+const exemplo=audio(22050*4);
+exemplo.getChannelData().forEach((_,i,d)=>d[i]=Math.sin(i*2*Math.PI*110/22050));
+const [loop]=await extrai({createBuffer:(_,n,r)=>audio(n,r)},exemplo);
+const dados=loop.getChannelData();
+assert(dados.every(Number.isFinite) && Math.max(...dados)>.1 && Math.abs(dados[0]-dados.at(-1))<.03);
+console.log('OK · pista privada, limites, tempo, buzinas, famílias e ciclo de áudio');

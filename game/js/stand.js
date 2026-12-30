@@ -1,3 +1,4 @@
+import { Circuito } from './circuito.js';
 // O stand da MirandaCar por dentro: os modelos em exposição, o vendedor e o catálogo. O edifício está em mirandacar.js.
 // O modelo que se escolhe no catálogo aparece logo na plataforma que roda, já na cor escolhida. Cada jogador vê a sua plataforma.
 import { perfil } from './conducao.js';
@@ -59,7 +60,7 @@ export class Stand {
   fecha() { if (!this.aberto) return; const G = this.G; this.aberto = false; this.e.hidden = true; document.body.classList.remove('cat'); G.cy = G.cL = G.cD = G.cF = undefined; G.camIdle = 0; if (G.state === 'play' && !document.body.classList.contains('touch')) try { document.getElementById('c').requestPointerLock?.()?.catch?.(() => { }); } catch { } }
   monta() {
     if (this.e) return; const e = this.e = document.getElementById('catalogo'), q = this.q = {}; const esq = el('div', 'ct-esq', undefined, e); q.cat = el('div', 'ct-cat', '', esq); q.nome = el('h2', 'ct-nome', '', esq); q.preco = el('div', 'ct-preco', '', esq); const baixo = el('div', 'ct-esq ct-baixo', undefined, e); q.barras = el('div', 'ct-barras', undefined, baixo); q.b = ['Velocidade', 'Potência', 'Proteção', 'Resistência'].map(n => { const l = el('div', 'ct-b', undefined, q.barras); el('span', '', n, l); const t = el('i', '', undefined, l), u = el('u', '', undefined, t); return [u, el('b', '', '', l)]; }); q.cores = el('div', 'ct-cores', undefined, baixo);
-    const d = el('div', 'ct-dir', undefined, e), h = el('div', 'ct-topo', undefined, d); el('b', '', 'MirandaCar', h); q.din = el('span', '', '', h); const x = el('button', 'ct-x', '✕', h); x.setAttribute('aria-label', 'Fechar'); toca(x, () => this.fecha()); q.cats = el('div', 'ct-cats', undefined, d); q.lista = el('div', 'ct-lista', undefined, d); q.teste=el('button','ct-teste','Test drive · 60 s   [Y]',d);
+    const d = el('div', 'ct-dir', undefined, e), h = el('div', 'ct-topo', undefined, d); el('b', '', 'MirandaCar', h); q.din = el('span', '', '', h); const x = el('button', 'ct-x', '✕', h); x.setAttribute('aria-label', 'Fechar'); toca(x, () => this.fecha()); q.cats = el('div', 'ct-cats', undefined, d); q.lista = el('div', 'ct-lista', undefined, d); q.teste=el('button','ct-teste','Pista privada · 60 s   [Y]',d);
     toca(q.teste,()=>this.teste());
     q.ficha=el('div','ct-ficha','',esq);
     q.compra = el('button', 'p ct-compra', '', d); toca(q.compra, () => this.compra()); q.nota = el('div', 'ct-nota kb', 'Setas para escolher, números para a cor, E para comprar, Q para sair', d);
@@ -85,35 +86,17 @@ export class Stand {
   teste() {
     const G=this.G;
     if (!this.aberto || this.meus || G.dentro || G.prova || G.stars || G.morto || G.gen) return;
-    const livre=L.entrega.map(q=>P(...q)).find(([x,z])=>![...G.cars,...G.online.cars].some(c=>Math.hypot(c.x-x,c.z-z)<4.8));
-    if (!livre) return G.hud.toast('Parque cheio. Liberta um lugar de entrega.');
-    const {t}=this.lista[this.i], v=new Vehicle(t,...livre,RUMO,G.w,this.roda.col.getHex());
-    const {x,y,z,h}=G.P;
-    G.prova={v,x,y,z,h,tempo:60}; G.P.vx=G.P.vz=0;
-    v.ensaio=v.keep=true; G.cars.push(v);
-    this.fecha(); G.keys.clear(); G.senta(v); G.camYaw=v.h;
-    G.hud.toast('Test drive · 60 segundos · F para devolver');
-  }
-  cronometro(dt) {
-    const G=this.G, q=G.prova;
-    if (!q) return;
-    q.tempo-=dt;
-    if (G.morto || G.maca || G.veh!==q.v || q.v.dead) this.termina(false);
-    else if (q.tempo<=0) this.termina();
+    const {t}=this.lista[this.i], cor=this.roda.col.getHex();
+    this.circuito ||= new Circuito();
+    this.fecha(); this.circuito.inicia(G,t,cor);
   }
   termina(voltar=true) {
-    const G=this.G, q=G.prova;
-    if (!q) return;
-    const {v,x,y,z,h}=q;
-    G.prova=null; G.rm(v); v.driver=null;
-    if (G.lugar?.v===v) G.lugar=null;
-    if (G.veh!==v) return;
-    G.veh=null; G.keys.clear(); G.troca=null;
-    if (voltar && !G.morto && !G.maca) {
-      Object.assign(G.P,{x,y,z,h,vx:0,vz:0,vy:0}); G.P.setPose(null);
-      G.cy=G.cL=G.cD=G.cF=undefined; G.camIdle=0; G.reroute();
-      G.hud.toast('Teste concluído · MirandaCar');
-    }
+    const G=this.G;
+    if(!G.prova) return;
+    G.prova=null; G.keys.clear(); G.pressed.clear();
+    G.snd.engine(); G.snd.loops(0,0,0);
+    document.body.classList.remove('emProva');
+    if(voltar) G.hud.toast('Teste concluído · MirandaCar');
   }
   tecla(k) {
     if (k==='KeyY') return this.teste();

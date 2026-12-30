@@ -1,6 +1,6 @@
 import { naCor, indice } from './matriculas.js';
 import { arranja } from './vehicles.js';
-import { buzina, mudaVolume } from './habitaculo.js';
+import { BUZINAS, buzina, mudaVolume } from './habitaculo.js';
 import { perfil } from './conducao.js';
 import { dist } from './util.js';
 
@@ -47,9 +47,8 @@ export function painelAuto(G) {
     linhas[2].querySelector('span').textContent=mota?'Travão traseiro':'Travão de mão';
     ui.guia.querySelector('strong').textContent=mota?'AO GUIADOR':'AO VOLANTE';
   }
-  const linhas=[v.mo && !v.t.pe ? (v.v<-.2?'R':v.speed<.4?'N':v.mo.g+'ª'):'',v.fechado?'Trancado':'', v.cruise?'CC '+Math.round(v.cruise*3.6)+' km/h':'',
-    v.hp<v.t.hp*.8?'Chapa '+Math.max(0,Math.round(v.hp/v.t.hp*100))+'%':'',
-    G.prova?'Teste · '+Math.ceil(G.prova.tempo)+' s · F terminar':''];
+  const linhas=[v.fechado?'Trancado':'', v.cruise?'CC '+Math.round(v.cruise*3.6)+' km/h':'',
+    v.hp<v.t.hp*.8?'Chapa '+Math.max(0,Math.round(v.hp/v.t.hp*100))+'%':''];
   const s=linhas.filter(Boolean).join('   /   ');
   if (s!==ui.estado.textContent) ui.estado.textContent=s;
 }
@@ -124,8 +123,14 @@ export function oficina(G,v,nome) {
       grupo('Motor · potência adicional');
       for (let i=0;i<4;i++) opcao(i?'Nível '+i+' · +'+i*12+'%':'Origem',i*150,(v.tune||0)===i,()=>v.tune=i);
     }
-    grupo('Buzina');
-    ['Clássica','Grave','Dupla'].forEach((t,i)=>opcao(t,i?35:0,(v.buzina||0)===i,()=>{v.buzina=i; buzina(G.snd,i);}));
+    BUZINAS.forEach((t,i)=>{
+      if(i===0 || i===4) grupo(i?'Buzinas divertidas':'Buzinas clássicas');
+      opcao(t,i?35:0,(v.buzina||0)===i,()=>{v.buzina=i; buzina(G.snd,i);});
+      const ouvir=document.createElement('button');
+      ouvir.textContent='▷ Ouvir · '+t;
+      ouvir.onclick=()=>buzina(G.snd,i);
+      main.append(ouvir);
+    });
     grupo('Pintura');
     tintas.forEach(([t,c])=>{ const tinta=naCor(c,indice(v)); opcao(t,45,v.col.getHex()===tinta,()=>v.col.set(tinta),c); });
     if(v.t.m) {

@@ -54,3 +54,7 @@ body.cat #hud>:not(#catalogo):not(#toasts){visibility:hidden}
 @media(max-width:540px){#autoHUD section>div{grid-template-columns:1fr}.ct-ficha{font-size:14px;padding:3px 6px}.ct-esq:not(.ct-baixo){top:6px}#catalogo .ct-teste{padding:4px}}
 @media(max-height:500px){#catalogo .ct-dir{gap:4px;padding-block:6px}#catalogo .ct-nota{display:none}.ct-ficha{font-size:14px}}
 #autoHUD section>div>div[hidden]{display:none}
+
+#provaMC,.emProva #hud>:not(#tc),.emProva #tc>:not(#stick,.tb),.emProva .tb button:not(.dir,[data-k="KeyF"]){display:none!important}
+.emProva #provaMC{display:block!important;position:fixed;top:5%;left:50%;transform:translateX(-50%);background:#101820e6;color:#fff;border-bottom:3px solid #ffb638;border-radius:8px;padding:12px 18px;font:bold clamp(12px,2vw,18px) system-ui;white-space:nowrap;pointer-events:none}
+.touch.emProva .tb .dir{display:block}

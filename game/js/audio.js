@@ -1,7 +1,7 @@
 import { clamp, rnd, pick } from './util.js';
 import { Motores } from './motor.js';
 import { EMISSORAS, Emissao } from './emissoras.js';
-// Todo o som é gerado no momento: motores, sirenes, passos. Só o rádio vem de fora, das próprias emissoras (emissoras.js).
+// Motores com gravações e síntese local. Rádio das próprias emissoras (emissoras.js).
 export class Sound {
   constructor() { this.on = false; this.st = 0; this.vol = .8; this.vm = 1; this.em = new Emissao(this); }
   start() { this.em.prepara(); if (this.c) { this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C(); this.out = c.createGain(); this.out.gain.value = this.vol; const k = c.createDynamicsCompressor(); this.out.connect(k); k.connect(c.destination);

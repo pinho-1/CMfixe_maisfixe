@@ -10,13 +10,25 @@ export function equipamento(v) {
 }
 export function equipa(v, data) {
   const [m,j,b,p,f,t] = Array.isArray(data) ? data : [];
-  v.tune = inteiro(m,3); v.jante = inteiro(j,3); v.buzina = inteiro(b,2);
+  v.tune = inteiro(m,3); v.jante = inteiro(j,3); v.buzina = inteiro(b,BUZINAS.length-1);
   v.chapa = Array.isArray(p) && p.length === 4 ? p.map(x=>inteiro(x,100)) : null;
   v.fechado = f === 1; v.ensaio = t === 1;
 }
-export function buzina(s, n, gain=1) {
-  const notas = [[415,330],[196,247],[523,659]][inteiro(n,2)];
-  notas.forEach((f,i)=>s.tone(f,n===2?.18:.32,n===1?'sawtooth':'square',.075*gain,f,n===2?i*.12:0));
+// Os três primeiros índices já existem em carros guardados.
+export const BUZINAS=['De origem','Grave','Dupla','Camião','Palhaço','Pato','Trombone triste','Festa','Caracol'];
+const melodias=[
+  [[415,415],[330,330]], [[196,196],[247,247]], [[523,523,0,.18],[659,659,.12,.18]],
+  [[120,114],[157,150],[240,228]],
+  [[410,930,0,.21],[835,315,.12,.36]],
+  [[620,320,0,.16],[580,280,.17,.23]],
+  [[392,370],[349,330,.18],[311,294,.36],[277,175,.55,.72]],
+  [392,494,587,784,587,784].map((f,i)=>[f,f,i*.105,i===5?.42:.18]),
+  [[190,750,0,.5],[750,165,.32,.54]]
+];
+export function buzina(s,n,gain=1) {
+  n=inteiro(n,BUZINAS.length-1);
+  for(const [f,fim,at=0,d=.36] of melodias[n])
+    s.tone(f,d,n===1||n===3||n===6?'sawtooth':n===4||n===8?'triangle':'square',.085*gain,fim,at);
 }
 const ponto = p => p && Number.isFinite(p.x) && Number.isFinite(p.z) && Math.abs(p.x)<10000 && Math.abs(p.z)<10000 ? {x:p.x,z:p.z} : null;
 export function cabine(G) {

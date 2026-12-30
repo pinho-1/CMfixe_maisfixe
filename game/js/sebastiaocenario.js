@@ -109,7 +109,7 @@ function sucata() {
 const CARROS = [[41, 7.6, HV + .2, 'uno', 2], [31.6, 6.6, HU + .15, 'corsa', 2], [60.4, 8.4, HU + .7, 'golf4', 2, 0x3a2a22], [61.6, 17.4, HU, 'serie5'], [56.2, 14.4, HU, 'javali'], [98.6, 6.4, HU - .3, 'saxo', 2, 0x4a2f22], [40.4, -6.4, HV, 'punto', 1], [53.4, -15.4, HV, 'a6'], [101, -8, HU, 'sardinha', 1], [87, -13.6, HU, 'fiesta', 2],
   [52, 29.4, HV, 'classec'], [63.2, 37.4, HV + .1, 'carrinha', 1], [17.6, 38, HV, 'lebre'], [96.8, 28.6, HU + .2, 'p206', 1], [78.4, 54.6, HU + .3, 'golf4', 2], [84.4, 53.8, HV - .2, 'uno', 2, 0x5a3a28], [90.4, 57.8, HU - .5, 'raposa', 2], [79.6, 60.6, HV + .5, 'carrinha', 2, 0x6a5a4a], [94, 57.4, HV, 'corsa', 1],
   // carrinhas brancas encostadas às bermas
-  [12, -25.5, HU, 'master'], [72.5, -25.5, HU + Math.PI, 'master', 1], [16.6, 20.3, HU + .04, 'master'], [50.8, 3.3, HU + Math.PI, 'master'], [48.6, 20.2, HU, 'master'], [62, 26.5, HU + Math.PI, 'master'], [72, 47.9, HU + .05, 'master'], [100, 48, HU + Math.PI, 'master'],
+  [72.5, -25.5, HU + Math.PI, 'master', 1], [48.6, 20.2, HU, 'master'], [100, 48, HU + Math.PI, 'master'],
   // carros estragados, largados nas bermas
   [37, 2.9, HU + .06, 'punto', 2], [33, -25.7, HU - .1, 'corsa', 2], [50, -25.6, HU + Math.PI, 'p206', 2, 0x4a2f22], [92, -25.7, HU + .15, 'golf4', 2], [8, 20.1, HU + .08, 'sardinha', 2], [70.4, 2.9, HU + Math.PI - .06, 'uno', 2, 0x3a2a22], [105, 25.6, HU - .1, 'ibiza', 2], [53, 40.3, HU + .06, 'saxo', 2], [20, 48.1, HU + .2, 'raposa', 2], [44, 48, HU - .12, 'fiesta', 2, 0x5a3a28], [87, 48.2, HU + .1, 'corsa', 1], [74, 40.6, HU + Math.PI, 'punto', 1]];
 

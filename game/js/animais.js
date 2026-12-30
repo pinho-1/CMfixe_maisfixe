@@ -1,6 +1,6 @@
 import { THREE, clamp, lerp, damp, rnd, pick, TAU, wrap, dist } from './util.js';
 
-// Bichos do Bairro de São Sebastião: cães à solta e, de vez em quando, um cavalo ou um burro a pastar no terreiro.
+// Bichos do Bairro de São Sebastião: cães à solta e, sempre, um cavalo ou um burro (às vezes os dois) a pastar.
 // Cada bicho são poucas peças com articulações (corpo, pescoço, cauda e quatro patas de dois ossos). Só existem com o jogador por perto.
 const C = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 // tubo de secção oval ao longo de um caminho no plano do meio do corpo: R = [[y, z, meia largura, meia altura], ...]; cor(y, z, i) dá a cor
@@ -37,7 +37,7 @@ const RACAS = { cao: [() => cao(0x9a6a3c, 0xcaa877), () => cao(0x1f1b19, 0x8a5a3
 export class Animais {
   constructor(G) { this.G = G; this.L = []; this.m = {}; }
   // bichos: quem calha em cada visita ao bairro. sitio(tipo) devolve um ponto livre
-  chega(sitio) { this.limpa(); const r = Math.random(), T = [...Array(1 + (Math.random() * 3 | 0)).fill('cao'), ...Array(r < .3 ? 0 : r < .75 ? 1 : 2).fill(0).map(() => pick(['cavalo', 'burro']))]; for (const t of T) { const s = sitio(t); if (s) this.nasce(t, s.x, s.z); } }
+  chega(sitio) { this.limpa(); const T = [...Array(1 + (Math.random() * 3 | 0)).fill('cao'), ...(Math.random() < .5 ? ['cavalo', 'burro'] : [pick(['cavalo', 'burro'])])]; let n = 0; for (const t of T) { const s = sitio(t, t === 'cao' ? 0 : n++); if (s) this.nasce(t, s.x, s.z); } }
   nasce(tipo, x, z) {
     const i = Math.random() * RACAS[tipo].length | 0, M = this.m[tipo + i] ||= RACAS[tipo][i](), g = new THREE.Group(), mat = this.G.w.lam, no = (geo, y, z2, pai = g, x2 = 0) => { const n = new THREE.Mesh(geo, mat); n.position.set(x2, y, z2); n.castShadow = true; pai.add(n); return n; };
     const a = { tipo, cao: tipo === 'cao', M, g, x, z, y: this.G.w.H(x, z), h: rnd(TAU), sp: 0, f: rnd(6), t: rnd(2, 6), modo: 'para', cab: 0, medo: 0, calma: 0, base: { x, z }, bravo: Math.random() < .65, id: Math.random() }; no(M.corpo, 0, 0); a.pesc = no(M.cabeca, ...M.pesc); a.rabo = no(M.cauda, ...M.rabo); a.pt = M.patas.map(([y, z3, x3, l], k) => { const c = no(M.cima[k], y, z3, g, x3); return [c, no(M.baixo, -l, 0, c)]; }); g.scale.setScalar(M.e * rnd(.94, 1.06)); this.G.scene.add(g); this.L.push(a); return a;

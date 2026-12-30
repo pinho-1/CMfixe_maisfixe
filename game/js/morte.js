@@ -1,5 +1,6 @@
 // Morrer: fica-se no chão (ou caído ao volante) meio minuto, com o ecrã cinzento, e só depois se acorda numa maca do centro de saúde (maca.js), com a conta dos tratamentos já descontada.
 // Quem não tiver dinheiro que chegue fica a dever: o saldo passa abaixo de zero e o que ganhar a seguir vai pagando.
+import { TESTE, prepara } from './teste.js';
 import { $ } from './hud.js';
 import { desiste } from './montar.js';
 export const ESPERA = 30, TRATAMENTOS = 60;
@@ -23,7 +24,7 @@ export function passaMorte(G, dt) {
 }
 function fecha(G) { G.morto = null; $('morte').hidden = true; document.body.classList.remove('morto'); }
 export function acorda(G) {
-  fecha(G); G.keys.clear(); const M = livre(G); G.respawn(M ? { ...M, h: M.h - Math.PI / 2 } : G.hosp, 'Centro de saúde', '', 0); if (M) deitaNaMaca(G, M); G.addMoney(-TRATAMENTOS, true); G.P.imune = G.time + (M ? 11 : 4);
-  $('bs').textContent = `Tratamentos: ${eur(TRATAMENTOS)}.${G.money < 0 ? ` A dever ${eur(-G.money)}.` : ''}`; G.save();
+  fecha(G); G.keys.clear(); const M = TESTE ? null : livre(G); G.respawn(M ? { ...M, h: M.h - Math.PI / 2 } : G.hosp, 'Centro de saúde', '', 0); if (M) deitaNaMaca(G, M); G.addMoney(-TRATAMENTOS, true); G.P.imune = G.time + (M ? 11 : 4);
+  $('bs').textContent = `Tratamentos: ${eur(TRATAMENTOS)}.${G.money < 0 ? ` A dever ${eur(-G.money)}.` : ''}`; G.save(); if (TESTE) prepara(G);
 }
 export { fecha as fechaMorte };

@@ -99,7 +99,7 @@ export class Gangue {
   // os bichos mudam de cada vez que se chega ao bairro
   visita(d) {
     if (d > FORA) { if (this.cheio) { this.cheio = false; this.bichos.limpa(); } return; } if (d > LONGE || this.cheio || !this.mapa.pronto) return; this.cheio = true; const w = this.G.w;
-    this.bichos.chega(t => { for (let k = 0; k < 40; k++) { const c = t === 'cao', [x, z] = c ? W(rnd(5, 110), rnd(-20, 44)) : Math.random() < .6 ? W(rnd(75, 98), rnd(52, 63)) : W(rnd(2, 18), rnd(42, 50)), i = this.mapa.casa(x, z); if (i >= 0 && this.mapa.livre[i] & 1 && !w.push(x, z, c ? .5 : 1.1, w.T0(x, z) + .3).n && !this.G.cars.some(v => Math.hypot(v.x - x, v.z - z) < 4) && this.tem(x, z)) return { x, z }; } return null; });
+    this.bichos.chega((t, n) => { for (let k = 0; k < 40; k++) { const c = t === 'cao', [x, z] = c ? W(rnd(5, 110), rnd(-20, 44)) : !n ? W(rnd(14, 60), rnd(-31.5, -28.5)) : Math.random() < .6 ? W(rnd(75, 98), rnd(52, 63)) : W(rnd(2, 18), rnd(42, 50)), i = this.mapa.casa(x, z); if (i >= 0 && this.mapa.livre[i] & 1 && !w.push(x, z, c ? .5 : 1.1, w.T0(x, z) + .3).n && !this.G.cars.some(v => Math.hypot(v.x - x, v.z - z) < 4) && this.tem(x, z)) return { x, z }; } return null; });
   }
   // dá para lá chegar a pé a partir da rua? (há quadrados livres fechados dentro das casas)
   tem(x, z) { const [a, b] = W(3, 0); if (!this.rua) { this.mapa.espalha({ x: a, z: b }, []); this.rua = this.mapa.d.slice(); } return this.rua[this.mapa.casa(x, z)] < 65534; }

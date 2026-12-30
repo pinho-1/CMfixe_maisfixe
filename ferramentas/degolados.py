@@ -237,6 +237,9 @@ def paredes(i, c):
         else: f += '1'
     c['q'] = q; c['f'] = f; c['en'] = en
 for i, c in enumerate(CASAS): paredes(i, c)
+for c in CASAS:      # o barracão do portão branco, ao lado do bar: a frente dá para o largo
+    if c['id'] == 'L4':
+        n = len(c['q']); j = max(range(n), key=lambda e: c['q'][e][1] + c['q'][(e + 1) % n][1]); L = math.dist(c['q'][j], c['q'][(j + 1) % n]); c['f'] = ''.join('2' if e == j else c['f'][e] for e in range(n)); c['en'] = [[nid('Largo Manuel Rui Azinhais Nabeiro'), 0, round(L), 0]]; c['ruas'] = [(L, 'Largo Manuel Rui Azinhais Nabeiro', j, 9)]
 for c in CASAS:      # o centro de dia da avenida: a frente fica atrás do gradeamento
     if 'Centro de Dia' in c['nome'] and c['n'] == '47':
         n = len(c['q']); j = min(range(n), key=lambda e: math.dist(((c['q'][e][0] + c['q'][(e + 1) % n][0]) / 2, (c['q'][e][1] + c['q'][(e + 1) % n][1]) / 2), (26.2, -168.6))); c['f'] = ''.join('2' if e == j else '0' if c['f'][e] == '0' else '1' for e in range(n)); c['en'] = [nid('Avenida Doutor Artur António Louro'), 0, 30, 0]; c['en'] = [c['en']]; c['ruas'] = [(math.dist(c['q'][j], c['q'][(j + 1) % n]), 'Avenida Doutor Artur António Louro', j, 15)]

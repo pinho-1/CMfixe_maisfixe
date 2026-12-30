@@ -8,6 +8,7 @@ import { w, BT, DT, FT, pb, beam, pole, sebe } from './places.js';
 import { LISO } from './casco.js';
 import { N, pisoN, semMatoN } from './norte.js';
 import { parqueVerde, jardimPublico, campoJogos } from './degolados_parque.js';
+import { paredao, depositoAgua, traseiras } from './degolados_ruas.js';
 
 const W = rgb(0xf6f3eb), CAP = rgb(0xe6e2d8), AM = rgb(0xe4a41a), PED = rgb(0xb3a88f), PEDE = rgb(0x8f8570), CIN = rgb(0x9b9a94), CINE = rgb(0x5d6265), FER = rgb(0x24272a), MAD = rgb(0x6d4a30), BRO = rgb(0x5c5136), PTO = rgb(0x17191b), TELHA = rgb(0xb8623c), VDE = rgb(0x1f4a33), GALV = rgb(0xa9aeb0), TIJ = rgb(0xb4582f);
 export let ox, oz; export const X = (u, v) => [ox + u, oz + v], T0 = (u, v) => w.T0(...X(u, v)), HH = (u, v) => w.H(...X(u, v)), face = (a, b) => fac(X(...a), X(...b)), rumo = (a, b) => -Math.atan2(b[1] - a[1], b[0] - a[0]), comp = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -16,7 +17,7 @@ export const muro = (L, h, o = {}) => { for (let i = 0; i + 1 < L.length; i++) w
 export const agua = (V, c = TELHA) => { const g = BT.at(ox + V[0][0], oz + V[0][1]), P = V.map(([u, v, y]) => [ox + u, y, oz + v]), s = (a, b) => a.map((q, i) => q - b[i]), p = s(P[1], P[0]), q = s(P[3], P[0]), L = Math.hypot(...p), l = Math.hypot(...q); let n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; const m = Math.hypot(...n) * Math.sign(n[1] || 1); n = n.map(e => e / m); const e = (u, v) => ({ aF: [u, v, 0, 5], aB: [0, 0, 0, .5] }), a = [e(0, l), e(L, l), e(L, 0), e(0, 0)]; m > 0 ? g.quad(...P, c, ...a, n) : g.quad(P[3], P[2], P[1], P[0], c, a[3], a[2], a[1], a[0], n); };
 
 export function degolados() {
-  [ox, oz] = N.o; w.semMatoN = semMatoN; igreja(); entrada(); jardimPublico(); parqueVerde(); torre(); fonte(); repuxo(); junta(); muros(); lar(); cruzamentos(); cemiterio(); campoJogos(); ponte();
+  [ox, oz] = N.o; w.semMatoN = semMatoN; igreja(); entrada(); jardimPublico(); parqueVerde(); torre(); fonte(); repuxo(); junta(); muros(); lar(); cruzamentos(); cemiterio(); campoJogos(); ponte(); paredao(); depositoAgua(); traseiras();
   const [x, z] = X(88, 60); w.degolados = { x, z, y: w.H(x, z) }; w.marcos?.push({ n: 'Degolados', x, z, r: 60 });
 }
 
@@ -96,10 +97,8 @@ function junta() {
 
 // ---------- muros dos quintais, gradeamento do centro de dia, escadinhas da Paredinha
 function muros() {
-  for (const m of N.J.muros) { const P = []; for (let i = 0; i < m.length; i += 2) P.push([m[i] / 10 - ox, m[i + 1] / 10 - oz]); const h = hash(P[0][0], P[0][1]), v = P[0], velho = h < .2; if (v[0] < -72 && v[0] > -90 && v[1] < 5 || comp(v, [-31.9, 7.5]) < 2) { muro(P, 1.5); continue; } muro(P, 1.55 + h * .75, { c: velho ? rgb(0xc9bfab) : W, k: velho ? 8 : 1, cap: h > .72 ? rgb(0xb9694a) : CAP }); }
+  for (const m of N.J.muros) { const P = []; for (let i = 0; i < m.length; i += 2) P.push([m[i] / 10 - ox, m[i + 1] / 10 - oz]); const h = hash(P[0][0], P[0][1]), v = P[0], velho = h < .2; if (v[0] < -72 && v[0] > -90 && v[1] < 5) { muro(P, 1.5); continue; } muro(P, 1.55 + h * .75, { c: velho ? rgb(0xc9bfab) : W, k: velho ? 8 : 1, cap: h > .72 ? rgb(0xb9694a) : CAP }); }
   { const a = [17.2, -146.8], b = [45.3, -176.5]; w.wallRun(...X(...a), ...X(...b), .45, .22, rgb(0xc9c7c0), LISO, { cap: CAP, rail: 1.5 }); w.railRun(...X(...a), ...X(...b), .45, 1.5, 'bars', 1.6, rgb(0x7f8588)); }
-  // o muro alto com degraus que sobe da N 371 para a Paredinha
-  { const a = [-36.6, 7.3], b = [-31, 11.7], ya = T0(...a), yb = T0(...b), n = 8, f = face(a, b); if (Math.abs(ya - yb) > .5) for (let i = 0; i < n; i++) { const t = (i + .5) / n; bloco(lerp(a[0], b[0], t), lerp(a[1], b[1], t), Math.min(ya, yb) - .3, f.L / n + .02, lerp(ya, yb, t) - Math.min(ya, yb) + .32, 2.6, f.rot, PED); } }
   // quintais das casas da N 371: murete com balaústres ou gradeamento, chão de tijoleira, entrada aberta ao pé da porta
   for (const [id, ...m] of N.J.quintais || []) { const P = []; for (let i = 0; i < m.length; i += 2) P.push([m[i] / 10 - ox, m[i + 1] / 10 - oz]); const [p, r, q, s] = P, L = comp(p, r), h = hash(id, 3), c = id === 293 ? rgb(0xb98a6c) : id === 284 ? rgb(0xdccbaa) : id === 283 || id === 282 ? rgb(0xb9785c) : W, k = id === 293 ? 4 : id === 284 ? 7 : LISO, cor = id === 292 ? rgb(0x1f5a3c) : id === 286 ? rgb(0x6d7d62) : FER, A = t => [lerp(s[0], q[0], t), lerp(s[1], q[1], t)], a = .5 - .55 / L + (h - .5) * .3, b = a + 1.1 / L;
     w.drape(w.CT.at(...X(...p)), [P.map(e => X(...e))], .1, rgb(h < .5 ? 0xa8674c : 0xa39c90), e => ({ aA: [e[0] + 7e3, e[1] + 7e3, 99, 0], aK: 6 })); semMatoN(P.map(e => X(...e)));
@@ -113,7 +112,7 @@ function abrigo(u, v, a) { const y = HH(u, v), C = Math.cos(a), S = Math.sin(a),
 function cruzamentos() {
   muro([[20.2, 88.8], [15.6, 90.1]], 1.75, { c: rgb(0xb09674), k: 8, cap: 0 });      // muro de pedra ao lado do portão verde, no começo da Rua D. Afonso Henriques
   for (let i = 0; i < 6; i++) { const u = 74.9 - i * 1.5 - (i > 2 ? .4 : 0), v = -57.4 - i * 1.36, y = HH(u, v), r = -.84, g = i > 2; if (w.push(...X(u, v), .5).n) continue; caixa(u, v, y + .05, g ? 1.15 : 1.4, g ? 1.05 : 1.45, g ? .85 : 1.1, r, rgb(g ? 0x6d7276 : 0x5a5148)); caixa(u, v, y + (g ? 1.1 : 1.5), g ? 1.2 : 1.3, .14, g ? .9 : .95, r, rgb(g ? 0x4d5256 : 0x4a433c)); if (!g) caixa(u + .38, v - .42, y + 1.05, .42, .24, .06, r, rgb([0x2f8a56, 0xe0c23a, 0x2f6fc0][i])); trava(X(u - .4, v - .36), X(u + .4, v + .36), y + 1.3, .45); }
-  abrigo(51.6, 72, .74); abrigo(-51.5, -50.2, -2.34); for (let i = 0; i < 4; i++) { const u = -84.6 - i * 1.55, v = -27.6 + i * 1.7, y = HH(u, v); caixa(u, v, y + .12, 1.3, 1, .85, 2.3, CINE); caixa(u, v, y + 1.12, 1.36, .14, .92, 2.3, rgb(i % 2 ? 0x44494c : 0x2f4a3c)); trava(X(u - .4, v), X(u + .4, v), y + 1.2, .5); }
+  abrigo(48.6, 89.7, 1.92); abrigo(-52.2, -54.6, -2.3); for (let i = 0; i < 4; i++) { const u = -84.6 - i * 1.55, v = -27.6 + i * 1.7, y = HH(u, v); caixa(u, v, y + .12, 1.3, 1, .85, 2.3, CINE); caixa(u, v, y + 1.12, 1.36, .14, .92, 2.3, rgb(i % 2 ? 0x44494c : 0x2f4a3c)); trava(X(u - .4, v), X(u + .4, v), y + 1.2, .5); }
   
 }
 

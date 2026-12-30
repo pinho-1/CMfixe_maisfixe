@@ -87,3 +87,9 @@ NO: 80 rodapé AZULEJO OCRE molduras vermelhas | 79 azulejo AZUL-BRANCO persiana
 ## Parques
 Parque Verde: entre a rua de trás e o ribeiro, muro branco baixo do lado da água, caminho de saibro rosado, dois relvados ovais, esplanada clara em dois patamares com bancos brancos em curva, canteiros com casca, oliveiras, candeeiros de prato. Jardim Público: dois grupos de quatro canteiros, parterre com flores laranja, taça de pedra, parque infantil vermelho com vedação azul e amarela, quiosque escuro. Campo Rogério Martins: relva sintética.
 Regra: nada dentro da faixa. As ruas partem-se em bocados e cada um leva a largura que cabe entre paredes; ruas RENTE têm cubo de parede a parede, sem lancil.
+
+## Ruas de trás e N 371 (2.ª volta, 30/12/2026)
+- As quatro ruas de trás (Largo/Aurélio, Traseiras do Largo, Traseiras da 1º de Maio, Aurélio/Henrique Santos) e a de trás da avenida foram vistas no Street View; as garagens, anexos e muros estão em `ferramentas/degolados_traseiras.py`, um a um. O que ficava entre duas fotografias é aproximado.
+- N 371, lado poente: muro alto com pintura, escadas largas da Paredinha, bloco branco com telheiro verde, rua de cima mais alta do que a estrada (`game/js/degolados_ruas.js`). A pintura não leva retrato, assinatura nem marca.
+- Paragens: uma encostada à empena do n.º 1 da Rua D. Afonso Henriques, outra na avenida, junto à entrada das Traseiras da 1º de Maio.
+- Depósito de água redondo nas Traseiras da 1º de Maio.

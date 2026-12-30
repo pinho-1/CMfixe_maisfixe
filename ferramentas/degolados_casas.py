@@ -71,7 +71,7 @@ CASA = {
  '30': S('mosaico', 'pedraE', .8, u=['winC', 'castanho'], d='bco', E='w d'), '27': S(None, None, n=2, rv=8, w='#9f8c74', u=B_, d='#4a3226', v=['rail2', 'preto'], ac=1, E='d w|b w'), '26': S('cinzaC', None, .8, d='castC', u=B_, E='d w'), '25': S('cinzaC', None, .7, d='castC', ch=1, E='d w'), '24': S(None, None, d='castC', ch=1, E='d'), '23': S(None, None, d='castC', E='d'), '22': S(None, None, ch=1, d='castC', E='. d'), '21': S(None, None, u=V_('bco'), d='castC', E='d s'),
  '20': S('tijoleira', 'marmB', .9, w='#8d5a3c', rv=4, u=B_, d='bco', ac=1, E='w d'), '19': S(CI, None, .4, tc='musgo', u=V_('bco'), d='bco', E='w . d'), '18': S(None, 'cinza', tc='musgo', u=V_('bco'), E='W . w'), '16': S(CI, 'cinza', .8, w='brancoS', ch=1, u=V_(VE), d='#8d5a4c', velha=1, E='w . w . d . w'), '15': S(CI, 'cinza', .8, w='brancoS', u=V_(VE), d='#8d5a4c', velha=1, E='d . w . w . d'), '14': S('tijolo', None, .5, d='castC', ch=1, E='d . w'), '12': S(None, None, d='cinzaP', E='d w'), '11': S(None, None, d=VE, E='w d'), '10': S(None, None, d='bco', E='d w'),
  # Rua José António Pinheiro, lado nascente (ímpares) e poente (pares): cubo de parede a parede
- '239': S(None, None, d='bco', E='d'), '240': S(None, None, tc='musgo', E='. .'), '241': S('#d9b9a4', '#d9b9a4', .6, pil='#d9b9a4', u=V_('#5a4034'), d='#3b2620', ac=1, E='w d'), '242': S(None, None, G='#2b3440', tc='musgo', E='G'), '243': S(None, None, d='bco', E='. d'), '244': S(None, None, d='bco', E='d'), '245': S(None, None, d='#8b8176', E='d m'),
+ '239': S(None, None, d='#20382c', n=2, u=['winS', 'verdeE'], v=['rail', 'preto'], hh=6.1, E='s . s|b . s'), '240': S(None, None, tc='musgo', E='. .'), '241': S('#d9b9a4', '#d9b9a4', .6, pil='#d9b9a4', u=V_('#5a4034'), d='#3b2620', ac=1, E='w d'), '242': S(None, None, G='#2b3440', tc='musgo', E='G'), '243': S(None, None, d='bco', E='. d'), '244': S(None, None, d='bco', E='d'), '245': S(None, None, d='#8b8176', E='d m'),
  '246': S(CR, '#e2bd7c', .8, n=2, pil='#e2bd7c', u=V_('#1f4d49'), d='#1f4d49', v=['rail', 'preto'], E='w d w|b'), '247': S(LAR, LAR, .7, d=LAR, u=B_, ch=1, E='s d w'), '248': S('tijoleira', 'marmB', .9, d='#cfc8bb', u=['winS', 'cinzaP'], ch=1, E='. d w'), '249': S('#d9b878', CR, .7, r='flat', p=.75, pil=CR, d='#c08a5a', E='w d .'),
  '250': S('mosaico', LAR, .7, r='flat', p=.75, pil=LAR, d='bco', u=B_, ac=1, wd='V', E='a ad'), '251': S(AR, None, .8, u=V_(VE), d='cinzaP', ac=1, E='d w w'), '252': S('#d9c9a0', '#d9c9a0', .6, u=['winF', 'cinzaP'], d='bco', E='W d'), '253': S(LAR, LAR, .85, n=2, pil=LAR, u=V_('#4a6a66'), d='#7d90b0', E='w d|w s'), '254': S(None, None, w='brancoS', tc='musgo', d='#8d8a84', velha=1, E='d d'),
  '216': S('pedraE', 'pedraC', .8, d='bco', u=V_('bco'), E='d w'), '217': S(AM, AM, .8, n=2, pil=AM, u=V_('bco'), d='cinzaP', E='w d|w w'), '215': S(None, None, n=2, w='#a39d92', d='castanho', u=['winS', 'cinzaP'], ac=1, E='d w s|s s s'), '214': S(None, None, d='bco', E='w d w'), '204': S(None, None, w='brancoS', E=''),
@@ -159,7 +159,7 @@ def vis(c):
     for m in c.get('no', []):
         for k_ in RUAS_:
             if k_.startswith(m[0]) or m[0].startswith(k_[:18]): ru = k_; num = int(''.join(x for x in m[1] if x.isdigit()))
-    if a < 22: return None, 2.6 + r.random() * .4, 3
+    if a < 22 and c['id'] not in CASA: return None, 2.6 + r.random() * .4, 3
     v = CASA.get(c['id']) or VISTAS.get(ru, {}).get(num); visto = v is not None; feita = c['id'] in CASA; v = dict(v if visto else sorteio(r, RUAS_[ru]))
     sit = lambda x, z, d=9: P_.distance(Point(x, z)) < d
     if feita: pass
@@ -173,7 +173,11 @@ def vis(c):
     if not feita and r.random() < .22 and 'gr' not in v: v['gr'] = 'preto'
     if not feita and r.random() < .3: v['ch'] = 1
     v['E'] = {}
+    so_ = c['id'][:1] in 'ABCDEL' or c['id'] == 'escada'      # anexos e garagens: só a frente tem vãos
+    if c['id'] == 'escada': rs.sort(key=lambda e: -(c['q'][e[2]][0] + c['q'][(e[2] + 1) % len(c['q'])][0]) if e[0] > 3 else 1e9)
+    if c['id'] == '239': rs.sort(key=lambda e: -(lambda a, b: a[0] + b[0] - a[1] - b[1])(c['q'][e[2]], c['q'][(e[2] + 1) % len(c['q'])]))      # a frente alta vê-se da N 371
     for i_, (l, _, j, _) in enumerate(rs):
+        if so_ and i_: continue
         t_ = E if E is not None and i_ == 0 and (l > 3 or feita) else composicao(l, n, v, r)
         if feita and i_ and 'ac' in v: pass
         if t_: v['E'][str(j)] = t_

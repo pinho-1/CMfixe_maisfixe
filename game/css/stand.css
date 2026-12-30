@@ -23,3 +23,34 @@ body.cat #hud>:not(#catalogo):not(#toasts){visibility:hidden}
 .ct-nota{font-size:16px;color:#ffffff99}.touch .ct-nota{display:none}
 @media(max-height:460px){.ct-cat{font-size:16px}.ct-barras{gap:6px 14px;margin:0 0 9px}.ct-b{font-size:15px;grid-template-columns:78px 1fr}.ct-b b{font-size:13px;bottom:calc(50% + 4px)}.ct-cores button{width:36px;height:36px}.ct-topo>b{font-size:24px}.ct-topo span{font-size:17px}.ct-cats button{min-height:36px;padding:0 9px;font-size:16px}.ct-lista button{min-height:46px;padding:5px 10px}.ct-lista b{font-size:19px}.ct-lista small{font-size:14px}#catalogo .ct-compra{min-height:44px;font-size:20px}}
 @media(max-aspect-ratio:1/1){.ct-dir{left:0;top:auto;width:auto;height:52vh}.ct-esq{width:calc(100vw - 32px)}.ct-esq.ct-baixo{bottom:calc(52vh + 12px);width:calc(100vw - 32px)}.ct-nome{font-size:38px}.ct-cats{flex-wrap:nowrap;overflow-x:auto;flex:none}.ct-cats button{flex:none}}
+
+/* Cabina e oficina */
+#autoHUD{position:fixed;top:3vh;left:50%;transform:translateX(-50%);z-index:4;text-align:center;pointer-events:none;color:#f8f2e6;font-size:16px}
+#autoHUD button,#autoHUD>span:not(:empty){pointer-events:auto;background:#11171cef;border:1px solid #ffffff30;color:inherit;padding:6px 12px;border-radius:6px;font:inherit;white-space:nowrap}
+#autoHUD>span:not(:empty){color:#ffd182;display:block;margin-top:4px;pointer-events:none}
+#autoHUD section{pointer-events:auto;text-align:left;background:#11171cf5;border:1px solid #ffffff24;border-radius:14px;box-shadow:0 12px 60px #0007;padding:18px;margin-top:10px;width:min(590px,94vw);max-height:76vh;overflow:auto;touch-action:pan-y}
+#autoHUD section>div{display:grid;grid-template-columns:repeat(2,1fr);gap:0 24px;margin:10px 0}
+#autoHUD section>div>div{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #ffffff1a}
+#autoHUD svg{width:22px;height:22px;fill:none;stroke:#e6b458;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#autoHUD strong,#oficinaAuto h3{letter-spacing:.13em;color:#e6b458}
+#autoHUD kbd{font:600 15px "Barlow Condensed",sans-serif;border:1px solid #ffffff40;border-bottom-width:3px;border-radius:5px;padding:3px 8px;margin-left:auto}
+#autoHUD small,#oficinaAuto footer{font-size:15px;color:#c3c6c5}
+#oficinaAuto{width:min(510px,94vw);max-height:88dvh;overflow:auto;margin:auto;padding:22px;border:1px solid #ffffff30;background:#13191dfc;border-radius:16px;color:#faf4ea;touch-action:pan-y}
+#oficinaAuto::backdrop{background:#10182088}
+#oficinaAuto header{display:flex;justify-content:space-between;color:#efbb64;align-items:center}
+#oficinaAuto h2{font-size:34px;margin:0}
+#oficinaAuto h3{font-size:15px;text-transform:uppercase;margin:16px 0 6px}
+#oficinaAuto p{position:sticky;top:0;padding:9px 0;background:#13191d;margin:0}
+#oficinaAuto button,.ct-teste{font:inherit;background:#263137;border:1px solid #ffffff26;color:#faf4ea;border-radius:6px;cursor:pointer;padding:8px 12px;margin:2px;touch-action:manipulation}
+#oficinaAuto button:hover,.ct-teste:hover{background:#455258}
+#oficinaAuto button:disabled{color:#efbb64;border-color:#efbb64;cursor:default}
+#oficinaAuto footer{margin-top:16px}
+#catalogo .ct-dir{border-left:1px solid #ffffff25;background:linear-gradient(150deg,#1d282df7,#10161afb);gap:clamp(5px,1.3vh,14px)}
+#catalogo .ct-cat{text-transform:uppercase;letter-spacing:.13em}
+#catalogo .ct-lista button.on{box-shadow:inset 4px 0 #f1b85c;background:#ffffff12;color:white}
+#catalogo .ct-b u{background:linear-gradient(90deg,#c8832a,#ffe2a2)}
+.ct-ficha{display:inline-block;background:#11171de0;padding:6px 11px;border-left:3px solid #e6b458;margin-top:8px;font-size:17px}
+#catalogo .ct-teste{flex:none;color:#f8cc81;border-color:#d9a44190;margin:0;font-weight:600}
+@media(max-width:540px){#autoHUD section>div{grid-template-columns:1fr}.ct-ficha{font-size:14px;padding:3px 6px}.ct-esq:not(.ct-baixo){top:6px}#catalogo .ct-teste{padding:4px}}
+@media(max-height:500px){#catalogo .ct-dir{gap:4px;padding-block:6px}#catalogo .ct-nota{display:none}.ct-ficha{font-size:14px}}
+#autoHUD section>div>div[hidden]{display:none}

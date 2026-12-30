@@ -1,0 +1,72 @@
+// Ficheiros mono locais, recortados de gravações reais. Créditos em AUDIO.md.
+const cache=new Map();
+export function amostra(c,nome) {
+  if(!cache.has(nome)){
+    const url=new URL('../audio/'+nome+'.wav',import.meta.url);
+    cache.set(nome,fetch(url).then(r=>{
+      if(!r.ok) throw Error(r.status);
+      return r.arrayBuffer();
+    }).then(data=>c.decodeAudioData(data)).catch(()=>{
+      setTimeout(()=>cache.delete(nome),30000);
+      return null;
+    }));
+  }
+  return cache.get(nome);
+}
+export function familia(v,m) {
+  if(v.t.bike || m.el) return -1;
+  if(m.d) return 1;
+  if(m.c>=12) return 7;
+  if(m.c===10) return 6;
+  if(m.c===8) return m.r>=7700 && v.type!=='aguia'?5:4;
+  if(m.c===6) return m.n.includes('V6')?2:3;
+  return 0;
+}
+
+
+// Cada faixa contém três ciclos de 600 ms. Só o motor e os dois vizinhos
+// mais próximos têm fontes ativas. O filtro reproduz a carga do acelerador.
+export class Gravacao {
+  constructor(c,out) {
+    this.c=c; this.fontes=[];
+    this.filtro=c.createBiquadFilter(); this.filtro.type='lowpass'; this.filtro.connect(out);
+  }
+  para() {
+    if(this.id==null) return;
+    this.id=null; this.falhou=false;
+    const t=this.c.currentTime;
+    for(const {a,g} of this.fontes) {
+      g.gain.setTargetAtTime(0,t,.024); a.stop(t+.14);
+    }
+    this.fontes=[];
+  }
+  toca(v,m,q,vol,dop) {
+    const id=familia(v,m), c=this.c,t=c.currentTime;
+    if(id!==this.id) {
+      this.para();
+      if(id<0) return false;
+      this.id=id;
+      amostra(c,'motor'+id).then(buffer=>{
+        if(this.id!==id || this.fontes.length) return;
+        if(!buffer){this.falhou=true;return;}
+        this.fontes=[0,1,2].map(i=>{
+          const a=c.createBufferSource(),g=c.createGain();
+          a.buffer=buffer; a.loop=true; a.loopStart=.6*i; a.loopEnd=.6*(i+1);
+          g.gain.value=0; a.connect(g); g.connect(this.filtro); a.start(0,a.loopStart);
+          return {a,g};
+        });
+      });
+    }
+    const x=q.x,L=q.L;
+    const tom=(m.c===16?.79:1)*(.94+(m.cv%17)*.006+(m.i-780)/4000);
+    const pos=Math.min(2,x<.38?x/.38:1+(x-.38)/.52);
+    this.filtro.frequency.setTargetAtTime(840+2200*x+3000*L,t,.065);
+    this.fontes.forEach(({a,g},i)=>{
+      const taxa=i===0?.89+1.4*x:i===1?.59+1.05*x:.39+.78*x;
+      a.playbackRate.setTargetAtTime(taxa*tom*dop,t,.04);
+      const peso=Math.cos(Math.min(1,Math.abs(i-pos))*Math.PI/2);
+      g.gain.setTargetAtTime(vol*peso*(.2+.115*x+.145*L)*(q.ct?.58:1),t,.045);
+    });
+    return !this.falhou;
+  }
+}

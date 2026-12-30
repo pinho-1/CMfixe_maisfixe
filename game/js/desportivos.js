@@ -147,3 +147,19 @@ M.mustang = { L: 4.784, W: 1.916, H: 1.381, r: .36, df: .93, dt: 3.65, aresta: .
     c.risco('t', [[0, .625], [.66, .625], [.70, .70]], .007); c.cola('t', arred([[-.32, .39], [.32, .39], [.32, .52], [-.32, .52]], .02), CH, 1); difusor(c, .72, .19, .35, 5); for (const x of [.56]) escape(c, x, .285, .052, { z: .04 }); aba(c, 4.60, 1.07, .72, .12, { curva: .012, arco: .05, inc: .024 }); nome(c, '5.0', 1.24, .80, .040, CR, { vista: 'l' });
     c.risco('l', [[1.2, .80], [2.8, .815], [3.3, .86], [4.4, .885]], .006, [.38, .38, .38], 1); c.risco('l', [[1.5, .34], [2.7, .36], [3.2, .48]], .006, [.4, .4, .4], 1); portas(c, { f: [1.66, 1.62, 1.59], b: 2.92, y: .23, ci: [.935, .98, 1.0], j: 1.272 }); puxador(c, 2.75, .84); espelhoLat(c, 2.0, 1.01); escovas(c); c.cola('l', ret(1.42, .165, 3.18, .21), BOR, 0);
   } };
+
+// Versões de pista sobre as carroçarias Z33 e F82, com aerodinâmica própria.
+M.nismo = { ...M.z350, roda:'estrela', pneu:.145, desenho(c,fino) {
+  M.z350.desenho(c,fino);
+  aba(c,4.06,1.105,.74,.18,{curva:.02,arco:.06,inc:.03,cor:CARB});
+  c.risco('f',[[0,.165],[.56,.16],[.88,.21]],.048,CARB,0,{n:4});
+  c.risco('l',[[1.27,.18],[2.55,.18],[2.98,.25]],.03,LED,0,{n:4});
+  nome(c,'NISMO',.32,.68,.032);
+}};
+M.m4gts = { ...M.m4, roda:'gti', pneu:.15, desenho(c,fino) {
+  M.m4.desenho(c,fino);
+  aba(c,4.43,1.22,.81,.21,{curva:.02,arco:.06,inc:.038,cor:CARB});
+  c.risco('f',[[0,.16],[.56,.155],[.91,.19]],.035,LAR,0,{n:4});
+  c.risco('l',[[1.26,.205],[2.85,.205],[3.1,.245]],.028,LAR,0,{n:4});
+  nome(c,'GTS',.51,.865,.036);
+}};

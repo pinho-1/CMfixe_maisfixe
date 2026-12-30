@@ -1,5 +1,6 @@
 // Carros comprados: ficam registados em nome de quem os pagou, com matrícula própria. Só o dono os conduz; os amigos podem ir à boleia.
 // G.garagem é a lista dos meus: { t: modelo, c: cor, p: matrícula, av: 1 se está para arranjar, x, z, h: onde ficou }. No carro que está na rua, v.meu aponta para o registo e v.dono = [código do dono, nome, matrícula] segue pela rede.
+import { equipa, equipamento } from './habitaculo.js';
 import { TYPES, Vehicle, lugares } from './vehicles.js';
 import { dist, pick } from './util.js';
 import { texto } from './rede.js';
@@ -10,7 +11,7 @@ import { abreMala, temCoisas } from './mala.js';
 export const PRECOS = {
   uno: 800, grilo: 900, c2cv: 1000, saxo: 1200, corsa: 1500, punto: 1800, sardinha: 2500, fiesta: 2800, p206: 3000, ibiza: 3500, raposa: 3800, golf4: 4500,
   cegonha: 2400, carrinha: 3400, master: 3900, serie3: 7500, passat: 8200, lebre: 9000, classec: 9300, a4: 9900, focus: 11500, octavia: 12000, classea: 12200, serie5: 12500, golf7: 13000, lobo: 13500, a6: 14500,
-  z350: 16000, falcao: 20500, impreza: 22000, evo: 23000, rx7: 25000, mustang: 29000, skyline: 33000, m4: 33000, supra: 36500, gtr: 38000, porsche: 45000,
+  z350: 16000, nismo: 21000, m4gts: 48500, falcao: 20500, impreza: 22000, evo: 23000, rx7: 25000, mustang: 29000, skyline: 33000, m4: 33000, supra: 36500, gtr: 38000, porsche: 45000,
   ceifeira: 3600, wrangler: 25000, landcruiser: 29000, javali: 33000, x6: 36500, range: 38000, cayenne: 40000, g63: 61000, urus: 90000,
   aguia: 64000, f458: 76000, huracan: 84000, ferrari: 95000, mclaren: 103000, lambo: 115000, sf90: 140000, f40: 240000, veyron: 290000, bugatti: 500000,
   zorra: 500, vespa: 1100, zorra125: 1400, pcx: 2200, mt07: 5500, gs1250: 14000, r1: 15000, panigale: 22000 }, MAX_CARROS = 8;
@@ -19,8 +20,8 @@ export const euSou = (() => { let id = le(); if (!/^[a-z0-9]{8,20}$/.test(id || 
 const matricula = () => { const l = () => pick([...LETRAS]) + pick([...LETRAS]); return `${l()}-${String(Math.random() * 100 | 0).padStart(2, '0')}-${l()}`; };
 // o que vem da rede ou do que está gravado
 export const donoDe = d => Array.isArray(d) && typeof d[0] === 'string' && /^[A-Z]{2}-\d\d-[A-Z]{2}$/.test(d[2]) ? [d[0].slice(0, 20), texto(d[1], 16) || 'Jogador', d[2]] : null;
-export const abreGaragem = L => (Array.isArray(L) ? L : []).filter(q => q && Object.hasOwn(PRECOS, q.t) && /^[A-Z]{2}-\d\d-[A-Z]{2}$/.test(q.p)).slice(0, MAX_CARROS).map(q => ({ t: q.t, c: q.c & 0xffffff, p: q.p, av: q.av ? 1 : 0, hp: q.hp > 0 && q.hp <= 1 ? q.hp : 1, vd: Array.isArray(q.vd) ? q.vd.slice(0, 18) : 0, pn: Array.isArray(q.pn) ? q.pn.slice(0, 2) : 0, ma: Array.isArray(q.ma) ? abreMala(q.t, q.ma) : 0, ...([q.x, q.z, q.h].every(Number.isFinite) ? { x: q.x, z: q.z, h: q.h } : null) }));
-const estado = (G, v) => Object.assign(v.meu, { hp: Math.round(Math.max(.15, Math.min(1, v.hp / v.t.hp)) * 100) / 100, vd: G.online?.vidros(v) || 0, pn: v.fu ? [v.fu, v.ja || 0] : 0, ma: temCoisas(v) ? v.ml : 0 });   // chapa, vidros e pneus ficam como estão até irem à oficina
+export const abreGaragem = L => (Array.isArray(L) ? L : []).filter(q => q && Object.hasOwn(PRECOS, q.t) && /^[A-Z]{2}-\d\d-[A-Z]{2}$/.test(q.p)).slice(0, MAX_CARROS).map(q => ({ kit: q.kit, t: q.t, c: q.c & 0xffffff, p: q.p, av: q.av ? 1 : 0, hp: q.hp > 0 && q.hp <= 1 ? q.hp : 1, vd: Array.isArray(q.vd) ? q.vd.slice(0, 18) : 0, pn: Array.isArray(q.pn) ? q.pn.slice(0, 2) : 0, ma: Array.isArray(q.ma) ? abreMala(q.t, q.ma) : 0, ...([q.x, q.z, q.h].every(Number.isFinite) ? { x: q.x, z: q.z, h: q.h } : null) }));
+const estado = (G, v) => Object.assign(v.meu, { kit: equipamento(v), c: v.col.getHex(), hp: Math.round(Math.max(.15, Math.min(1, v.hp / v.t.hp)) * 100) / 100, vd: G.online?.vidros(v) || 0, pn: v.fu ? [v.fu, v.ja || 0] : 0, ma: temCoisas(v) ? v.ml : 0 });   // chapa, vidros e pneus ficam como estão até irem à oficina
 export const grava = G => { for (const v of G.cars) if (v.meu) Object.assign(estado(G, v), { x: Math.round(v.x * 10) / 10, z: Math.round(v.z * 10) / 10, h: Math.round(v.h * 100) / 100 }); return G.garagem; };
 export const conduz = v => !v.dono || v.dono[0] === euSou;
 export const recusa = (G, v) => G.hud.toast(`Este carro é de ${v.dono[1]} (${v.dono[2]}). Só o dono o conduz.`, 'bad');
@@ -30,13 +31,13 @@ const nome = G => texto(G.online?.nome, 16) || 'Jogador';
 // põe um carro meu na rua, em (x, z), e tira-o de onde estava
 export function poeNaRua(G, q, s) {
   for (const v of [...G.cars]) if (v.meu === q) { estado(G, v); G.rm(v); } for (const o of [...G.cars]) if (o !== G.dentro && !o.keep && !o.meu && dist(o, s) < 4.6) G.rm(o);
-  const v = new Vehicle(q.t, s.x, s.z, s.h, G.w, q.c); v.meu = q; v.dono = [euSou, nome(G), q.p]; v.hand = 1; v.left = G.time; v.hp = v.t.hp * (q.hp || 1); if (q.vd) G.online.poeVidros(v, q.vd); if (q.pn) poePneus(v, q.pn[0] | 0, q.pn[1] | 0); if (q.ma) v.ml = abreMala(q.t, q.ma); G.cars.push(v); return v;
+  const v = new Vehicle(q.t, s.x, s.z, s.h, G.w, q.c); equipa(v,q.kit); v.meu = q; v.dono = [euSou, nome(G), q.p]; v.hand = 1; v.left = G.time; v.hp = v.t.hp * (q.hp || 1); if (q.vd) G.online.poeVidros(v, q.vd); if (q.pn) poePneus(v, q.pn[0] | 0, q.pn[1] | 0); if (q.ma) v.ml = abreMala(q.t, q.ma); G.cars.push(v); return v;
 }
 // ao começar a jogar, os carros aparecem onde ficaram
 export function estaciona(G) { if (G.owned.has('falcao')) { G.owned.delete('falcao'); if (G.garagem.length < MAX_CARROS) G.garagem.push({ t: 'falcao', c: 0xe0a818, p: matricula(), av: 0 }); } for (const q of G.garagem) if (q.x !== undefined && !q.av && !G.w.push(q.x, q.z, .6).n && !G.cars.some(v => v.meu === q || dist(v, q) < 3)) poeNaRua(G, q, q); }
 export const naRua = (G, q) => G.cars.find(v => v.meu === q);
 // ardeu: fica por arranjar até se pagar
-export function perdeu(G, v) { if (!v.meu) return; v.meu.av = 1; v.meu.hp = 1; v.meu.vd = v.meu.pn = v.meu.ma = 0; delete v.meu.x; delete v.meu.z; delete v.meu.h; const q = v.meu; v.meu = null; G.hud.toast(`O teu ${TYPES[q.t].name} ardeu. Paga o arranjo no telemóvel, em Garagem.`, 'bad'); G.save(); }
+export function perdeu(G, v) { if (!v.meu) return; v.chapa = null; v.meu.kit = equipamento(v); v.meu.av = 1; v.meu.hp = 1; v.meu.vd = v.meu.pn = v.meu.ma = 0; delete v.meu.x; delete v.meu.z; delete v.meu.h; const q = v.meu; v.meu = null; G.hud.toast(`O teu ${TYPES[q.t].name} ardeu. Paga o arranjo no telemóvel, em Garagem.`, 'bad'); G.save(); }
 export const arranjo = q => Math.max(30, Math.round(PRECOS[q.t] * .08));
 
 // pelo telemóvel: trazem-no para a rua mais perto

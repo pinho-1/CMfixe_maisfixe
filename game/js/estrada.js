@@ -1,5 +1,6 @@
 // Acidentes e atropelamentos: quanto magoa um choque, quem vai lá dentro e quem é apanhado na rua.
 import { rnd, clamp, dist, damp } from './util.js';
+import { limiarQueda } from './conducao.js';
 import { parteUm } from './vehicles.js';
 import { sangra } from './pistola.js';
 import { desiste } from './montar.js';
@@ -19,7 +20,7 @@ export function batida(G, v, m, de) {
   if (!v.rem) for (const o of G.online.list) if (o.banco?.v === v) G.online.manda(o.idR, 'b', Math.round(m * 10) / 10);   // quem vai à boleia de outro computador sente o mesmo choque
   if (v === G.dentro) {
     G.shake = Math.min(1, Math.max(G.shake || 0, m * .06)); if (!v.rem && v.t.vid) { if (m > 11) { estilhaca(G, v, 0); if (m > 16) for (const k of [2, 4]) if (Math.random() < .6) estilhaca(G, v, k); } else if (m > 7 && parteUm(v)) G.snd.sfx('vidro', .8); }
-    if (de?.driver?.jog) G.P.ultimo = { id: de.driver.idR, t: G.time }; G.hurt(n, de || v); if (v.t.bike && m > 6.5) cai(G, v); desmaia(G, danoChoque(m, p));
+    if (de?.driver?.jog) G.P.ultimo = { id: de.driver.idR, t: G.time }; G.hurt(n, de || v); if (v.t.bike && m > limiarQueda(v)) cai(G, v); desmaia(G, danoChoque(m, p));
   } else if (d && d !== G.P && !d.jog && !d.fant && !d.morto) {
     d.vidaC = (d.vidaC ?? 100) - n; const eu = de && de === G.dentro; if (v.t.bike && m > 6.5) { const { ax, az, x, y, z } = v; G.eject(v); d.x = x; d.z = z; G.ko(d, { x: x - ax, z: z - az }, 5); lanca(d, { ax, az, y }); v.caida = 1; if (d.vidaC <= 0) d.morto = 1; } else if (d.vidaC <= 0) G.mataNoCarro(v); else return;
     if (eu) { if (d.vidaC <= 0) G.stats.ko++; G.crime(d.vidaC <= 0 ? 1.6 : .8); }
@@ -36,10 +37,10 @@ export function passaTonto(G, dt) {
 }
 // da mota vai-se pelo ar, e a mota fica caída. Se a pancada matou, ainda se vê a queda antes do Posto Médico
 function cai(G, v) {
-  const P = G.P; if (G.veh === v) { G.veh = null; v.driver = null; v.thr = v.steer = 0; v.hand = 0; v.left = G.time; } else G.lugar = null; v.caida = Math.random() < .5 ? 1 : -1; P.kT = G.time; P.ap = null; if (P.hp <= 0) G.morreT = 2.8; lanca(P, v); sangra(G, P, { x: P.x + v.ax, z: P.z + v.az }, .8);
+  const P = G.P; if (G.veh === v) { G.veh = null; v.driver = null; v.thr = v.steer = 0; v.hand = 0; v.left = G.time; } else G.lugar = null; v.caida = Math.random() < .5 ? 1 : -1; P.kT = G.time; P.ap = null; if (P.hp <= 0) G.morreT = 2.8; lanca(P, v); sangra(G, P, { x: P.x + (v.ax??v.vx), z: P.z + (v.az??v.vz) }, .8);
 }
 // p sai disparado da mota v, com a velocidade que ela trazia
-export function lanca(p, v) { const sp = Math.hypot(v.ax, v.az); p.setPose('down'); p.poseT = 0; p.ergue = p.sobe = 0; p.cai = .001; p.y = v.y + .62; p.vx = v.ax * .72; p.vz = v.az * .72; p.vy = clamp(1.7 + sp * .11, 2, 4.4); p.caiT = (p.vy + Math.sqrt(p.vy * p.vy + 12)) / 9.8; if (sp > 1) p.h = Math.atan2(v.ax, v.az); }
+export function lanca(p, v) { const vx=v.ax??v.vx, vz=v.az??v.vz, sp = Math.hypot(vx, vz); p.setPose('down'); p.poseT = 0; p.ergue = p.sobe = 0; p.cai = .001; p.y = v.y + .62; p.vx = vx * .72; p.vz = vz * .72; p.vy = clamp(1.7 + sp * .11, 2, 4.4); p.caiT = (p.vy + Math.sqrt(p.vy * p.vy + 12)) / 9.8; if (sp > 1) p.h = Math.atan2(v.ax, v.az); }
 // quem está no chão ou a caminho dele. chao: altura do chão em x, z
 export function tomba(G, p, dt, chao) {
   const w = G.w, n = Math.max(1, Math.ceil(Math.hypot(p.vx, p.vz) * dt / .2)); for (let i = 0; i < n; i++) { const X = p.x + p.vx * dt / n, Z = p.z + p.vz * dt / n, h = w.push(X, Z, .32, p.y + .2); if (Math.hypot(h.px - X, h.pz - Z) > .02) { p.vx = (h.px - p.x) / dt * n * .5; p.vz = (h.pz - p.z) / dt * n * .5; } p.x = h.px; p.z = h.pz; }

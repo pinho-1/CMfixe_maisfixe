@@ -145,7 +145,7 @@ export const CORTES = {
   franja: { f: 520, c: (q, K, n) => { const t = topo(q), s = sm(-.05, .05, q.dy); return [lerp(.002, .024, t) + .008 * hash(Math.round(q.x * 160), 3) * t * fte(q), lerp(.12, 1, s), tras(n, -.95 * t, .12, -.2)]; } },
   crista: { f: 440, nc: 28, ponta: .34, c: q => { const c = Math.exp(-((q.x / .019) ** 2)) * sm(-.04, .04, q.dy); return [.0012 + .062 * c * (.75 + .25 * fte(q)), lerp(.34, 1, sm(.1, .4, c)), V(0, 0, -.22)]; } },
   caracois: { f: 200, nc: 20, ponta: .56, onda: .0085, c: (q, K, n) => [lerp(.013, .030, topo(q)) * (.8 + .4 * hash(Math.round(q.x * 70), Math.round(q.dy * 70 + q.dz * 50))), 1, baixa(n, .5)] },
-  afro: { f: 230, nc: 24, ponta: .52, onda: .0050, c: q => [.052 + .016 * topo(q) - .022 * sm(-.02, -.08, q.dy), 1] },
+  afro: { f: 230, nc: 24, ponta: .52, onda: .0050, c: q => [.052 + .016 * topo(q) - .042 * sm(.045, -.045, q.dy), 1] },
   mullet: { f: 560, c: CURTO, m: [{ t0: 1.95, t1: TAU - 1.95, f0: 1.15, sai: .012, fim: K => t => K.h[1] - .03, abre: .1, onda: .003 }] },
   medio: { f: 560, alto: .55, c: (q, K, n) => [.012, 1, baixa(n, .8)], m: [{ t0: 1.02, t1: TAU - 1.02, f0: .32, sai: .015, fim: K => t => K.eye[1] - .118 - .010 * sm(1, 3, t), abre: -.1 }, { franja: 1, t0: -.82, t1: .82, f0: .24, sai: .013, fim: K => t => K.eye[1] + .020 + .012 * sm(.3, .8, t) }] },
   comprido: { f: 560, alto: .55, c: (q, K, n) => [.012, 1, baixa(n, .8)], m: [{ t0: .92, t1: TAU - .92, f0: .16, sai: .013, fim: K => t => lerp(K.h[1] - .02, K.h[1] - .17, sm(1.7, 2.3, t > Math.PI ? TAU - t : t)), abre: .1, onda: .003 }] },

@@ -80,7 +80,7 @@ export class Gangue {
     if (G.morto || G.maca) { if (this.hostil || this.marca) { this.acalma(); this.marca = 0; for (const p of G.peds) if (p.gang && p.vila) this.larga(p); } }
     else if (this.hostil) { if (d > FOLGA) { this.acalma(); this.marca = MARCA; G.hud.toast('Saíste vivo, mas ficaste marcado. Durante 15 minutos, quem for do bairro ataca-te se te vir.', 'bad'); G.save(); } }
     else if (this.marca > 0) { if (d <= 0) this.zanga(VOLTOU); else if ((this.marca -= dt) <= 0) { this.marca = 0; G.hud.toast('No bairro já se esqueceram de ti.', 'good'); } }
-    if ((this.t -= dt) < 0) { this.t = .5; if (this.hostil) this.arma(); this.visita(d); this.parados(f); this.vigia(f); this.vila(f, d); this.mostra(); }
+    if ((this.t -= dt) < 0) { this.t = .5; if (this.hostil) this.arma(); this.visita(d); if (!this.G.stars) this.calados = 1; this.parados(f); this.vigia(f); this.vila(f, d); this.mostra(); }
     if (this.hostil && this.mapa.pronto && (this.mT -= dt) < 0) { this.mT = .4; this.mapa.espalha(f, [...G.cars, ...G.online.cars].filter(v => v !== G.dentro && Math.abs(v.vx) + Math.abs(v.vz) < 1 && dist(v, f) < 90)); }
     this.voam(dt); this.bichos.passo(dt, this.hostil, (x, z) => { const i = this.mapa.casa(x, z); return i >= 0 && this.mapa.livre[i] & 1; }); if (d < 90) this.ambiente(dt, f);
   }
@@ -117,8 +117,8 @@ export class Gangue {
     v.ai.medo = (v.ai.medo || 0) + dt; if (!la) { v.ai.rt -= dt; if (v.ai.rt < 0) return false; if (v.ai.medo > 8 && dist(v, f) > 70) { this.G.rm(v); return true; } }
     const s = Math.abs(v.v); v.steer *= .9; v.thr = s > .9 ? -Math.sign(v.v) : 0; v.hand = s > .9 ? 0 : 1; if (la && !this.avisou && dist(v, f) < 90) { this.avisou = true; this.G.hud.toast('A Guarda não se mete no bairro. Ficou à espera cá fora.'); } if (la && s < 1) this.lamenta(v, f); return true;
   }
-  // um guarda de cada vez, com a fala de quem está no carro por cima do tejadilho. As duas primeiras são sempre as mesmas
-  lamenta(q, f) { const G = this.G; if (G.time < (this.tg || 0) || G.morto || dist(q, f) > 65) return; this.tg = G.time + rnd(5, 9); if (!this.filaG?.length) { const [a, b, ...o] = MEDOS; this.filaG = this.filaG ? [...MEDOS].sort(() => Math.random() - .5) : [...o.sort(() => Math.random() - .5), b, a]; } G.bubble(this.filaG.pop(), q); q.say.longe = 1; }
+  // um guarda de cada vez, com a fala de quem está no carro por cima do tejadilho. Em cada busca as duas primeiras são sempre as mesmas, e ouvem-se de qualquer ponto do bairro (bubbles, em game.js)
+  lamenta(q, f) { const G = this.G; if (G.stars && this.calados !== 0) { this.calados = this.tg = 0; this.filaG = null; } if (G.time < (this.tg || 0) || G.morto || dist(q, f) > 160) return; if (!this.filaG?.length) { const [a, b, ...o] = MEDOS; this.filaG = this.filaG ? [...MEDOS].sort(() => Math.random() - .5) : [...o.sort(() => Math.random() - .5), b, a]; } this.tg = G.time + (this.filaG.length === MEDOS.length ? 4.5 : G.stars ? rnd(6, 10) : rnd(12, 20)); G.bubble(this.filaG.pop(), q); q.say.longe = 1; }
   // acabou a busca com o carro à porta: fica ali encostado, sem sirene, e some-se quando ninguém estiver a olhar. Se voltar a haver busca, segue
   espera(v) { if (fora(v.x, v.z) > 45) return false; v.ai = { kind: 'espera', era: v.ai, t: this.G.time + 25 }; v.thr = 0; v.hand = 1; return true; }
   parados(f) { const G = this.G; for (const v of [...G.cars]) if (v.ai?.kind === 'espera') { v.thr = 0; v.hand = 1; const dx = v.x - f.x, dz = v.z - f.z, d = Math.hypot(dx, dz); if (G.time > v.ai.t && d > 28 && (dx * Math.sin(G.camYaw) + dz * Math.cos(G.camYaw)) / d < .2) G.rm(v); else if (this.la(f)) this.lamenta(v, f); } }

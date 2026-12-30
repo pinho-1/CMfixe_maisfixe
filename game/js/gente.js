@@ -332,6 +332,8 @@ export const SOLTAS = {
   // chapéus em medidas da cabeça: um a toda a largura, altura e fundo
   boina: () => solta(q => { const n = 12, a = (y, w, d, z = 0) => anel(y, w, d, z, n, 2); q.aneis([a(.42, 1.08, 1.1), a(.5, 1.12, 1.16, .02), a(.62, 1.42, 1.42, .06), a(.78, 1.38, 1.36, .04), a(.95, .9, .9, -.02), a(1, .2, .2, -.02)].map((r, j) => r.map(v => (v.y += j > 1 ? v.x * .12 : 0, v))), UM, v => k3(v.y < .52 ? .75 : 1)); q.aneis([a(.42, .78, .5, .95), a(.52, .8, .48, .92)], UM, k3(.8)); }),
   bone: () => solta(q => { const n = 12, a = (y, w, d, z = 0, s = 2) => anel(y, w, d, z, n, s); q.aneis([a(.38, 1.08, 1.1), a(.62, 1.12, 1.14), a(.9, .98, 1), a(1.1, .62, .66), a(1.16, .15, .15)], UM, W); q.aneis([a(.36, .86, .72, 1.15, 2.4), a(.44, .88, .7, 1.12, 2.4)], UM, k3(.72)); }),
+  // lenço atado à volta da testa, com o nó e as pontas atrás
+  lenco: () => solta(q => { const a = (y, w, d) => anel(y, w, d, 0, 14, 2); q.aneis([a(.3, 1.1, 1.12), a(.4, 1.14, 1.16), a(.56, 1.1, 1.12), a(.6, 1.02, 1.04)], UM, v => k3(v.y < .34 || v.y > .57 ? .72 : 1)); q.bola(V(0, .42, -1.18), .15, UM, W, [1, .8, .7], 7); for (const s of [-1, 1]) q.tubo([V(0, .42, -1.18), V(s * .14, .1, -1.3), V(s * .24, -.35, -1.22)], [.07, .11, .05], UM, k3(.85), { n: 6, a: .35, b: 1.2 }); }),
   // óculos de sol em medidas da cabeça (Q.chapeu)
   oc_classico: () => oculosGeo('classico'),
   oc_aviador: () => oculosGeo('aviador'),

@@ -180,7 +180,7 @@ export function details(S) {
 const FONTS = { s: 'Arial,Helvetica,sans-serif', b: '"Arial Black",Impact,Arial,sans-serif', e: 'Georgia,"Times New Roman",serif', t: '"Trebuchet MS",Verdana,sans-serif', c: '"Brush Script MT","Segoe Script",Georgia,cursive' };
 const fit = (c, t, w, h, f, st = 'bold', max = 1) => { let s = h * max; do { c.font = `${st} ${s}px ${FONTS[f]}`; if (c.measureText(t).width <= w) break; s *= .94; } while (s > 5); return s; };
 export function signs(S, streets, texts) {
-  const A = new Atlas(2048, 4096, S);
+  const A = new Atlas(2048, 4864, S);
   // texts: [chave, texto, {w, h, bg, fg, f fonte, st, bd borda, sub}]
   for (const [k, t, o = {}] of texts) A.add(k, o.w || 320, o.h || 48, (c, w, h, p) => {
     if (o.bg) R(c, -p, -p, w + 2 * p, h + 2 * p, o.bg); if (o.bd) { c.strokeStyle = o.bd; c.lineWidth = Math.max(2, h * .05); c.strokeRect(h * .06, h * .06, w - h * .12, h - h * .12); } if (o.pre) o.pre(c, w, h, o.fg);

@@ -48,7 +48,8 @@ const POR = {
   nelo: [['h2', 'h2'], ['h9', 'h2'], ['h1', 'h9']], homem: [['h1', 'h1'], ['h3', 'h3'], ['h4', 'h4'], ['h5', 'h5'], ['h1', 'h4'], ['h3', 'h5'], ['h9', 'h9']],
   rapaz: [['h7', 'h9'], ['h9', 'h9'], ['h2', 'h9'], ['h7', 'h5'], ['h9', 'h5']], mecanico: [['h11', 'h10'], ['h12', 'h12'], ['h11', 'h4']], esguio: [['h5', 'h5'], ['h2', 'h1'], ['h3', 'h1']],
   velhote: [['h8', 'h8'], ['h4', 'h8'], ['h3', 'h6'], ['h1', 'h8']], mulher: [['m2', 'm2'], ['m4', 'm4'], ['m1', 'm1'], ['m5', 'm5']], lidia: [['m1', 'm1'], ['m5', 'm5'], ['m4', 'm4']],
-  vizinha: [['m3', 'm3'], ['m2', 'm3']], avo: [['m3', 'm3'], ['m2', 'm3']], gnr: [['h13', 'h13'], ['h13', 'h1'], ['h13', 'h3']], largo: [['h7', 'h10']], dono: [['h6', 'h6']], vendedor: [['h3', 'h3']]
+  vizinha: [['m3', 'm3'], ['m2', 'm3']], avo: [['m3', 'm3'], ['m2', 'm3']], gnr: [['h13', 'h13'], ['h13', 'h1'], ['h13', 'h3']], largo: [['h7', 'h10']], dono: [['h6', 'h6']], vendedor: [['h3', 'h3']],
+  bairro: [['h7', 'h9'], ['h7', 'h5'], ['h7', 'h1'], ['h7', 'h4'], ['h2', 'h2'], ['h2', 'h3'], ['h2', 'h9'], ['h9', 'h9'], ['h9', 'h4'], ['h9', 'h2']], bairroF: [['m5', 'm5'], ['m5', 'm1'], ['m1', 'm1'], ['m1', 'm4'], ['m5', 'm2']]   // roupa de rua (gangue.js)
 };
 // roupas de quem joga, pela ordem de OUTFITS: [corpo, tingir com as cores da roupa?]
 const ROUPA = { nelo: [['h2', 0], ['h7', 1], ['h9', 1], ['h3', 0], ['h1', 1], ['h1', 0], ['h6', 0]], lidia: [['m1', 0], ['m1', 1], ['m1', 1], ['m1', 1], ['m1', 1], ['m1', 1], ['m1', 1]] };
@@ -82,7 +83,7 @@ export function escolhe(p) {
   let d = sem1.get(L);
   if (!d) {
     const s = p.sem || Math.round((L.top.r * 91 + L.leg.g * 57 + L.skin.b * 33) * 997), h = n => hash(s % 9973, n), A = POR[t], [c, k] = A[h(1) * A.length | 0], gnr = t === 'gnr';
-    sem1.set(L, d = { c, b: c, c0: c, k, bMod: '', cima: gnr || t === 'largo' || h(2) < .62, baixo: gnr || t === 'largo' || h(3) < .4, cabelo: gnr && k === 'h13', chapeu: gnr, risca: t === 'largo', hs: '', rs: '' });
+    sem1.set(L, d = { c, b: c, c0: c, k, bMod: '', cima: gnr || t === 'largo' || t.startsWith('bairro') || h(2) < .62, baixo: gnr || t === 'largo' || h(3) < .4, cabelo: gnr && k === 'h13', chapeu: gnr, risca: t === 'largo', hs: '', rs: '' });
     if (c === 'h11' || c === 'h12' || t === 'dono') d.cima = d.baixo = false;
     if (c === 'h8') d.cima = false;
   }

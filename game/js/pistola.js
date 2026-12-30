@@ -73,6 +73,9 @@ export const LUNETA = comprida((chapa, cano, mete) => {
 export const CARTUCHO = comprida((chapa, cano, mete) => { mete(new THREE.CylinderGeometry(.0105, .0105, .05, 8).translate(0, .012, 0), [.5, .03, .03]); mete(new THREE.CylinderGeometry(.0115, .0115, .014, 8).translate(0, -.018, 0), [.7, .45, .1]); });
 // invólucro de latão
 export const CAPSULA = comprida((chapa, cano) => { cano(-.026, .012, 0, .0078, [.62, .36, .08]); cano(.012, .018, 0, .0078, [.62, .36, .08], .0052); cano(.018, .028, 0, .0052, [.5, .28, .06]); cano(-.029, -.026, 0, .0086, [.42, .24, .06]); });
+// pedra da rua e faca, na mão de quem ataca (gangue.js)
+export const PEDRA = comprida((chapa, cano, mete) => { mete(new THREE.IcosahedronGeometry(.058, 0).scale(1, .8, 1.2), [.3, .27, .23]); });
+export const FACA = comprida((chapa, cano) => { cano(-.09, .035, 0, .014, [.03, .025, .02]); chapa([[.035, -.017], [.035, .017], [.16, .017], [.235, -.004], [.2, -.017]], .005, [.62, .64, .66]); });
 export const CANA = comprida((chapa, cano, mete) => { cano(-.3, .12, .0, .014, [.25, .15, .07]); cano(.12, 1.9, 0, .009, [.03, .1, .11], .002); for (const z of [.5, .9, 1.25, 1.55, 1.85]) cano(z, z + .02, 0, .0105 - z * .003, [.6, .5, .12]); cano(.02, .07, -.045, .028, AZUL); chapa([[.0, -.02], [.05, -.02], [.05, 0], [.0, 0]], .01, BRILHO); });
 
 // ---------- onde é que a bala acerta
@@ -177,6 +180,6 @@ function acerta(G, { r, q, d, g }) {
   { const m = G.online.fere(p, r.zona, g, G.weapon); if (m) { const cop = !!p.cop; G.snd.sfx('hit', .5); G.hud.acerto(r.zona, m.fim); if (m.fim) { if (cop) p.morto = 1; crime(cop ? 3 : 1.6); } else crime(cop ? 1.5 : .8); return; } }   // é de outro jogador: quem desconta a vida é ele
   p.tiros = (p.tiros || 0) + g; G.snd.sfx('hit', .5); const fim = p.tiros > .999; G.hud.acerto(r.zona, fim);
   if (r.carro) { const v = r.carro, cop = p.look.tipo === 'gnr'; if (v.ai?.kind === 'traffic') v.ai.scared = 12; if (fim) { G.mataNoCarro(v); G.stats.ko++; crime(cop ? 3 : 1.6); } else crime(cop ? 1.5 : .8); return; }
-  if (fim) { const luta = p.st === 'fight', cop = p.st === 'cop'; if (p.pose === 'down') p.hp = 0; else G.ko(p, P, G.weapon === 2 ? 5 : r.zona === 'cabeca' ? 2.2 : 1.6); p.morto = 1; p.say = null; G.stats.ko++; if (!luta) crime(cop ? 3 : 1.6); }
+  if (fim) { const luta = p.st === 'fight' || G.gangue.ataca(p), cop = p.st === 'cop'; if (p.pose === 'down') p.hp = 0; else G.ko(p, P, G.weapon === 2 ? 5 : r.zona === 'cabeca' ? 2.2 : 1.6); p.morto = 1; p.say = null; G.stats.ko++; if (!luta) crime(cop ? 3 : 1.6); }
   else if (p.pose !== 'down') { p.x += d.x * .12; p.z += d.z * .12; if (p.st === 'cop') crime(1.5); else if (p.st !== 'fight') { G.scare(p, P, 12); crime(.8); } }
 }

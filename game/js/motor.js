@@ -1,10 +1,12 @@
-// O som dos motores. Cada modelo tem o seu: cilindros, cavalos, gasolina ou gasóleo, turbo, rotações e caixa. Tudo feito na hora, sem gravações.
+// O som dos motores. Cada modelo tem o seu: cilindros, cavalos, gasolina ou gasóleo, turbo, rotações e caixa. Gravações por família e síntese de reserva.
 // A onda leva um ciclo inteiro do motor (duas voltas da cambota): as explosões são os múltiplos do número de cilindros e o resto é a rouquidão. Mais cavalos soa mais grave, mais aberto e mais alto.
+import { Gravacao } from './gravacoes.js';
 import { clamp, lerp, damp } from './util.js';
 
 // cv: cavalos; c: cilindros; d: 1 a gasóleo; t: turbo, de 0 a 1; r e i: rotações máximas e ao ralenti; m: mudanças; s: 1 a dois tempos; el: 1 elétrico; n: o motor a sério
 const M = (n, cv, c, r, i, m, o = {}) => ({ n, cv, c, r, i, m, d: 0, t: 0, ...o });
 export const MOTOR = {
+  nismo: M('3.5 V6 Nismo',313,6,7500,760,6), m4gts: M('3.0 biturbo GTS',500,6,7600,760,7,{t:.85}),
   grilo: M('1.1 a gasolina', 34, 4, 5200, 750, 4), sardinha: M('1.2 16V a gasolina', 75, 4, 6200, 800, 5), cegonha: M('1.5 dCi', 105, 4, 4700, 820, 6, { d: 1, t: .5 }), carrinha: M('1.9 dCi', 100, 4, 4500, 800, 6, { d: 1, t: .5 }), master: M('2.5 dCi', 115, 4, 4200, 780, 5, { d: 1, t: .5 }),
   corsa: M('1.3 CDTI', 75, 4, 5000, 820, 5, { d: 1, t: .4 }), raposa: M('1.7 DTI', 75, 4, 4600, 820, 5, { d: 1, t: .35 }), ceifeira: M('3.1 TD', 109, 4, 4000, 720, 5, { d: 1.35, t: .3 }),
   a4: M('2.0 TDI', 140, 4, 4900, 800, 6, { d: 1.1, t: .55 }), lebre: M('2.0 TFSI', 265, 4, 6900, 800, 6, { t: .8 }), aguia: M('V8 4.2 FSI', 420, 8, 8250, 820, 6),
@@ -44,28 +46,43 @@ class Voz {
   constructor(c, out, nb, som) {
     const G = (v = 0) => { const g = c.createGain(); g.gain.value = v; return g; }, O = t => { const o = c.createOscillator(); if (t) o.type = t; o.start(); return o; }, F = (t, f, q = .7, g = 0) => { const b = c.createBiquadFilter(); b.type = t; b.frequency.value = f; b.Q.value = q; b.gain.value = g; return b; }, liga = (...L) => { for (let i = 1; i < L.length; i++) L[i - 1].connect(L[i]); };
     Object.assign(this, { c, som, o: O(), o2: O(), pre: G(.4), sh: c.createWaveShaper(), corpo: F('peaking', 120, .9, 7), voz: F('peaking', 650, 1.1, 3), lp: F('lowpass', 400, .8), hp: F('highpass', 34), g: G(), pan: c.createStereoPanner ? c.createStereoPanner() : G(1), am: O('sawtooth'), amg: G(), bate: G(), bf: F('bandpass', 1300, .7), ru: c.createBufferSource(), sopro: G(), sf: F('bandpass', 700, .6), tu: O(), tg: G(), v: null, m: null, b: 0, livre: 0 });
+    this.real=new Gravacao(c,this.pan);
     this.sh.curve = dobra(); this.ru.buffer = nb; this.ru.loop = true; this.ru.start(); liga(this.o, this.pre); const g2 = G(.55); liga(this.o2, g2, this.pre); this.o2.detune.value = 9; liga(this.pre, this.sh, this.corpo, this.voz, this.lp, this.hp, this.g); liga(this.am, this.amg, this.bate.gain); liga(this.ru, this.bf, this.bate, this.g); liga(this.ru, this.sf, this.sopro, this.g); liga(this.tu, this.tg, this.g); liga(this.g, this.pan, out);
   }
-  cala(t = .08) { this.g.gain.setTargetAtTime(0, this.c.currentTime, t); }
+  cala(t = .08) { this.real.para(); this.g.gain.setTargetAtTime(0, this.c.currentTime, t); }
   // q: caixa(v); vol: distância; pan: de que lado; dop: a aproximar-se ou a afastar-se
   toca(v, m, q, dt, vol = 1, pan = 0, dop = 1) {
     const t = this.c.currentTime, S = (p, x, k = .035) => p.setTargetAtTime(x, t, k); if (this.m !== m) { this.m = m; this.o.setPeriodicWave(onda(this.c, m)); this.o2.setPeriodicWave(onda(this.c, m)); this.b = 0; }
+    const gravado=this.real.toca(v,m,q,vol,dop);
     if (m.el) { S(this.pre.gain, 0); S(this.bate.gain, 0); S(this.sopro.gain, .02 * q.x); S(this.sf.frequency, 900); S(this.tu.frequency, 240 + 1150 * q.x); S(this.tg.gain, .012 * clamp(q.x * 4, 0, 1) * (.35 + q.L)); S(this.g.gain, vol * .5, .05); if (this.pan.pan) S(this.pan.pan, pan, .06); return; }
     const f = forca(m), x = q.x, L = q.L, d = m.d, rpm = m.i + (m.r - m.i) * x + (x < .02 ? Math.sin(t * 7.3) * 12 + Math.sin(t * 17.1) * 9 : 0), fc = rpm / (m.s ? 60 : 120) * dop, fe = fc * m.c; S(this.o.frequency, fc); S(this.o2.frequency, fc); S(this.am.frequency, fe);
     S(this.pre.gain, .36 + .18 * L + .16 * f + .06 * x); S(this.corpo.frequency, 150 - 62 * f + 60 * x); S(this.voz.frequency, (d ? 520 : 620) + 700 * x * f); S(this.voz.gain, d ? 2 : 2 + 6 * f * x); S(this.lp.frequency, (d ? 300 : 340) + x * (d ? 700 : 900 + 2600 * f) + L * (d ? 650 + 900 * f : 750 + 2300 * f));
     const bt = d ? d * (.060 * (1 - .62 * x) + .035 * L) : .004 + .012 * L; S(this.bate.gain, bt * .5); S(this.amg.gain, bt * .8); S(this.bf.frequency, d ? 1150 + 750 * x : 2200); S(this.sopro.gain, (.010 + .05 * f) * L * (.3 + x) + .006 * x); S(this.sf.frequency, 380 + 900 * x);
     const alvo = m.t * L * clamp(x * 1.5, 0, 1), an = this.b; this.b = damp(this.b, alvo, alvo > this.b ? 3.2 : 6, dt); S(this.tu.frequency, 1900 + 6800 * this.b); S(this.tg.gain, .020 * m.t * this.b * this.b);
     // ao largar o acelerador: o suspiro do turbo e, nos desportivos a gasolina, os estalos do escape
-    if (vol > .3 && L < .25 && (this.La ?? 0) >= .25) { if (an > .42 && !d) this.som.noise(.26, 2700, .11 * m.t * an * vol, 'bandpass'); else if (an > .5) this.som.noise(.2, 1700, .045 * an * vol, 'bandpass'); if (!d && !m.s && m.cv > 250 && x > .5) for (let i = 0; i < 2 + f * 4; i++) this.som.noise(.045, 500 + Math.random() * 700, (.12 + .22 * f) * vol * (.5 + Math.random() * .5), 'lowpass', .05 + Math.random() * .5); } this.La = L;
-    S(this.g.gain, vol * (m.cv < 20 ? 1.2 : 1) * (.15 + .10 * f + L * (.035 + .10 * f) + x * (.02 + .06 * f)), .05); if (this.pan.pan) S(this.pan.pan, pan, .06);
+    if (!gravado && vol > .3 && L < .25 && (this.La ?? 0) >= .25) { if (an > .42 && !d) this.som.noise(.26, 2700, .11 * m.t * an * vol, 'bandpass'); else if (an > .5) this.som.noise(.2, 1700, .045 * an * vol, 'bandpass'); if (!d && !m.s && m.cv > 250 && x > .5) for (let i = 0; i < 2 + f * 4; i++) this.som.noise(.045, 500 + Math.random() * 700, (.12 + .22 * f) * vol * (.5 + Math.random() * .5), 'lowpass', .05 + Math.random() * .5); } this.La = L;
+    S(this.g.gain, (gravado ? 0 : 1) * vol * (m.cv < 20 ? 1.2 : 1) * (.15 + .10 * f + L * (.035 + .10 * f) + x * (.02 + .06 * f)), .05); if (this.pan.pan) S(this.pan.pan, pan, .06);
   }
 }
 export class Motores {
-  constructor(som) { this.V = [0, 1, 2].map(() => new Voz(som.c, som.out, som.nb, som)); this.som = som; this.u = som.c.currentTime; }
+  constructor(som) {
+    this.bus = som.c.createGain(); this.bus.gain.value=.31; this.bus.connect(som.out);
+    this.caixaSom=som.c.createGain(); this.caixaSom.gain.value=.67; this.caixaSom.connect(som.out);
+    this.V = [0, 1, 2].map(() => new Voz(som.c, this.bus, som.nb, som)); this.som = som; this.u = som.c.currentTime; }
+  troca(v,m,dt) {
+    const anterior=v.mo?.g, q=caixa(v,m,dt);
+    if (anterior && anterior!==q.g && !m.el && v.speed>3) {
+      const sobe=q.g>anterior;
+      this.som.noise(.045,1150,.085,'bandpass',0,this.caixaSom);
+      this.som.tone(sobe?122:92,.105,'sine',.17,sobe?60:145,.025,this.caixaSom);
+      this.som.noise(.05,580,.09,'lowpass',.066,this.caixaSom);
+    }
+    return q;
+  }
   cala() { for (const z of this.V) z.cala(); this.u = this.som.c.currentTime; }
   // meu: o carro em que vou; L: os outros todos; cam: a câmara, que é onde estão os ouvidos
   passo(meu, L = [], cam) {
-    const t = this.som.c.currentTime, dt = clamp(t - this.u, .001, .1), [eu, ...O] = this.V; this.u = t; if (meu && meu.hp > 0 && !meu.afogado) { const m = MOTOR[meu.type] || PADRAO; if (this.de !== meu) { this.de = meu; this.arr = t + .55; if (meu.driver && !((meu.v || 0) > 1)) this.arranca(m); else this.arr = t; } if (t < this.arr) eu.cala(.02); else eu.toca(meu, m, caixa(meu, m, dt), dt); } else { eu.cala(); this.de = null; }
+    const t = this.som.c.currentTime, dt = clamp(t - this.u, .001, .1), [eu, ...O] = this.V; this.u = t; if (meu && meu.hp > 0 && !meu.afogado) { const m = MOTOR[meu.type] || PADRAO; if (this.de !== meu) { this.de = meu; this.arr = t + .55; if (meu.t.bike && meu.driver && !((meu.v || 0) > 1)) this.arranca(m); else this.arr = t; } if (t < this.arr) eu.cala(.02); else eu.toca(meu, m, this.troca(meu, m, dt), dt); } else { eu.cala(); this.de = null; }
     if (!cam) { for (const z of O) z.cala(); return; } const p = cam.position, e = cam.matrixWorld.elements, D = v => Math.hypot(v.x - p.x, (v.y || 0) + .6 - p.y, v.z - p.z), P = L.filter(v => v !== meu && v.driver && v.hp > 0 && !v.t.semSom && Math.abs(v.x - p.x) < 60 && Math.abs(v.z - p.z) < 60).map(v => [D(v), v]).sort((a, b) => a[0] - b[0]).slice(0, O.length), quer = new Set(P.map(q => q[1]));
     for (const z of O) if (z.v && !quer.has(z.v)) { z.cala(.1); z.v = null; z.livre = t + .3; } for (const [d, v] of P) { let z = O.find(o => o.v === v); if (!z) { z = O.find(o => !o.v && o.livre <= t); if (!z) continue; z.v = v; z.dA = d; } const m = MOTOR[v.type] || PADRAO, vr = clamp((z.dA - d) / dt, -45, 45); z.dA = d; z.vr = damp(z.vr || 0, vr, 8, dt); z.toca(v, m, caixa(v, m, dt), dt, .8 / (1 + (d / 7) ** 1.7) * clamp((60 - d) / 15, 0, 1), clamp(((v.x - p.x) * e[0] + (v.y - p.y) * e[1] + (v.z - p.z) * e[2]) / Math.max(3, d), -1, 1) * .8, 1 / (1 - z.vr / 340)); }
   }

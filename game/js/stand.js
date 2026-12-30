@@ -1,5 +1,7 @@
+import { buzina } from './habitaculo.js';
 // O stand da MirandaCar por dentro: os modelos em exposição, o vendedor e o catálogo. O edifício está em mirandacar.js.
 // O modelo que se escolhe no catálogo aparece logo na plataforma que roda, já na cor escolhida. Cada jogador vê a sua plataforma.
+import { perfil } from './conducao.js';
 import { THREE, clamp, pick, dist } from './util.js';
 import { TYPES, Vehicle, lugares } from './vehicles.js';
 import { Person, LOOK } from './actors.js';
@@ -10,10 +12,14 @@ import { PRECOS, MAX_CARROS, compra, vende, valor, nomeCor } from './garagem.js'
 export const CATEGORIAS = [
   ['Pequenos', ['uno', 'grilo', 'c2cv', 'saxo', 'corsa', 'punto', 'sardinha', 'fiesta', 'p206', 'ibiza', 'raposa', 'golf4']],
   ['Familiares', ['cegonha', 'carrinha', 'master', 'serie3', 'passat', 'lebre', 'classec', 'a4', 'focus', 'octavia', 'classea', 'serie5', 'golf7', 'lobo', 'a6']],
-  ['Desportivos', ['z350', 'falcao', 'impreza', 'evo', 'rx7', 'mustang', 'skyline', 'm4', 'supra', 'gtr', 'porsche']],
+  ['Desportivos', ['z350', 'nismo', 'm4gts', 'falcao', 'impreza', 'evo', 'rx7', 'mustang', 'skyline', 'm4', 'supra', 'gtr', 'porsche']],
   ['Jipes', ['ceifeira', 'wrangler', 'landcruiser', 'javali', 'x6', 'range', 'cayenne', 'g63', 'urus']],
   ['Supercarros', ['aguia', 'f458', 'huracan', 'ferrari', 'mclaren', 'lambo', 'sf90', 'f40', 'veyron', 'bugatti']],
   ['Motas', ['zorra', 'vespa', 'zorra125', 'pcx', 'mt07', 'gs1250', 'r1', 'panigale']]].map(([n, L]) => [n, L.filter(t => TYPES[t])]);
+// As montras por estilo apontam para os mesmos modelos e preços.
+const modelos=CATEGORIAS.flatMap(c=>c[1]);
+for(const estilo of ['Drift','Velocidade','Aderência'])
+  CATEGORIAS.push([estilo,modelos.filter(type=>perfil({type,t:TYPES[type]})===estilo)]);
 const BRANCO = new THREE.Color(0xf4f6ff), CINZA = new THREE.Color(0x9a9da2), eur = n => n.toLocaleString('pt-PT', { useGrouping: 'always' }) + ' €', FRASES = ['Anda à vontade, que ver não paga.', 'Esse ali entrou ontem, está impecável.', 'Aqui não se vende gato por lebre.', 'Queres ver o catálogo? Chega aqui ao balcão.'];
 const el = (n, c, t, p) => { const e = document.createElement(n); if (c) e.className = c; if (t !== undefined) e.textContent = t; if (p) p.append(e); return e; };
 const toca = (b, f) => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(e); });
@@ -58,14 +64,19 @@ export class Stand {
   fecha() { if (!this.aberto) return; const G = this.G; this.aberto = false; this.e.hidden = true; document.body.classList.remove('cat'); G.cy = G.cL = G.cD = G.cF = undefined; G.camIdle = 0; if (G.state === 'play' && !document.body.classList.contains('touch')) try { document.getElementById('c').requestPointerLock?.()?.catch?.(() => { }); } catch { } }
   monta() {
     if (this.e) return; const e = this.e = document.getElementById('catalogo'), q = this.q = {}; const esq = el('div', 'ct-esq', undefined, e); q.cat = el('div', 'ct-cat', '', esq); q.nome = el('h2', 'ct-nome', '', esq); q.preco = el('div', 'ct-preco', '', esq); const baixo = el('div', 'ct-esq ct-baixo', undefined, e); q.barras = el('div', 'ct-barras', undefined, baixo); q.b = ['Velocidade', 'Potência', 'Proteção', 'Resistência'].map(n => { const l = el('div', 'ct-b', undefined, q.barras); el('span', '', n, l); const t = el('i', '', undefined, l), u = el('u', '', undefined, t); return [u, el('b', '', '', l)]; }); q.cores = el('div', 'ct-cores', undefined, baixo);
-    const d = el('div', 'ct-dir', undefined, e), h = el('div', 'ct-topo', undefined, d); el('b', '', 'MirandaCar', h); q.din = el('span', '', '', h); const x = el('button', 'ct-x', '✕', h); x.setAttribute('aria-label', 'Fechar'); toca(x, () => this.fecha()); q.cats = el('div', 'ct-cats', undefined, d); q.lista = el('div', 'ct-lista', undefined, d); q.compra = el('button', 'p ct-compra', '', d); toca(q.compra, () => this.compra()); q.nota = el('div', 'ct-nota kb', 'Setas para escolher, números para a cor, E para comprar, Q para sair', d);
+    const d = el('div', 'ct-dir', undefined, e), h = el('div', 'ct-topo', undefined, d); el('b', '', 'MirandaCar', h); q.din = el('span', '', '', h); const x = el('button', 'ct-x', '✕', h); x.setAttribute('aria-label', 'Fechar'); toca(x, () => this.fecha()); q.cats = el('div', 'ct-cats', undefined, d); q.lista = el('div', 'ct-lista', undefined, d); q.teste=el('button','ct-teste','Test drive · 60 s   [Y]',d);
+    toca(q.teste,()=>this.teste());
+    q.ficha=el('div','ct-ficha','',esq);
+    q.compra = el('button', 'p ct-compra', '', d); toca(q.compra, () => this.compra()); q.nota = el('div', 'ct-nota kb', 'Setas para escolher, números para a cor, E para comprar, Q para sair', d);
   }
   get meus() { return this.cat === CATEGORIAS.length; }
-  get lista() { const G = this.G; return this.meus ? G.garagem.map(q => ({ t: q.t, q, p: valor(q), d: q.p })) : CATEGORIAS[this.cat][1].map(t => ({ t, p: PRECOS[t], d: `${lugares(TYPES[t])} lugares` })); }
+  get lista() { const G = this.G; return this.meus ? G.garagem.map(q => ({ t: q.t, q, p: valor(q), d: q.p })) : CATEGORIAS[this.cat][1].map(t => ({ t, p: PRECOS[t], d: `${perfil({type:t,t:TYPES[t]})} · ${lugares(TYPES[t])} lugares` })); }
   vai(cat, i, cor = 0) { const n = CATEGORIAS.length + (this.G.garagem.length ? 1 : 0); this.cat = (cat + n) % n; const L = this.lista; this.i = (i + L.length) % L.length; this.cor = cor; this.certo = 0; this.mostra(); this.G.snd.sfx('telTap'); }
   mostra() {
-    const G = this.G, q = this.q, T = this.lista, o = T[this.i] || T[0], k = TYPES[o.t], cores = [...new Set(k.cols)], n = (v, m) => `${clamp(v / m, .04, 1) * 100}%`; q.cat.textContent = this.meus ? o.d : CATEGORIAS[this.cat][0]; q.nome.textContent = k.name; q.preco.textContent = this.meus ? `Dão-te ${eur(o.p)}` : eur(o.p); q.din.textContent = `Tens ${eur(G.money)}`; q.din.classList.toggle('falta', !this.meus && G.money < o.p);
-    for (const [j, [v, m, t]] of [[topo(k), 56, `${Math.round(topo(k) * 3.24 / 5) * 5} km/h`], [Math.sqrt(MOTOR[o.t].cv), 39, `${MOTOR[o.t].cv.toLocaleString('pt-PT')} cv`], [Math.max(.02, k.prot), 1, ''], [k.hp, 210, '']].entries()) { q.b[j][0].style.width = n(v, m); q.b[j][1].textContent = t; }
+    const G = this.G, q = this.q, T = this.lista, o = T[this.i] || T[0], k = TYPES[o.t], cores = [...new Set(k.cols)], n = (v, m) => `${clamp(v / m, .04, 1) * 100}%`; q.teste.hidden=this.meus;
+    q.ficha.textContent=perfil({type:o.t,t:k})+'  /  '+MOTOR[o.t].n+'  /  '+lugares(k)+' lugares';
+    q.cat.textContent = this.meus ? o.d : CATEGORIAS[this.cat][0]; q.nome.textContent = k.name; q.preco.textContent = this.meus ? `Dão-te ${eur(o.p)}` : eur(o.p); q.din.textContent = `Tens ${eur(G.money)}`; q.din.classList.toggle('falta', !this.meus && G.money < o.p);
+    for (const [j, [v, m, t]] of [[topo(k), 56, `${Math.round(topo(k) * 3.6 / 5) * 5} km/h`], [Math.sqrt(MOTOR[o.t].cv), 39, `${MOTOR[o.t].cv.toLocaleString('pt-PT')} cv`], [Math.max(.02, k.prot), 1, ''], [k.hp, 210, '']].entries()) { q.b[j][0].style.width = n(v, m); q.b[j][1].textContent = t; }
     q.cores.textContent = ''; if (!this.meus) cores.forEach((c, i) => { const b = el('button', i === this.cor ? 'on' : '', undefined, q.cores); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.title = nomeCor(c); b.setAttribute('aria-label', nomeCor(c)); toca(b, () => this.vai(this.cat, this.i, i)); }); if (this.meus) { this.gira(o.t, 0); this.roda.col.set(o.q.c); } else { this.gira(o.t, 0); this.roda.col.set(cores[this.cor] ?? cores[0]); }
     q.cats.textContent = ''; [...CATEGORIAS.map(c => c[0]), ...(G.garagem.length ? ['Os meus'] : [])].forEach((c, i) => { const b = el('button', i === this.cat ? 'on' : '', c, q.cats); toca(b, () => this.vai(i, 0)); if (i === this.cat) b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); });
     q.lista.textContent = ''; T.forEach((r, i) => { const b = el('button', i === this.i ? 'on' : '', undefined, q.lista), s = el('span', '', undefined, b); el('b', '', TYPES[r.t].name, s); el('small', '', r.d, s); el('i', G.money < r.p && !this.meus ? 'falta' : '', eur(r.p), b); toca(b, () => this.vai(this.cat, i)); if (i === this.i) b.scrollIntoView?.({ block: 'nearest' }); });
@@ -76,7 +87,34 @@ export class Stand {
     if (this.meus) { vende(G, o.q); this.vai(G.garagem.length ? this.cat : 0, 0); return; } const cores = [...new Set(TYPES[o.t].cols)], livre = L.entrega.map(q => P(...q)).find(([x, z]) => ![...G.cars, ...G.online.cars].some(c => Math.hypot(c.x - x, c.z - z) < 4.5)) || P(...L.entrega[0]);
     if (compra(G, o.t, cores[this.cor], { x: livre[0], z: livre[1], h: RUMO })) { this.fecha(); G.bubble(pick(['Fez um belo negócio!', 'Trate-o bem, que ele dura.', 'As chaves estão na ignição.']), this.p); }
   }
+  teste() {
+    const G=this.G;
+    if (!this.aberto || this.meus || G.dentro || G.prova || G.stars || G.morto || G.gen) return;
+    const {t}=this.lista[this.i], cor=this.roda.col.getHex();
+    const vagas=L.entrega.map(a=>P(...a));
+    const ponto=vagas.find(([x,z])=>![...G.cars,...G.online.cars].some(c=>Math.hypot(c.x-x,c.z-z)<5))||vagas[0];
+    const v=new Vehicle(t,...ponto,RUMO,G.w,cor);
+    v.ensaio=true; v.driver=G.P;
+    this.fecha(); G.keys.clear(); G.pressed.clear(); G.busy=false;
+    G.prova={v,tempo:60,x:G.P.x,z:G.P.z,yaw:G.camYaw};
+    G.camYaw=v.h; G.camIdle=0;
+    document.body.classList.add('inv');
+  }
+  teclaTeste(k) {
+    if(k==='KeyF'||k==='Escape') this.termina();
+    else if(k==='KeyH') buzina(this.G.snd,0);
+  }
+  termina(voltar=true) {
+    const G=this.G;
+    if(!G.prova) return;
+    G.camYaw=G.prova.yaw; G.cy=G.cL=G.cD=G.cF=undefined;
+    G.prova=null; G.keys.clear(); G.pressed.clear();
+    document.body.classList.remove('inv');
+    G.snd.engine(); G.snd.loops(0,0,0);
+    if(voltar) G.hud.toast('Teste concluído · MirandaCar');
+  }
   tecla(k) {
+    if (k==='KeyY') return this.teste();
     const c = /^(Digit|Numpad)([1-9])$/.exec(k); if (['Escape', 'KeyQ', 'KeyF', 'Backspace'].includes(k)) this.fecha(); else if (k === 'ArrowLeft' || k === 'KeyA') this.vai(this.cat - 1, 0); else if (k === 'ArrowRight' || k === 'KeyD') this.vai(this.cat + 1, 0); else if (k === 'ArrowUp' || k === 'KeyW') this.vai(this.cat, this.i - 1); else if (k === 'ArrowDown' || k === 'KeyS') this.vai(this.cat, this.i + 1); else if (k === 'KeyE' || k === 'Enter' || k === 'Space') this.compra(); else if (c && !this.meus && c[2] <= new Set(TYPES[this.lista[this.i].t].cols).size) this.vai(this.cat, this.i, c[2] - 1);
   }
   // a câmara fica parada a olhar para a plataforma, com o carro no espaço que o painel deixa livre

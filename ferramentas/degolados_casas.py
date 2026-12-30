@@ -44,6 +44,7 @@ SITIOS = [((10.6, -31), S('cinzaC', None, .4, az='azul', d='vinho', u=pv_('creme
 # rv: o revestimento da fachada toda (4 tijolinho, 7 placas de pedra, 8 pedra irregular, 12 blocos, 15 reboco a cair) na cor w. E: vãos da esquerda para a direita, vistos da rua.
 V_ = lambda c: ['winE', c]; F_ = ['winF', 'bco']; B_ = ['winB', 'bco']; AR = '#c89a4a'; CR = '#eadfbe'; GR = 'gran'; TJ_ = '#a9684a'; ROXO = '#7d2f4a'; LAR = '#dd9a45'; VF = '#1f6b3a'; AZV = '#2456b0'; RSA = '#c9b3a4'; PJ = 'pedraB'
 CASA = {
+ '368': S(None, None, w='#cdb898', n=2, hh=6.2, E=''),      # Damas Bar: a casa faz-se à mão (game/js/damas.js)
  # Rua Dom Afonso Henriques, lado sul
  '156': S(None, AM, u=V_(VE), d='verde', tc='musgo', E='W d w', velha=1), '155': S(AR, AR, .6, pil=AR, r='flat', p=.75, u=V_('bege'), d=CS, E='w d w'),
  '154': S('mosaico', CR, .6, w='#2f6b3c', pil=CR, r='flat', p=1, u=['winC', 'bco'], d=CS, E='W d s'), '153': S(None, CI, w='brancoS', r='flat', p=.95, d=CS, u=V_('bege'), E='w d w', velha=1),
@@ -107,7 +108,7 @@ CASA = {
  '82': S(None, None, r='flat', p=.6, n=2, u=['winM', 'cinzaE'], G='#c4703c', d='cinzaE', v=['cheio', 'azulC'], E='G d W|b W'), '83': S('gran', None, .8, w='brancoS', u=B_, d='cinzaP', velha=1, E='w d w'), '84': S(CI, None, .5, d='bco', u=B_, E='w d'), '85': S('gran', 'gran', .8, w='#e4e8ec', u=V_('preto'), d='#143a2c', ac=1, st=1, E='s w d w'), '86': S('pedraE', None, .3, pil='pedraC', u=V_('bco'), d='bco', E='w d w d'), '87': S(CI, None, .5, n=2, w='#dcdbd8', u=V_('bco'), d='cinzaP', E='w d w|w w w'),
  '88': S('mosaico', 'marmB', .7, n=2, u=V_('bco'), d='#5a6b80', v=['rail', 'preto'], E='d . w|W . { b }'), '89': S('#e8a93c', None, .6, n=2, pil='#e8a93c', u=B_, d='#6d7a8c', ac=1, E='d w w|w w w'), '90': S('#e8c36a', '#e8c36a', .5, w='#f0dfb4', u=V_('bco'), d='castC', E='w d w'), '74': S(None, None, w='#a5abb3', rv=12, u=V_('#22252a'), d='#22252a', r='hip', E='W d W'), '75': S('pedraB', None, .4, w='#e2ded4', u=V_('#22252a'), d='#22252a', r='hip', E='w d w'),
  '80': S('#b8893c', '#9d4a3c', .7, u=V_('bco'), d='#5a4034', E='w d w w'), '79': S(None, None, az='azulD', u=V_('#5a4034'), d='#5a4034', E='w d w'), '78': S('pedraE', 'pedraC', .6, u=V_('bco'), d='bco', ac=1, E='w d w w'), '360': S(None, None, E='. .'), '39': S('#b08672', None, .7, n=2, u=V_('#1f4a33'), d='#5a4034', ac=1, E='w d w d w d w|w w w w w w'), '361': S(None, None, w='#eef0f2', G='#26303c', tc='cinza', E='G'), '362': S('mosaico', None, .4, w='#e8dcc0', u=V_('castC'), d='castC', E='w d w w d'),
- '65': S('#d9a05c', None, .5, w='#efe4c6', a=1, u=V_('#5a3424'), d='#5a3424', r='hip', E='a ad a'), '40': S('#e2a24a', '#e2a24a', .3, n=2, u=V_('bco'), d='castC', v=['cheio', 'brancoS'], ac=1, E='w d P d w ' * 7 + '|' + 'w b w b ' * 8), '369': S(None, None, u=['winA', 'castC'], d='castC', a=1, E='a ad a'),
+ '65': S('#d9a05c', None, .5, w='#efe4c6', a=1, u=V_('#5a3424'), d='#5a3424', r='hip', E='a ad a'), '40': S('#e2a24a', '#e2a24a', .3, n=2, u=V_('bco'), d='castC', v=['cheio', 'brancoS'], ac=1, E='w d P d w ' * 7 + '|' + 'w b w b ' * 8), '369': S(None, '#9a5a3c', w='#efe6cf', G='#eceae4', hh=3.1, E='G'),
  # N 371 (Rua Heróis de Angola)
  '293': S(None, None, w='#b98a6c', rv=4, u=V_('bco'), d='bco', E='d w'), '292': S(None, None, w='#cfd0cc', rv=12, r='flat', p=.7, u=V_('#1f5a3c'), d='#1f5a3c', E='w d'), '291': S(None, None, u=B_, d='bco', E='d w'), '290': S(None, '#e8b84a', n=2, pil='#e8b84a', r='flat', p=.5, u=['winC', 'cinzaE'], gr='preto', d='castanho', v=['rail', 'preto'], E='w d w|b b'), '289': S('#4a5a54', 'gran', .8, r='flat', p=.7, pil='#5a6a64', u=V_('#5a3a30'), d='castanho', E='w d . w'),
  '288': S('#4a5a54', '#4a5a54', .8, n=2, pil='#5a6a64', u=V_('#2b5a4a'), d='#1f4a3a', ac=1, v=['rail', VE], E='d|b'), '287': S('#4a5a54', '#5a6a64', .8, n=2, pil='#5a6a64', u=V_('#2b5a4a'), d='#1f4a3a', v=['rail', VE], E='d w|b w'), '286': S('mosaico', '#6d7d62', .6, w='#c3c9ae', r='flat', p=.6, u=V_('bco'), d='bco', ac=1, E='w d w'), '285': S(None, None, n=2, u=['winF', 'castC'], d='castC', v=['cheio', 'bco'], E='w d w|b w b'), '284': S('mosaico', None, .5, n=2, w='#dccbaa', rv=7, u=V_('bco'), gr='preto', d='castanho', v=['rail', 'preto'], E='w d W|W b w'),
@@ -175,6 +176,7 @@ def vis(c):
     v['E'] = {}
     so_ = c['id'][:1] in 'ABCDEL' or c['id'] == 'escada'      # anexos e garagens: só a frente tem vãos
     if c['id'] == 'escada': rs.sort(key=lambda e: -(c['q'][e[2]][0] + c['q'][(e[2] + 1) % len(c['q'])][0]) if e[0] > 3 else 1e9)
+    if c['id'] in ('369', 'L4'): rs.sort(key=lambda e: -(c['q'][e[2]][1] + c['q'][(e[2] + 1) % len(c['q'])][1])); rs[:] = rs[:1]      # só a garagem, virada à rua de trás
     if c['id'] == '239': rs.sort(key=lambda e: -(lambda a, b: a[0] + b[0] - a[1] - b[1])(c['q'][e[2]], c['q'][(e[2] + 1) % len(c['q'])]))      # a frente alta vê-se da N 371
     for i_, (l, _, j, _) in enumerate(rs):
         if so_ and i_: continue

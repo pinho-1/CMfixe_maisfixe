@@ -38,6 +38,7 @@ import { preparaCoracao } from './coracao.js';
 import { preparaAlameda } from './alameda.js';
 import { C as CAIA, leCaia, preparaCaia, ligaCaia, estradas, terreno, fechaAgua, Mata } from './caia.js';
 import { barragem } from './barragem.js';
+import { DAMAS } from './damas.js';
 import { N as NORTE, leNorte, ligaNorte, preparaNorte, estradasNorte, terrenoNorte } from './norte.js';
 import { degolados } from './degolados.js';
 import { E as LESTE, leLeste, ligaLeste, estradasLeste, terrenoLeste } from './leste.js';
@@ -55,7 +56,7 @@ export async function loadWorld(scene, onp, small = false) {
   limpa(T); preparaB5(T); preparaFabricas(T); preparaGarrancho(T); preparaJulius(T); preparaAvenida(T); preparaIberica(T); preparaCafetariaJ(T); preparaCamelo(T); preparaLar(T); preparaCoracao(T); preparaAlameda(T); preparaCultural(T); preparaParque(T); preparaMiranda(T); preparaZeca(T); preparaMuseus(T); preparaPorta(T); preparaConvento(T); preparaCantos(T); preparaSaude(T); relevoPorta(hh, N, x0, z0, CELL); relevoMiranda(hh, N, x0, z0, CELL); relevoSebastiao(hh, N, x0, z0, CELL); relevoZeca(hh, N, x0, z0, CELL); const parque = relevoParque(hh, N, x0, z0, CELL), malha = relevo(hh, N, x0, z0, CELL); relevoFabricas(malha, N, x0, z0, CELL);
   // muros, portões e anexos entre casas (tapa.py): os espaços que o mapa deixava vazios
   for (const [k, ...c] of T.tapa || []) if (k === 'b') T.b.push([3, c[0], 0, '2000', c[1], [-1, 0, 0, 0]]); else (k === 'm' ? T.gw : T.gates).push(c);
-  T.shops.push(...T.novas || []); cafesPorNome(T); preparaCaia(T); preparaNorte(T);
+  T.shops.push(...T.novas || []); cafesPorNome(T); preparaCaia(T); preparaNorte(T); if (NORTE.on) SPEC[NORTE.b0 + NORTE.J.damas] = DAMAS;
   const w = { T, x0, z0, size, names: T.names, group: new THREE.Group(), lamps: [], cull: [], roads: [], nodes: T.nodes.map(([x, z]) => ({ x: x / 10, z: z / 10, e: [] })), night: [], LEAF, leafGeo: VIS.tronco ? { uv: 2, aC: 3 } : { uv: 2 }, folhas: [] };
   scene.add(w.group); ligaCaia(w); ligaLeste(w); ligaNorte(w);
   w.A = details(NIVEL.folha); await tick(); w.S = signs(small ? .6 : 1, T.names.map((n, i) => ['r' + i, n]), SHOPSIGN(T)); onp(.35, 'A assentar os cubos e a calçada'); await tick();

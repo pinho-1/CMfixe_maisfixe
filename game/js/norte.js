@@ -48,7 +48,7 @@ N.ald = (x, z) => Math.abs(x - J.o[0]) < 440 && Math.abs(z - J.o[1]) < 440;
 
 // ---------- terreno e ribeiro
 export function terrenoNorte() {
-  if (!N.on) return; for (const a of [J.largo, J.junta, J.parque, ...J.areas.filter(a => a[0] === 101).map(a => a[1]).map(q => w.dec(q).flat().map(v => v * 10))]) { const Q = []; for (let i = 0; i < a.length; i += 2) Q.push([a[i] / 10, a[i + 1] / 10]); semMatoN(Q); } const g0 = groundMaterial(tex), P = N.pedacos = [], h = (a, b) => F[clamp(b, 0, NZ) * (NX + 1) + clamp(a, 0, NX)], K = 32;
+  if (!N.on) return; for (const a of [J.largo, J.junta, J.parque, ...J.areas.filter(a => a[0] === 101 || a[0] === 5).map(a => a[1]).map(q => w.dec(q).flat().map(v => v * 10))]) { const Q = []; for (let i = 0; i < a.length; i += 2) Q.push([a[i] / 10, a[i + 1] / 10]); semMatoN(Q); } const g0 = groundMaterial(tex), P = N.pedacos = [], h = (a, b) => F[clamp(b, 0, NZ) * (NX + 1) + clamp(a, 0, NX)], K = 32;
   for (let cj = 0; cj < NZ; cj += K) for (let ci = 0; ci < NX; ci += K) {
     const pos = [], nor = [], uv = [], W1 = K + 1, V = (i, j, d) => { pos.push(X0 + i * CE, h(i, j) - d, Z0 + j * CE); uv.push(i / NX, 1 - j / NZ); const nx = h(i - 1, j) - h(i + 1, j), nz = h(i, j - 1) - h(i, j + 1), l = Math.hypot(nx, 2 * CE, nz); nor.push(nx / l, 2 * CE / l, nz / l); };
     for (let j = 0; j <= K; j++) for (let i = 0; i <= K; i++) V(ci + i, cj + j, 0); const O = []; for (let i = 0; i < K; i++) O.push([i, 0]); for (let j = 0; j < K; j++) O.push([K, j]); for (let i = K; i > 0; i--) O.push([i, K]); for (let j = K; j > 0; j--) O.push([0, j]); const base = pos.length / 3; for (const [i, j] of O) V(ci + i, cj + j, 5);

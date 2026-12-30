@@ -93,3 +93,7 @@ Regra: nada dentro da faixa. As ruas partem-se em bocados e cada um leva a largu
 - N 371, lado poente: muro alto com pintura, escadas largas da Paredinha, bloco branco com telheiro verde, rua de cima mais alta do que a estrada (`game/js/degolados_ruas.js`). A pintura não leva retrato, assinatura nem marca.
 - Paragens: uma encostada à empena do n.º 1 da Rua D. Afonso Henriques, outra na avenida, junto à entrada das Traseiras da 1º de Maio.
 - Depósito de água redondo nas Traseiras da 1º de Maio.
+
+## Damas Bar e ilha do largo (30/12/2026)
+- Casa 368 do mapa: feita à mão em `game/js/damas.js` (por fora, segundo a fotografia) e `game/js/damas_dentro.js` (por dentro, inventado: balcão, palco com dança, pista, som). As bailarinas dançam vestidas. O desenho da placa verdadeira não foi copiado.
+- Ilha do largo: calçada branca miúda, lancil cinzento, tanque redondo azul claro, dois bancos de ripas, duas ameixoeiras de folha roxa, pedra ao alto, duas grelhas.

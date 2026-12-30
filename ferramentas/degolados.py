@@ -75,6 +75,13 @@ for r in ruas:
             ux, uz = q[e][0] - q[f][0], q[e][1] - q[f][1]; l = math.hypot(ux, uz); m = min((X0 + 4 - o[0] - q[e][0]) / (ux / l) if ux < 0 else 1e9, (Z0 + 4 - o[1] - q[e][1]) / (uz / l) if uz < 0 else 1e9); p = (round(q[e][0] + ux / l * m, 1), round(q[e][1] + uz / l * m, 1)); q.insert(0, p) if e == 0 else q.append(p)
 assenta(est + loc(ent[ie + 1:]), 9, 34, 8)
 for r in ruas: assenta(loc(r[2]), 4, 14, 3 if r[0] != 'primary' else 6)
+# por baixo do Damas Bar o terreno fica de nível com a rua, para a sala não ter terra dentro
+al_ = lambda x, z: float(map_coordinates(h, [[(z + o[1] - Z0) / C], [(x + o[0] - X0) / C]], order=1)[0]); fr_ = min(al_(14, -83), al_(20, -86.4), al_(26.5, -89.7))
+for _ in range(60):
+    for x_, z_ in ((8.3, -94), (12, -96), (16, -98), (20.9, -100.5), (23.5, -95), (11, -89), (17, -92)):
+        e_ = al_(x_, z_) - fr_ + .12
+        if e_ > 0:
+            j_, i_ = (z_ + o[1] - Z0) / C, (x_ + o[0] - X0) / C; j0, i0 = int(j_), int(i_); v_, u_ = j_ - j0, i_ - i0; W_ = np.array([[(1 - u_) * (1 - v_), u_ * (1 - v_)], [(1 - u_) * v_, u_ * v_]]); h[j0:j0 + 2, i0:i0 + 2] -= e_ * W_ / (W_ ** 2).sum()
 h[-1] = li(TH, -1400, -1600, 12.5, X[-1], Z[-1]); m = X[-1] < -1400; h[-1][m] = beira(X[-1][m], Z[-1][m])
 TOT = S[-1]
 # --- casas
@@ -101,10 +108,10 @@ for e_, meia in [(e, 2.45) for e in EIXO.values()] + [(r[2], 1.75) for r in ruas
             g_ = c['P'].difference(fx_); g_ = max(g_.geoms, key=lambda e: e.area) if hasattr(g_, 'geoms') else g_; g_ = g_.simplify(.35); c['P'], c['c'] = g_, list(g_.exterior.coords)[:-1]
 exec(open(os.path.join(A, 'degolados_casas.py')).read()); exec(open(os.path.join(A, 'degolados_traseiras.py')).read())      # as casas, uma a uma: vis(); e as ruas de trás
 p_ = Polygon([(-32.5, 13.6), (-36.9, 10.1), (-42, 15.8), (-36.4, 19.2)]).difference(unary_union([c['P'] for c in CASAS]).buffer(.03, join_style=2)); p_ = max(p_.geoms, key=lambda e: e.area) if hasattr(p_, 'geoms') else p_; CASAS.append(dict(nome='', n='', id='escada', P=p_, c=list(p_.simplify(.05).exterior.coords)[:-1])); CASA['escada'] = S(None, None, r='flat', p=.1, w='branco', u=['winE', 'creme'], hh=3.6, E='. w .')      # o bloco branco ao lado das escadas
-SOBRE = traseiras(CASAS, CASA); D['m'] = [m if i != 13 else [m[0], m[1][:6]] for i, m in enumerate(D['m']) if i not in (0, 1, 5, 6, 10, 11)]      # os muros corridos do mapa dão lugar às garagens; o da N 371 é feito à parte
+SOBRE = traseiras(CASAS, CASA); D['m'] = [m if i != 13 else [m[0], [95, -807] + m[1][2:6]] for i, m in enumerate(D['m']) if i not in (0, 1, 5, 6, 10, 11)]      # os muros corridos do mapa dão lugar às garagens; o da N 371 é feito à parte
 q_ = lambda L: [((x / 1.5 - 520) / 4.35 + 121, (y / 1.5 - 496) / 4.35 - 55.5) for x, y in L]      # da vista de cima para metros
-for i_, L_, est_ in (('L1', [(528, 795), (560, 825), (538, 850), (506, 820)], S0(d='bco', E='. d', hh=2.8)), ('L2', [(868, 862), (912, 902), (872, 948), (826, 908)], S0(w='#c9c7c0', hh=3, E='')), ('L3', [(720, 556), (770, 600), (748, 626), (698, 582)], S0(tc='vinho', hh=2.7, E='. d') | T_)):
-    p_ = Polygon(q_(L_)).difference(unary_union([c['P'] for c in CASAS]).buffer(.03)); p_ = max(p_.geoms, key=lambda e: e.area) if hasattr(p_, 'geoms') else p_; CASAS.append(dict(nome='', n='', id=i_, P=p_, c=list(p_.exterior.coords)[:-1])); CASA[i_] = est_
+for i_, L_, est_ in (('L1', [(528, 795), (560, 825), (538, 850), (506, 820)], S0(d='bco', E='. d', hh=2.8)), ('L2', [(868, 862), (912, 902), (872, 948), (826, 908)], S0(w='#c9c7c0', hh=3, E='')), ('L4', None, S0(w='brancoS', rv=15, G='#e9ebee', tc='cinza', hh=2.7, E='. G .') | T_), ('L3', [(720, 556), (770, 600), (748, 626), (698, 582)], S0(tc='vinho', hh=2.7, E='. d') | T_)):
+    p_ = Polygon(q_(L_) if L_ else [(13.97, -83.18), (9.5, -80.7), (7.1, -85.1), (11.6, -87.6)]).difference(unary_union([c['P'] for c in CASAS]).buffer(.03)); p_ = max(p_.geoms, key=lambda e: e.area) if hasattr(p_, 'geoms') else p_; CASAS.append(dict(nome='', n='', id=i_, P=p_, c=list(p_.exterior.coords)[:-1])); CASA[i_] = est_
 for L_ in ([(470, 728), (526, 790)], [(690, 612), (640, 668), (572, 742)], [(722, 868), (742, 890)], [(793, 928), (815, 950)], [(727, 830), (770, 845)], [(895, 790), (862, 822), (905, 858)], [(985, 872), (940, 912)]): D['m'].append(['wall', [round(v * 10) for p in q_(L_) for v in p]])      # muros dos terrenos à volta do largo
 geo = [c['P'] for c in CASAS]; arv = STRtree(geo)
 for ru, num, x, z in D['n']:
@@ -202,7 +209,7 @@ def polis(g): return [p for p in (g.geoms if hasattr(g, 'geoms') else [g]) if p.
 # --- o largo Manuel Rui Nabeiro e o da Junta: alcatrão e pavê de parede a parede
 tudo = unary_union([g.buffer(.02) for g in geo]); livre = lambda c, r, e: max([g for g in (lambda m: m.geoms if hasattr(m, 'geoms') else [m])(Point(c).buffer(r).difference(tudo).buffer(-e).buffer(e, join_style=2)) if g.geom_type == 'Polygon'], key=lambda g: g.intersection(Point(c).buffer(12)).area)
 LG = max(polis(Polygon([(30, -112), (44, -126), (106, -70), (94, -52), (84, -54), (72, -58), (34, -93), (22, -102)]).difference(tudo)), key=lambda g: g.area); JU = livre((90, 48), 26, 3).simplify(.4)
-print('largo', round(LG.area), 'junta', round(JU.area)); ALC = LG.buffer(-1.7, join_style=2).difference(faixa)
+print('largo', round(LG.area), 'junta', round(JU.area)); ALC = LG.buffer(-1.7, join_style=2).difference(faixa); ALC = unary_union([ALC, Polygon([(6, -78.6), (14, -83.2), (26.5, -89.7), (31, -92.4), (34, -90), (25, -81), (16, -73.5)]).buffer(1).difference(faixa).difference(tudo)])      # o alcatrão vai até à porta do Damas Bar
 # --- que paredes dão para a rua
 MUR = [LineString(par(m[1])) for m in D['m']]; lin_ = [LineString(x[2]) for x in carro]; la = STRtree(lin_); frente = [x for x in carro if x[3]['pav']]
 def paredes(i, c):
@@ -294,7 +301,7 @@ def ao_lado(nome, passo_, off, lados=(1, -1), ini=6):
                 a, b = L.interpolate(s_), L.interpolate(s_ + .5); l = math.hypot(b.x - a.x, b.y - a.y) or 1; yield a.x - (b.y - a.y) / l * g * (x[3]['w'] / 2 + off), a.y + (b.x - a.x) / l * g * (x[3]['w'] / 2 + off)
 for x_, z_ in ao_lado('Artur', 12.5, .75):
     if not Point(x_, z_).within(duro) and z_ < -45 and math.dist((x_, z_), (79, -195)) > 11 and ra.random() < .62: poe(x_, z_, 3)
-for x_, z_, k_ in [(50, -114, 3), (58, -106.5, 3), (66, -99, 3), (75, -90.6, 3), (84, -82.4, 3), (62.5, -83, 12), (64.5, -71.5, 12), (79, -72, 12), (83.5, -65.5, 12), (36, -100, 3), (60, -175, 3), (56, -170.4, 3), (103, 62.5, 23), (98.5, 57.8, 23), (94, 53, 23)]:
+for x_, z_, k_ in [(50, -114, 3), (58, -106.5, 3), (66, -99, 3), (75, -90.6, 3), (84, -82.4, 3), (64.7, -85.3, 12), (73.9, -76.7, 12), (36, -100, 3), (60, -175, 3), (56, -170.4, 3), (103, 62.5, 23), (98.5, 57.8, 23), (94, 53, 23)]:
     if not faixa.buffer(.4).contains(Point(x_, z_)): poe(x_, z_, k_)
 ald0 = unary_union([g.buffer(13) for g in geo]).buffer(-9).difference(unary_union([tudo.buffer(2.6), faixa.buffer(3), zp, ALC, JARD, PARQUE.buffer(3)] + [p.buffer(.5) for p in CUBO] + [m.buffer(1.2) for m in MUR])); qx0, qz0, qx1, qz1 = ald0.bounds; Q_ = []
 for i_ in range(6000):
@@ -333,7 +340,7 @@ ru = np.array(im, float) * (1 + gaussian_filter(rg.standard_normal((H, W)), 1.1)
 # --- escrita
 b64 = lambda a: base64.b64encode(a.tobytes()).decode(); ig = loc(IGR['q'])
 NOSJ = [dz(loc([p])) for p in NOS]; RUAS = [dict(c=x[0], w=x[3]['w'], k=x[3]['k'], cor=COR[x[3]['k']] if x[3]['k'] != 5 else next((c for n_, c in ((('Afonso', 'Artur', '1º de Maio', 'Henrique', 'Dom Carlos', 'Camões', 'Tello'), 0x74675b), (('Aur', 'Grilo', 'Largo'), 0x7f7d79)) if any(e in x[1] for e in n_)), 0x857b70), nm=x[4], a=idn[x[2][0]], b=idn[x[2][-1]], p=dz(loc(x[2])), pav=x[3]['pav']) for x in TROCOS]
-json.dump(dict(x0=X0, z0=Z0, nx=NX, nz=NZ, c=C, o=o, h=b64((h * 50).round().astype('<i2')), cls=b64(cls), dens=b64(dens), ang=b64(ang), nomes=nomes, nos=NOSJ, ruas=RUAS, est=dict(a=N0, b=idn[E0r], p=dz(est)), casas=b_, vis=vis_, nums=nums, pav=PAV, kerb=KERB, areas=AREAS, arv=ARV, postes=[dz(loc([p_])) for p_ in POS], fios=FIO, muros=MUROS, sobre=[[e_, h_, round(f_, 1), dz(loc(l_)), n_] for e_, h_, f_, l_, n_ in SOBRE], quintais=QUINT, rib=dz(loc(RIB)), igreja=dz(ig), km=[round(TOT), round(s0 + comp(est) + local)],
+json.dump(dict(x0=X0, z0=Z0, nx=NX, nz=NZ, c=C, o=o, h=b64((h * 50).round().astype('<i2')), cls=b64(cls), dens=b64(dens), ang=b64(ang), nomes=nomes, nos=NOSJ, ruas=RUAS, est=dict(a=N0, b=idn[E0r], p=dz(est)), casas=b_, vis=vis_, nums=nums, pav=PAV, kerb=KERB, areas=AREAS, arv=ARV, postes=[dz(loc([p_])) for p_ in POS], fios=FIO, muros=MUROS, damas=next(i for i, c in enumerate([c for c in CASAS if c['nome'] != 'place_of_worship']) if c['id'] == '368'), sobre=[[e_, h_, round(f_, 1), dz(loc(l_)), n_] for e_, h_, f_, l_, n_ in SOBRE], quintais=QUINT, rib=dz(loc(RIB)), igreja=dz(ig), km=[round(TOT), round(s0 + comp(est) + local)],
     torre=dz(loc([(54.6, 104.5)])), parque=dz(loc(list(PARQUE.exterior.coords)[:-1])), jard=dz(loc(list(polis(JARD)[0].exterior.coords)[:-1])), largo=dz(loc(list(LG.exterior.coords)[:-1])), junta=dz(loc(list(JU.exterior.coords)[:-1]))), open(G + 'degolados.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 alt = lambda x, z: round(float(map_coordinates(h, [[(z + o[1] - Z0) / C], [(x + o[0] - X0) / C]], order=1)[0]), 1); y = [alt(*(lambda p: (p[0] - o[0], p[1] - o[1]))(corre(est, s))) for s in np.arange(10, comp(est), 20)]
 print('alturas: entrada', alt(*E0), 'junção', alt(54, 81), 'igreja', alt(-35, 98), 'norte', alt(110, -250), 'fim D. Afonso', alt(-320, 220), 'inclinação máx', round(max(abs(a - b) / 20 for a, b in zip(y, y[1:])), 3))

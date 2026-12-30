@@ -8,6 +8,7 @@ import { w, BT, DT, FT, pb, beam, pole, sebe } from './places.js';
 import { LISO } from './casco.js';
 import { N, pisoN, semMatoN } from './norte.js';
 import { parqueVerde, jardimPublico, campoJogos } from './degolados_parque.js';
+import { damasFora } from './damas.js';
 import { paredao, depositoAgua, traseiras } from './degolados_ruas.js';
 
 const W = rgb(0xf6f3eb), CAP = rgb(0xe6e2d8), AM = rgb(0xe4a41a), PED = rgb(0xb3a88f), PEDE = rgb(0x8f8570), CIN = rgb(0x9b9a94), CINE = rgb(0x5d6265), FER = rgb(0x24272a), MAD = rgb(0x6d4a30), BRO = rgb(0x5c5136), PTO = rgb(0x17191b), TELHA = rgb(0xb8623c), VDE = rgb(0x1f4a33), GALV = rgb(0xa9aeb0), TIJ = rgb(0xb4582f);
@@ -17,7 +18,7 @@ export const muro = (L, h, o = {}) => { for (let i = 0; i + 1 < L.length; i++) w
 export const agua = (V, c = TELHA) => { const g = BT.at(ox + V[0][0], oz + V[0][1]), P = V.map(([u, v, y]) => [ox + u, y, oz + v]), s = (a, b) => a.map((q, i) => q - b[i]), p = s(P[1], P[0]), q = s(P[3], P[0]), L = Math.hypot(...p), l = Math.hypot(...q); let n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]]; const m = Math.hypot(...n) * Math.sign(n[1] || 1); n = n.map(e => e / m); const e = (u, v) => ({ aF: [u, v, 0, 5], aB: [0, 0, 0, .5] }), a = [e(0, l), e(L, l), e(L, 0), e(0, 0)]; m > 0 ? g.quad(...P, c, ...a, n) : g.quad(P[3], P[2], P[1], P[0], c, a[3], a[2], a[1], a[0], n); };
 
 export function degolados() {
-  [ox, oz] = N.o; w.semMatoN = semMatoN; igreja(); entrada(); jardimPublico(); parqueVerde(); torre(); fonte(); repuxo(); junta(); muros(); lar(); cruzamentos(); cemiterio(); campoJogos(); ponte(); paredao(); depositoAgua(); traseiras();
+  [ox, oz] = N.o; w.semMatoN = semMatoN; igreja(); entrada(); jardimPublico(); parqueVerde(); torre(); fonte(); repuxo(); junta(); muros(); lar(); cruzamentos(); cemiterio(); campoJogos(); ponte(); paredao(); depositoAgua(); traseiras(); damasFora();
   const [x, z] = X(88, 60); w.degolados = { x, z, y: w.H(x, z) }; w.marcos?.push({ n: 'Degolados', x, z, r: 60 });
 }
 
@@ -78,8 +79,21 @@ function fonte() {
   const yP = T0(...V(3.9, 1.1)) + 2.55; for (const b of [0, 2.3]) viga([...V(-.4, b), yP], [...V(8.2, b), yP], .1, MAD); for (let i = 0; i < 11; i++) viga([...V(i * .78, -.4), yP + .12], [...V(i * .78, 2.7), yP + .12], .05, MAD); for (let i = 0; i < 9; i++) { const [u, v] = V(i * .95 + .2, .5 + hash(i, 3) * 1.3); caixa(u, v, yP + .1, 1.2, .28 + hash(i, 5) * .2, 1.7, r + hash(i, 1), rgb(i % 2 ? 0x55752f : 0x688a3a)); }
   for (const a of [1.6, 5]) w.bench(...X(...V(a, 1.2)), r);
 }
-function repuxo() {      // repuxo redondo do largo, de um azul claro
-  const c = [69.3, -81], y = T0(...c) + .07, Z = rgb(0x8fc4de), A = [.42, .66, .7]; torno(...c, y - .2, [[3, 0], [3, .62], [2.7, .66], [2.62, .3], [0, .3]], 28, Z); torno(...c, y + .32, [[2.64, 0], [0, .02]], 24, rgb(0x5fa3b8)); torno(...c, y, [[.5, 0], [.42, .7], [.9, .95], [.95, 1.02], [.2, .98], [.14, 1.5], [0, 1.55]], 14, W); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, b = (i + 1) / 14 * TAU; trava(X(c[0] + Math.cos(a) * 2.8, c[1] + Math.sin(a) * 2.8), X(c[0] + Math.cos(b) * 2.8, c[1] + Math.sin(b) * 2.8), y + .5, .2); }
+function repuxo() {      // a ilha do largo: calçada branca miúda com lancil cinzento, o tanque redondo de azul claro, dois bancos, duas ameixoeiras e a pedra ao alto
+  const c = [69.3, -81], t = [.732, .681], n = [-.681, .732], P = (s, e) => [c[0] + t[0] * s + n[0] * e, c[1] + t[1] * s + n[1] * e], M = 40, A = 10.2, B = 4.5, r = rumo(P(0, 0), P(1, 0));
+  const Q = Array.from({ length: M }, (_, i) => { const a = i / M * TAU, C = Math.cos(a), S = Math.sin(a); return P(Math.sign(C) * Math.abs(C) ** 1.12 * A, Math.sign(S) * Math.abs(S) ** 1.25 * B); }), alto = (x, z) => w.T0(x, z) + .2, W3 = Q.map(p => X(...p)); w.fill([W3]);
+  w.drape(w.CT.at(...X(...c)), [W3], .2, rgb(0xd9d3c4), p => ({ aA: [p[0] + 7e3, p[1] + 7e3, 99, 0], aK: 3 })); pisoN(W3, alto); semMatoN(W3);
+  Q.forEach((p, i) => { const q = Q[(i + 1) % M], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; caixa(...m, T0(...m) - .1, comp(p, q) + .03, .31, .16, rumo(p, q), rgb(i % 2 ? 0x8d9094 : 0x979a9d)); });
+  const y = T0(...c) + .16, N = 44, PD = rgb(0xc9ae8b), Z = rgb(0x7cc0ea); torno(...c, y - .3, [[3.06, 0], [3.06, .42], [2.98, .44]], N, PD); torno(...c, y, [[2.93, .1], [2.9, .84]], N, W); torno(...c, y + .84, [[3, 0], [3.05, .05], [3.05, .13], [3, .17], [2.62, .17], [2.58, .13], [2.58, .02]], N, PD); torno(...c, y + .52, [[2.57, 0], [0, .012]], N, rgb(0x6f9a94)); { const V = (a, h) => [ox + c[0] + Math.cos(a) * 2.58, y + h, oz + c[1] + Math.sin(a) * 2.58], g = DT.at(...X(...c)); for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU; g.quad(V(a, .45), V(b, .45), V(b, .99), V(a, .99), Z, pb, pb, pb, pb, [-Math.cos(a), 0, -Math.sin(a)]); } }
+  for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, b = (i + 1) / 18 * TAU; trava(X(c[0] + Math.cos(a) * 2.95, c[1] + Math.sin(a) * 2.95), X(c[0] + Math.cos(b) * 2.95, c[1] + Math.sin(b) * 2.95), y + 1, .1); }
+  for (const s of [-1, 1]) { const p = P(s * 4.7, .2), a = Math.atan2(-t[0] * s, -t[1] * s); w.benches.push([...X(...p), a]); bancoRipas(p, a); const v = P(s * 6.35, 0), k = r; caixa(...v, T0(...v) + .1, 1.25, .15, 1.25, k, rgb(0x5a4636)); for (const [d, e, L, D] of [[.62, 0, .06, 1.3], [-.62, 0, .06, 1.3], [0, .62, 1.3, .06], [0, -.62, 1.3, .06]]) { const m = P(s * 6.35 + d, e); caixa(...m, T0(...m) + .1, L, .165, D, k, rgb(0x9a7a62)); } }
+  { const p = P(8.35, .1), h = T0(...p) + .15; torno(...p, h - .1, [[.27, 0], [.29, .28], [.27, .6], [.21, .92], [.1, 1.12], [0, 1.15]], 7, rgb(0xd3ccbd)); torno(p[0] + .07, p[1] + .05, h - .1, [[.22, 0], [.24, .35], [.2, .75], [.1, .98], [0, 1]], 6, rgb(0xc4bcab)); trava(X(p[0] - .1, p[1]), X(p[0] + .1, p[1]), h + 1.1, .2); }
+  for (const [s, e, l] of [[-.6, 3.72, .55], [1.1, 3.6, .34]]) { const p = P(s, e), h = T0(...p) + .19; caixa(...p, h, l, .022, l * .8, r, rgb(0x5a3a2a)); for (let i = 0; i < 5; i++) caixa(...P(s - l * .4 + i * l * .2, e), h + .02, .02, .008, l * .7, r, rgb(0x2a1c16)); }
+}
+// banco de ripas de madeira com pés de ferro, como os do largo: a é para onde se fica virado
+function bancoRipas(p, a) {
+  const y = HH(...p), C = Math.cos(a), S = Math.sin(a), Q = (u, d) => [p[0] + u * C + d * S, p[1] - u * S + d * C], RI = rgb(0x4a3a32); for (let i = 0; i < 5; i++) viga([...Q(-.85, .2 - i * .095), y + .43 - (i > 3 ? .01 : 0)], [...Q(.85, .2 - i * .095), y + .43 - (i > 3 ? .01 : 0)], .062, RI); for (let i = 0; i < 5; i++) viga([...Q(-.85, -.25 - i * .045), y + .52 + i * .088], [...Q(.85, -.25 - i * .045), y + .52 + i * .088], .062, RI);
+  for (const u of [-.6, .6]) { viga([...Q(u, .22), y], [...Q(u, .16), y + .4], .045, FER); viga([...Q(u, -.34), y], [...Q(u, -.14), y + .4], .045, FER); viga([...Q(u, .22), y + .39], [...Q(u, -.24), y + .39], .04, FER); viga([...Q(u, -.22), y + .4], [...Q(u, -.47), y + .92], .04, FER); } trava(X(...Q(-.75, -.15)), X(...Q(.75, -.15)), y + .5, .2);
 }
 
 // ---------- Junta de Freguesia: mastros, canteiro com cerca em X, brasões de azulejo, coração das tampinhas; o mural do sobreiro

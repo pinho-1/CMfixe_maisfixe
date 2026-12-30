@@ -110,6 +110,8 @@ export async function loadWorld(scene, onp, small = false) {
   const cimo = (e, t) => e.tel.y([e.ax + e.dx * t, e.az + e.dz * t]);   // altura do telhado por cima da parede e, a t metros do começo
   // Empurra um círculo para fora das paredes. Devolve a normal do último contacto.
   const hit = { n: 0, x: 0, z: 0, px: 0, pz: 0 };
+  // tira uma parede do caminho (casas com interior). O telhado também sai: uma parede com telhado trava pela altura dele, e não por e.top
+  w.abate = e => { e.top = -Infinity; e.tel = null; };
   w.push = (x, z, r, y = -1e9) => {
     hit.n = 0; hit.px = x; hit.pz = z; const a = grid.get(key(ids(x), ids(z))); if (!a) return hit;
     for (const e of a) {

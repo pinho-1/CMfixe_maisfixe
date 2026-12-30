@@ -72,7 +72,7 @@ export class Boutique extends Sala {
     };
     // substitui apenas a aresta maciça da parede F[3] do prédio 1650, deixando a porta da Boutique aberta e a Pastelaria Periquito intacta
     const tel = w.boutiqueEdge?.tel;
-    if (w.boutiqueEdge) w.boutiqueEdge.top = -Infinity;
+    if (w.boutiqueEdge) w.abate(w.boutiqueEdge);
     A(0, -.08, PORTA[0] - .06, -.08, 9.8, -9, .08);
     const resto = A(PORTA[1] + .06, -.08, F.L, -.08, 9.8, -9, .08);
     if (tel) resto.tel = tel;

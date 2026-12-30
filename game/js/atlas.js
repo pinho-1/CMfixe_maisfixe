@@ -89,6 +89,26 @@ export function details(S) {
   A.add('malha', 128, 128, (c, w, h) => { c.fillStyle = G(232); for (let i = 0; i < 128; i += 12.8) { c.fillRect(i, 0, 2.2, h); c.fillRect(0, i, w, 2.2); } }, 2);   // rede de malha quadrada e fina
   A.add('mesh', 128, 128, (c, w, h) => { c.strokeStyle = G(226); c.lineWidth = 2.4; for (let i = -128; i < 256; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 128, 128); c.moveTo(i + 128, 0); c.lineTo(i, 128); c.stroke(); } R(c, 0, 0, w, 4, G(235)); }, 2);
   A.add('hex', 128, 128, (c, w, h) => { c.strokeStyle = G(228); c.lineWidth = 2.2; const dx = 16, rh = 128 / 12, a = rh / 3; for (let j = -1; j <= 13; j++) for (let i = -1; i <= 8; i++) { const cx = i * dx + (j & 1 ? dx / 2 : 0), cy = j * rh; c.beginPath(); c.moveTo(cx, cy - 2 * a); c.lineTo(cx + dx / 2, cy - a); c.lineTo(cx + dx / 2, cy + a); c.lineTo(cx, cy + 2 * a); c.lineTo(cx - dx / 2, cy + a); c.lineTo(cx - dx / 2, cy - a); c.closePath(); c.stroke(); } R(c, 0, 0, w, 4, G(238)); }, 2);
+  // gradeamento de painel 3D eletrossoldado (arame 5 mm, passo 55 mm, vincos horizontais em V e pontas defensivas de 25 mm no topo)
+  A.add('grade3d', 192, 192, (c, w, h) => {
+    // arames verticais espaçados regularmente, subindo até às pontas defensivas no topo (y = 0..12)
+    for (let x = 4; x < w; x += 8) {
+      R(c, x - 1.2, 0, 2.4, h, G(236));
+      R(c, x + .8, 0, .9, h, G(155));
+    }
+    // travessas horizontais regulares (a primeira a y=12 deixa as pontas defensivas salientes por cima!)
+    for (const y of [12, 62, 86, 110, 162, 184]) {
+      R(c, 0, y, w, 2.6, G(242));
+      R(c, 0, y + 2.4, w, 1.1, G(148));
+    }
+    // dois vincos horizontais em V característicos do painel 3D (superior e inferior, com realce claro/sombra)
+    for (const yc of [36, 136]) {
+      R(c, 0, yc - 9, w, 2.4, G(224));
+      R(c, 0, yc - 1.5, w, 3.4, G(252)); // vértice saliente do vinco em V
+      R(c, 0, yc + 1.9, w, 2.0, G(135)); // sombra sob o vinco em V
+      R(c, 0, yc + 8, w, 2.4, G(224));
+    }
+  }, 3);
   A.add('cob', 128, 64, (c, w, h, p) => { R(c, -p, -p, w + 2 * p, h + 2 * p, '#f2f0ea'); for (let x = 0; x < w; x += 32) for (let y = 0; y < h; y += 32) { R(c, x + 4, y + 4, 24, 24, '#5d5a52'); R(c, x + 4, y + 4, 24, 5, '#33312c'); c.save(); c.translate(x + 16, y + 16); c.rotate(Math.PI / 4); R(c, -15, -2.5, 30, 5, '#f4f2ec'); R(c, -2.5, -15, 5, 30, '#e4e1d9'); c.restore(); } }, 3);
   // ---------- pequenas coisas das fachadas
   A.add('ac', 92, 64, (c, w, h, p) => { R(c, -p, -p, w + 2 * p, h + 2 * p, '#e9e8e2'); circ(c, 34, 32, 26, '#8f908b'); circ(c, 34, 32, 23, '#4d4f4d'); for (let i = 0; i < 6; i++) { c.strokeStyle = '#c9cac5'; c.lineWidth = 2; c.beginPath(); c.arc(34, 32, 4 + i * 4, 0, TAU); c.stroke(); } R(c, 66, 6, 2, 52, '#b5b5ae'); R(c, 72, 12, 14, 5, '#b9b9b2'); R(c, 0, 0, w, 3, '#fff'); });

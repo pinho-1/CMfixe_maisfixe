@@ -3,6 +3,7 @@ import { Fac } from './houses.js';
 import { E } from './mats.js';
 import { rgb, clamp, lerp, hash, TAU } from './util.js';
 import { aceso } from './entrar.js';
+import { estadioExtras } from './estadio_extra.js';
 
 // Estádio Capitão César Correia (S. C. Campomaiorense):
 // - Bancadas Oeste (central coberta + cabines de imprensa), Norte (coberta + escadas amarelas), Sul (descoberta verde/branco) e Este (riscas diagonais verde/branco + "SCC" + escadas amarelas).
@@ -161,7 +162,7 @@ export function estadio(baliza, cesto) {
   };
 
   // auxiliar para construir um túnel transitável por baixo de uma bancada reta f (d = -dBack até 0)
-  function tunelReto(f, u0, u1, dVom, dBack, yCeil, yTopBack, colBack, bandCol) {
+  function tunelReto(f, u0, u1, dVom, dBack, yCeil, yTopBack, colBack, bandCol, outOff = 0) {
     const P = (u, d) => [f.x(u, d), f.z(u, d)], g = f.g(BT), pOut = P((u0 + u1) / 2, -dBack - 1.2), hOut = Math.min(Y, w.H(...pOut));
     // chão em rampa contínua e suave desde o recinto interior (Y) até ao exterior (hOut)
     g.quad([f.x(u0, .2), Y + .01, f.z(u0, .2)], [f.x(u1, .2), Y + .01, f.z(u1, .2)], [f.x(u1, -dBack - 1.2), hOut + .02, f.z(u1, -dBack - 1.2)], [f.x(u0, -dBack - 1.2), hOut + .02, f.z(u0, -dBack - 1.2)], BC2, E14, E14, E14, E14, UP);
@@ -185,9 +186,8 @@ export function estadio(baliza, cesto) {
       mureteIncl(f, wIn, wOut, d0, d1, hOut - .5, yCeil + .95, Y + .95, BR);
       edge(P(u, d0), P(u, d1), yCeil + .95, .09);
     }
-    // lintel por cima da boca exterior do túnel
-    boxF(f, u0, u1, -dBack - .35, -dBack, yCeil, yTopBack, colBack, 'ftbk');
-    if (bandCol) f.box(DT, u0 - .15, u1 + .15, yCeil - .02, yCeil + .22, -dBack - .4, -dBack - .34, bandCol, 'f');
+    // friso verde por cima da boca exterior do túnel (rente à fachada, sem tapar o letreiro!) e colisão do lintel
+    if (bandCol) boxF(f, u0 - .15, u1 + .15, -dBack - outOff - .05, -dBack - outOff + .02, yCeil - .02, yCeil + .22, bandCol, 'ftblrk');
     edge(P(u0, -dBack - .15), P(u1, -dBack - .15), yTopBack, .15, yCeil - .08);
     // ligação pavimentada exterior curta
     chao(quadF(f, u0 - .3, u1 + .3, -dBack - 4.0, -dBack + .1), 15, rgb(0xc8c3b8), .082);
@@ -198,9 +198,12 @@ export function estadio(baliza, cesto) {
   // Coberta a verde-escuro, riscas verde/branco, 4 vomitórios + túnel azul oeste, cabine de imprensa e 2 torres de câmara
   // ============================================================================================
   const cantos = {};
+  let fC;
   {
-    const f = w.B.banc_c.F[15], L = f.L, U0 = 3, U1 = L - 3, N = 10, r = .44, D = 8.4, stepD = D / N, Htop = N * r;
+    const f = fC = w.B.banc_c.F[15], L = f.L, U0 = 3, U1 = L - 3, N = 10, r = .44, D = 8.4, stepD = D / N, Htop = N * r;
     const t0 = 48.0, t1 = 51.4, kOver = 6, dVom = kOver * stepD, dBack = 10.6, yCeil = Y + 2.55, yRoofB = Y + 7.2, yRoofF = Y + 8.4;
+    // zonas de expansão sob a bancada Oeste para o Ginásio (Sul) e Sala de Imprensa (Norte), mantendo os degraus 100% inalterados!
+    const gU0 = 16.1, gU1 = 30.5, iU0 = 69.2, iU1 = 83.2, dRoomIn = -5.4;
     cantos.cS = [f.x(U0, -dBack), f.z(U0, -dBack)]; cantos.cN = [f.x(U1, -dBack), f.z(U1, -dBack)];
     const g = f.g(BT), stairs = [18, 36, 46.4, 53.0, 65, 82]; // escadas amarelas (incluindo dos dois lados do túnel oeste!)
     const isStair = u => stairs.some(s => Math.abs(u - s) < .85);
@@ -228,9 +231,12 @@ export function estadio(baliza, cesto) {
     drawBand(U0, t0, 0);
     drawBand(t1, U1, 0);
     drawBand(t0, t1, kOver); // filas superiores a passar por cima do túnel oeste!
-    // superfícies transitáveis (rampas contínuas nos degraus + ponte transitável por cima do túnel)
-    addSlope(f, U0, t0, 0, -D, Y, Y + Htop, Y - .5);
-    addSlope(f, t1, U1, 0, -D, Y, Y + Htop, Y - .5);
+    // superfícies transitáveis (rampas contínuas nos degraus + pontes por cima do túnel e das salas sob a bancada)
+    for (const [a, b] of [[U0, gU0 + .1], [gU1 - .1, t0], [t1, iU0 + .1], [iU1 - .1, U1]]) addSlope(f, a, b, 0, -D, Y, Y + Htop, Y - .5);
+    for (const [a, b] of [[gU0 - .1, gU1 + .1], [iU0 - .1, iU1 + .1]]) {
+      addSlope(f, a, b, 0, dRoomIn, Y, Y + (-dRoomIn / D) * Htop, Y - .5);
+      addSlope(f, a, b, dRoomIn + .2, -D, Y + (-(dRoomIn + .2) / D) * Htop, Y + Htop, Y + 2.35);
+    }
     addSlope(f, t0, t1, -dVom, -D, Y + kOver * r, Y + Htop, Y + 2.35);
 
     // muretes brancos inclinados nos outros 4 acessos/vomitórios (foto 6)
@@ -245,18 +251,24 @@ export function estadio(baliza, cesto) {
       edge([f.x(u, 0), f.z(u, 0)], [f.x(u, -dBack), f.z(u, -dBack)], Y + Htop + 1.2, .18);
     }
 
-    // edifício de apoio atrás da bancada Oeste (dividido para deixar passar o túnel azul oeste!)
-    for (const [a, b] of [[U0, t0], [t1, U1]]) {
+    // edifício de apoio atrás da bancada Oeste (aberto em baixo no túnel oeste, no Ginásio e na Sala de Imprensa!)
+    for (const [a, b] of [[U0, gU0], [gU1, t0], [t1, iU0], [iU1, U1]]) {
       vol(f, a, b, -dBack, -D - .2, Y - 1.2, Y + Htop + .4, BR, 0, { H: 1.0, band: VG, top: 10, tcol: GREY });
       edge([f.x(a, -dBack), f.z(a, -dBack)], [f.x(b, -dBack), f.z(b, -dBack)], Y + Htop + .6, .18);
       edge([f.x(a, -D - .15), f.z(a, -D - .15)], [f.x(b, -D - .15), f.z(b, -D - .15)], Y + Htop + 1.1, .15, Y + Htop - .5);
     }
+    for (const [a, b] of [[gU0, gU1], [iU0, iU1]]) {
+      edge([f.x(a, -D - .15), f.z(a, -D - .15)], [f.x(b, -D - .15), f.z(b, -D - .15)], Y + Htop + 1.1, .15, Y + Htop - .5);
+    }
     // cobertura do edifício de apoio sobre a zona do túnel oeste
     boxF(f, t0, t1, -dBack, -D - .2, yCeil, Y + Htop + .4, BR, 'ftbk');
-    // fachada traseira com janelas e letreiro verde/branco
+    // fachada traseira com janelas (pulando as zonas das salas semicirculares do Ginásio e Sala de Imprensa) e letreiro verde/branco
     const bkC = new Fac(w, [f.x(U1, -dBack), f.z(U1, -dBack)], [f.x(U0, -dBack), f.z(U0, -dBack)]);
-    row(bkC, 'winF', BR, 5, 2, bkC.L / 2 - 4, Y + 1.7, 1.8, 1.15);
-    row(bkC, 'winF', BR, 5, bkC.L / 2 + 4, bkC.L - 2, Y + 1.7, 1.8, 1.15);
+    // em bkC: u_bk = U1 - u_f; Sala de Imprensa ocupa u_f = 69.2..83.2 -> u_bk ≈ 14.5..28.5; Ginásio ocupa u_f = 16.0..30.6 -> u_bk ≈ 67.1..81.7
+    row(bkC, 'winF', BR, 5, 2, 13.5, Y + 1.7, 1.8, 1.15);
+    row(bkC, 'winF', BR, 5, 30, bkC.L / 2 - 4, Y + 1.7, 1.8, 1.15);
+    row(bkC, 'winF', BR, 5, bkC.L / 2 + 4, 65.5, Y + 1.7, 1.8, 1.15);
+    row(bkC, 'winF', BR, 5, 83, bkC.L - 2, Y + 1.7, 1.8, 1.15);
     sg(bkC, 'h_est', bkC.L / 2, Y + 3.45, 16, .09);
 
     // TÚNEL AZUL OESTE (liga diretamente ao caminho de (581.4,-100)!)
@@ -388,14 +400,14 @@ export function estadio(baliza, cesto) {
 
     // TÚNEL AZUL ESTE (no extremo SE da bancada Este, com acesso direto às escadas!)
     const dBackE = 9 * stepD;
-    tunelReto(f, t0, t1, dVom, dBackE, yCeil, Y + 9 * r + 1.15, BR, VG);
+    tunelReto(f, t0, t1, dVom, dBackE, yCeil, Y + 9 * r + 1.15, BR, VG, .35);
   }
 
   // ============================================================================================
   // 3. BANCADAS CURVAS: NORTE (banc_n, coberta verde, foto 3) e SUL (banc_s, descoberta, foto 4 & 5)
   // ============================================================================================
   function curvaBancada(b, cfg) {
-    const { N, r, roof, tunSlice, stairSlices, greenRows, rearSign, extraVom } = cfg;
+    const { N, r, roof, tunSlice, stairSlices, greenRows, rearSign, extraVom, room } = cfg;
     let angs = b.P.map(q => Math.atan2(q[1] - c.z, q[0] - c.x));
     const m = Math.atan2(b.cz - c.z, b.cx - c.x);
     angs = angs.map(v => { v -= m; while (v > Math.PI) v -= TAU; while (v < -Math.PI) v += TAU; return v; });
@@ -429,16 +441,44 @@ export function estadio(baliza, cesto) {
           fS.box(DT, .15, fS.L - .15, Y + (k + 1) * r, Y + (k + 1) * r + .24, -.16, .16, k % 2 ? VG : BR, 'ft');
         }
       }
-      // superfície transitável da fatia (ou ponte acima do túnel)
-      const polyAll = [i0, i1, q1, q0];
+      // superfície transitável da fatia (com sobreposição tangencial de 8 cm para nunca haver fresta entre fatias!)
+      const padQ = (a, b, c2, d2, e = .08) => {
+        const ex = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / l * e, (q[1] - p[1]) / l * e]; };
+        const e0 = ex(a, b), e1 = ex(d2, c2);
+        return [[a[0] - e0[0], a[1] - e0[1]], [b[0] + e0[0], b[1] + e0[1]], [c2[0] + e1[0], c2[1] + e1[1]], [d2[0] - e1[0], d2[1] - e1[1]]];
+      };
+      const polyAll = padQ(i0, i1, q1, q0);
       const yRad = ([x, z]) => {
         const rr = Math.hypot(x - c.x, z - c.z);
         return Y + clamp((rr - rMid) / (rOut - rMid || 1), 0, 1) * (N * r);
       };
       if (!inTun) {
-        w.addTeto(polyAll, yRad, Y - .5);
-        // muro traseiro branco com faixa verde-escura no topo
-        w.wallRun(...q0, ...q1, yt, .26, BR, 0, { cap: VG, lvl: 0 });
+        const inRoom = room && i >= room.slStart && i < room.slEnd;
+        const isRoomDoor = room && i === room.doorSl;
+        if (inRoom) {
+          // bancada inalterada por cima, mas separada em 2 superfícies para quem está na sala debaixo não saltar para cima dos degraus!
+          const m0 = P(A3, room.tRoom), m1 = P(B3, room.tRoom);
+          const m0b = P(A3, room.tRoom - .03), m1b = P(B3, room.tRoom - .03);
+          w.addTeto(padQ(i0, i1, m1, m0), yRad, Y - .5);
+          w.addTeto(padQ(m0b, m1b, q1, q0), yRad, Y + room.tRoom * N * r - .35);
+        } else {
+          w.addTeto(polyAll, yRad, Y - .5);
+        }
+        if (isRoomDoor) {
+          // entrada sob a bancada (Bar Sul / Rouparia): abre só o vão inferior abaixo do teto da sala, mantendo a bancada intacta!
+          const outDoor = [(q0[0] + q1[0]) / 2 - nx * 1.1, (q0[1] + q1[1]) / 2 - nz * 1.1];
+          const iA = P(R[room.slStart], room.tRoom), iB = P(R[room.slEnd], room.tRoom);
+          const yRoomF = Math.max(w.H(...outDoor), w.H(...iA), w.H(...iB), w.H((iA[0] + iB[0]) / 2, (iA[1] + iB[1]) / 2)) + .05;
+          const yDoorCeil = yRoomF + 2.34;
+          const fb = new Fac(w, q0, q1);
+          boxF(fb, 0, fb.L, -.16, .16, yDoorCeil, yt, BR, 'ftbk');
+          fb.box(DT, -.1, fb.L + .1, yt - .18, yt + .04, -.2, .2, VG, 'ftblr');
+          fb.box(DT, -.1, fb.L + .1, yDoorCeil - .04, yDoorCeil + .16, -.2, .2, VG, 'ftblr');
+          edge(q0, q1, yt, .16, yDoorCeil - .08);
+        } else {
+          // muro traseiro branco com faixa verde-escura no topo
+          w.wallRun(...q0, ...q1, yt, .26, BR, 0, { cap: VG, lvl: 0 });
+        }
         // segundo vomitório visual branco inclinado (Bancada Sul, foto 4)
         if (extraVom === i) {
           const tv = .55, ev0 = P(A3, tv), ev1 = P(B3, tv), yBack = Y + tv * N * r + .9, yFr = Y + .9, th = .12;
@@ -524,13 +564,13 @@ export function estadio(baliza, cesto) {
       const s = b.F.slice(2, 7).sort((p2, q2) => q2.L - p2.L)[0];
       if (s) sg(s, 'h_est', s.L / 2, Y + 2.8, Math.min(17, s.L - 1), .18);
     }
-    return [P(R[0], 1), P(R[R.length - 1], 1)];
+    return { ends: [P(R[0], 1), P(R[R.length - 1], 1)], R };
   }
 
-  // Bancada Norte (coberta, 10 degraus, escadas amarelas, túnel azul norte na fatia 11)
-  const [nW, nE] = curvaBancada(w.B.banc_n, { N: 10, r: .44, roof: true, tunSlice: 11, stairSlices: [2, 6, 10, 12, 17, 21], greenRows: false, rearSign: false });
-  // Bancada Sul (descoberta, 8 degraus verde/branco, 2 vomitórios, túnel azul sul na fatia 9)
-  const [sE, sW] = curvaBancada(w.B.banc_s, { N: 8, r: .42, roof: false, tunSlice: 9, stairSlices: [8, 10, 16], greenRows: true, rearSign: true, extraVom: 16 });
+  // Bancada Norte (coberta, 10 degraus, escadas amarelas, túnel azul norte na fatia 11, rouparia debaixo das fatias 6..7)
+  const { ends: [nW, nE], R: bnR } = curvaBancada(w.B.banc_n, { N: 10, r: .44, roof: true, tunSlice: 11, stairSlices: [2, 6, 10, 12, 17, 21], greenRows: false, rearSign: false, room: { slStart: 6, slEnd: 8, doorSl: 7, tRoom: .60 } });
+  // Bancada Sul (descoberta, 8 degraus verde/branco, 2 vomitórios, túnel azul sul na fatia 9, bar compacto debaixo da fatia 17)
+  const { ends: [sE, sW], R: bsR } = curvaBancada(w.B.banc_s, { N: 8, r: .42, roof: false, tunSlice: 9, stairSlices: [8, 10, 16], greenRows: true, rearSign: true, extraVom: 16, room: { slStart: 17, slEnd: 18, doorSl: 17, tRoom: .62 } });
 
   // ============================================================================================
   // 4. DELINEADO A VERDE — Redes hexagonais exteriores (3 m) a fechar os 4 vãos entre bancadas
@@ -623,4 +663,9 @@ export function estadio(baliza, cesto) {
       }
     }
   }
+
+  // ============================================================================================
+  // 8. EXTRAS DO ESTÁDIO (arbustos, pista RC, petanca, ginásio, sala de imprensa, bar sul, rouparia e portão Rua Dom Dinis)
+  // ============================================================================================
+  estadioExtras({ c, p, Y, pt, fC, bnR, bsR, boxF, edge });
 }

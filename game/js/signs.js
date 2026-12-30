@@ -86,6 +86,88 @@ const cutLogo = (c, w, h) => {
   c.textAlign = 'left';
   c.fillText('estética & bem-estar', tx0 + tw + h * .28, h * .53);
 };
+// Painel branco da sala de imprensa do estádio: triângulos vermelhos, círculos de contorno cinzento e listras verticais amarelas e bordôs
+const painelImprensa = (c, w, h) => {
+  c.fillStyle = '#ffffff';
+  c.fillRect(0, 0, w, h);
+  // listras verticais amarelas e bordôs distribuídas em pares limpos pelo fundo branco
+  const stepX = w / 8;
+  for (let i = 0; i < 8; i++) {
+    const x = i * stepX + 12;
+    c.fillStyle = '#e5b822';
+    c.fillRect(x, 0, 7, h);
+    c.fillStyle = '#6e1828';
+    c.fillRect(x + 11, 0, 7, h);
+  }
+  // padrão regular de triângulos vermelhos e círculos de contorno cinzento sobre o branco
+  const cols = 8, rows = 4;
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const cx = (col + .62) * (w / cols), cy = (r + .5) * (h / rows);
+      if ((r + col) % 2 === 0) {
+        // triângulo vermelho preenchido
+        const s = 15, up = (r % 2 === 0) ? 1 : -1;
+        c.fillStyle = '#cf1e28';
+        c.beginPath();
+        c.moveTo(cx, cy - s * up);
+        c.lineTo(cx + s * .95, cy + s * .75 * up);
+        c.lineTo(cx - s * .95, cy + s * .75 * up);
+        c.closePath();
+        c.fill();
+      } else {
+        // círculo de contorno cinzento
+        c.strokeStyle = '#8a9096';
+        c.lineWidth = 3.2;
+        c.beginPath();
+        c.arc(cx, cy, 13.5, 0, Math.PI * 2);
+        c.stroke();
+      }
+    }
+  }
+  c.strokeStyle = '#d4d8dc';
+  c.lineWidth = 4;
+  c.strokeRect(2, 2, w - 4, h - 4);
+};
+// Placa branca com emblema circular (listras verticais vermelho/branco + galgo) do portão Norte (Rua Dom Dinis)
+const escudoScc = (c, w, h) => {
+  c.fillStyle = '#f4f3ee';
+  c.fillRect(0, 0, w, h);
+  c.strokeStyle = '#c8c7c0';
+  c.lineWidth = 3;
+  c.strokeRect(2, 2, w - 4, h - 4);
+  const cx = w / 2, cy = h / 2, r = Math.min(w, h) * .36;
+  // aro metálico exterior do emblema circular
+  c.beginPath(); c.arc(cx, cy, r + 6, 0, Math.PI * 2); c.fillStyle = '#8b8d8e'; c.fill();
+  c.beginPath(); c.arc(cx, cy, r + 3, 0, Math.PI * 2); c.fillStyle = '#d8b454'; c.fill();
+  // interior circular às riscas verticais vermelhas e brancas
+  c.save();
+  c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.clip();
+  c.fillStyle = '#f7f6f1'; c.fillRect(cx - r, cy - r, r * 2, r * 2);
+  c.fillStyle = '#c42428';
+  const sw = r * 2 / 7;
+  for (let i = 0; i < 7; i += 2) c.fillRect(cx - r + i * sw, cy - r, sw, r * 2);
+  c.restore();
+  c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.strokeStyle = '#2d3033'; c.lineWidth = 2.4; c.stroke();
+  // faixa horizontal clara + silhueta de galgo em corrida ao centro
+  c.fillStyle = '#eef0ec';
+  c.fillRect(cx - r - 5, cy - 9, (r + 5) * 2, 18);
+  c.strokeStyle = '#3c4044'; c.lineWidth = 2;
+  c.strokeRect(cx - r - 5, cy - 9, (r + 5) * 2, 18);
+  c.fillStyle = '#34383c';
+  c.beginPath();
+  c.moveTo(cx - r + 2, cy + 5);
+  c.lineTo(cx - r * .55, cy - 1);
+  c.lineTo(cx + r * .35, cy - 5);
+  c.lineTo(cx + r * .72, cy - 7);
+  c.lineTo(cx + r * .92, cy - 4);
+  c.lineTo(cx + r * .62, cy - 1);
+  c.lineTo(cx + r * .78, cy + 6);
+  c.lineTo(cx + r * .48, cy + 2);
+  c.lineTo(cx - r * .25, cy + 3);
+  c.lineTo(cx - r * .62, cy + 7);
+  c.closePath();
+  c.fill();
+};
 // Edifícios de referência: [chave, texto, estilo]
 const HERO = [
   ['h_cut', '', { w: 720, h: 76, bg: '#f6f6f3', pre: cutLogo }],
@@ -97,7 +179,8 @@ const HERO = [
   ['h_galp', 'galp', { w: 220, h: 90, bg: '#f26a1b', fg: '#ffffff', f: 't' }], ['h_sauto', 'serviço auto', { w: 460, h: 74, bg: '#f26a1b', fg: '#ffffff', f: 't', bd: '#1f5b3a' }], ['h_fds', 'Fim de semana + desconto', { w: 460, h: 80, bg: '#f7c915', fg: '#3a2c86', f: 'b' }], ['h_preco', '95   1,739\nG    1,612', { w: 180, h: 110, bg: '#15181a', fg: '#ffb43a' }], ['h_delta', 'Delta Cafés', { w: 440, h: 110, bg: '#c4122a', fg: '#ffffff', f: 'e' }], ['h_deltar', 'Delta Cafés', { w: 440, h: 100, fg: '#c4122a', f: 'e' }], ['h_par', 'Delta Cafés      Delta Cafés', { w: 512, h: 34, bg: '#b9101f', fg: '#ffffff', f: 'e' }],
   ['h_gnr', 'GUARDA NACIONAL REPUBLICANA', { w: 560, h: 46, bg: '#f3f1ea', fg: '#1d3b2a' }], ['h_gnr2', 'GNR', { w: 150, h: 80, bg: '#1e5a37', fg: '#ffffff', bd: '#e8c64a' }], ['h_cult', 'CENTRO CULTURAL', { w: 620, h: 70, fg: '#3a332b', f: 'e' }], ['h_nab', 'NABEIRO', { w: 420, h: 84, fg: '#1f7a43', f: 'b', st: '' }], ['h_tec', 'TecniDelta', { w: 360, h: 84, bg: '#5d7280', fg: '#ffffff' }],
   ['h_cub', 'CAFÉS CUBANO', { w: 560, h: 84, fg: '#e2b53c', f: 'e' }], ['h_esc', 'ESCOLA SECUNDÁRIA DE CAMPO MAIOR', { w: 640, h: 48, bg: '#eef2f5', fg: '#1d3f6c' }], ['h_cesc', 'CENTRO ESCOLAR\nCOMENDADOR RUI NABEIRO', { w: 520, h: 100, bg: '#f7f5ee', fg: '#39424a' }], ['h_pisc', 'PISCINAS MUNICIPAIS', { w: 480, h: 58, bg: '#f7f7f4', fg: '#0f6d9c' }], ['h_pcob', 'PISCINA COBERTA', { w: 440, h: 58, fg: '#0f6d9c' }],
-  ['h_pav', 'PAVILHÃO RUI NABEIRO', { w: 420, h: 40, fg: '#3f4448' }], ['h_est', 'ESTÁDIO CAPITÃO CÉSAR CORREIA', { w: 640, h: 56, bg: '#f7f8f5', fg: '#1b5e36' }], ['h_scc', 'S. C. CAMPOMAIORENSE', { w: 460, h: 56, bg: '#1b5e36', fg: '#ffffff' }], ['h_bomb', 'BOMBEIROS VOLUNTÁRIOS DE CAMPO MAIOR', { w: 640, h: 48, bg: '#f7f5ee', fg: '#b5151f' }], ['h_hotel', 'HOTEL CAMPO MAIOR', { w: 460, h: 64, fg: '#3a3f44', f: 'e' }], ['h_cc', 'CENTRO COMUNITÁRIO', { w: 440, h: 52, fg: '#1d4f9c' }],
+  ['h_pav', 'PAVILHÃO RUI NABEIRO', { w: 420, h: 40, fg: '#3f4448' }], ['h_est', 'ESTÁDIO CAPITÃO CÉSAR CORREIA', { w: 640, h: 56, bg: '#f7f8f5', fg: '#1b5e36' }], ['h_scc', 'S. C. CAMPOMAIORENSE', { w: 460, h: 56, bg: '#1b5e36', fg: '#ffffff' }],
+  ['h_imprensa', '', { w: 640, h: 280, bg: '#ffffff', pre: painelImprensa }], ['h_escudo_scc', '', { w: 120, h: 140, bg: '#f4f3ee', pre: escudoScc }], ['h_bar_est', 'BAR DO ESTÁDIO', { w: 340, h: 56, bg: '#1b5e36', fg: '#ffffff' }], ['h_ginasio', 'GINÁSIO', { w: 260, h: 56, bg: '#1f2326', fg: '#f4f5f2' }], ['h_sala_imp', 'SALA DE IMPRENSA', { w: 380, h: 56, bg: '#f7f8f5', fg: '#6e1828', bd: '#6e1828' }], ['h_rouparia', 'ROUPARIA', { w: 280, h: 56, bg: '#1b5e36', fg: '#ffffff' }], ['h_bomb', 'BOMBEIROS VOLUNTÁRIOS DE CAMPO MAIOR', { w: 640, h: 48, bg: '#f7f5ee', fg: '#b5151f' }], ['h_hotel', 'HOTEL CAMPO MAIOR', { w: 460, h: 64, fg: '#3a3f44', f: 'e' }], ['h_cc', 'CENTRO COMUNITÁRIO', { w: 440, h: 52, fg: '#1d4f9c' }],
   ['h_tur', 'POSTO DE TURISMO', { w: 400, h: 52, bg: '#f4efe2', fg: '#7a3a1c', f: 'e' }], ['h_lojac', 'LOJA DO CIDADÃO', { w: 400, h: 52, fg: '#20466f' }], ['h_cam', 'CÂMARA MUNICIPAL', { w: 400, h: 44, fg: '#4a4238', f: 'e' }], ['h_mus', 'MUSEU ABERTO', { w: 360, h: 50, fg: '#5a4630', f: 'e' }], ['h_lag', 'LAGAR MUSEU', { w: 320, h: 50, fg: '#5a4630', f: 'e' }], ['h_bib', 'BIBLIOTECA MUNICIPAL', { w: 420, h: 48, fg: '#5a4630', f: 'e' }],
   ['h_despt', 'O Despertar', { w: 420, h: 112, fg: '#d8402a', f: 'c', st: '' }], ['h_jinf', 'JARDIM DE INFÂNCIA', { w: 380, h: 40, fg: '#4a4f55' }], ['h_scm', 'Santa Casa da Misericórdia\nde\nCAMPO MAIOR', { w: 420, h: 104, fg: '#33383d', f: 'e' }],
   ['h_dep', 'Delta Cafés\nDepartamento Comercial', { w: 440, h: 110, bg: '#f5f3ee', fg: '#c4122a', f: 'e' }], ['h_cct', 'Contact Center Delta', { w: 400, h: 60, bg: '#c4122a', fg: '#ffffff' }], ['h_campus', 'CAMPUS RUI NABEIRO', { w: 440, h: 56, fg: '#7a2a1c' }], ['h_ji', 'O DESPERTAR\nJARDIM DE INFÂNCIA', { w: 360, h: 90, bg: '#ffffff', fg: '#d0692a', f: 't' }], ['h_clube', 'CLUBE DE SAÚDE', { w: 380, h: 56, fg: '#a4131f' }], ['h_hutch', 'HUTCHINSON', { w: 460, h: 70, fg: '#1d3f8c', f: 'b', st: '' }],

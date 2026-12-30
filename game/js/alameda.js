@@ -9,8 +9,43 @@ const BRANCO = rgb(0xf8f9fb), BRANCOE = rgb(0xe6e8ea), VERM = rgb(0xd8443c), PED
 const px = (f, u, d) => [f.x(u, d), f.z(u, d)], PA = [510.9, -54.9], PB = [534.28, -41.4], LARGO = [[504.5, -39.05], [528.35, -27.2], [533.55, -38.6], [534.6, -40.7], [533.6, -41.4], [522.9, -47.97], PA, [509.75, -53.7]];
 const dentro = (x, z, P) => { let r = false; P.forEach((p, i) => { const q = P[(i + 1) % P.length]; if (p[1] > z !== q[1] > z && x < (q[0] - p[0]) * (z - p[1]) / (q[1] - p[1]) + p[0]) r = !r; }); return r; };
 
-// as árvores e palmeiras que o mapa punha no largo saem: na fotografia só há duas
-export function preparaAlameda(T) { T.trees = T.trees.filter(([x, z]) => !dentro(x / 10, z / 10, LARGO) && Math.hypot(x / 10 - 528, z / 10 + 30) > 2.4 && Math.hypot(x / 10 - 536.4, z / 10 + 26.2) > 2.5); }
+// as árvores e palmeiras que o mapa punha no largo saem (na fotografia só há duas) e acertam-se os passadiços e a casa 2883 junto ao recinto:
+// - remove a metade Este da casa 2883 (lado do recinto) e apaga o passadiço das suas traseiras (road[593]);
+// - remove o antigo troço sul desalinhado do road[595] e liga o passadiço diretamente à boca aberta do portão principal;
+// - prolonga o passadiço a NO/Norte por trás da bancada Norte (passando na Rouparia e no Túnel Norte) e liga ao Portão Norte.
+export function preparaAlameda(T) {
+  T.trees = T.trees.filter(([x, z]) => !dentro(x / 10, z / 10, LARGO) && Math.hypot(x / 10 - 528, z / 10 + 30) > 2.4 && Math.hypot(x / 10 - 536.4, z / 10 + 26.2) > 2.5);
+  // remove a metade Este (traseira para o estádio) da casa 2883 à esquerda da entrada
+  if (T.b[2883]) T.b[2883][4] = [5236, -860, 5316, -838, 5335, -969, 5265, -984];
+  const addNode = (x, z) => T.nodes.push([Math.round(x * 10), Math.round(z * 10)]) - 1;
+  const flat10 = pts => pts.flatMap(([x, z]) => [Math.round(x * 10), Math.round(z * 10)]);
+  // 1) Passadiço de entrada (road[595]): remove o troço a vermelho (536.2,-38.3 -> 538.8,-48.7 -> 540.9,-61.0) e nasce no portão aberto!
+  if (T.roads[595]) {
+    const nEnt = addNode(526.2, -50.2);
+    T.roads[595] = [nEnt, T.roads[595][1], 'footway', 18, 0, -1, 0, flat10([
+      [526.2, -50.2], [528.1, -53.6], [532.0, -57.6], [537.5, -61.5], [543.1, -65.7], [547.5, -72.0], [559.4, -85.8]
+    ]), 5];
+  }
+  // 2) Recorta a ponta morta do road[684] (579.3,-154.9) e acrescenta o novo passadiço curvo a NO/Norte atrás da bancada Norte!
+  if (T.roads[684]) {
+    const nNW = addNode(570.1, -151.8);
+    T.roads[684] = [T.roads[684][0], nNW, 'footway', 18, 0, -1, 0, flat10([
+      [581.4, -100.0], [570.9, -130.1], [571.2, -135.8], [571.2, -144.5], [570.1, -151.8]
+    ]), 5];
+    const nNE = addNode(642.5, -201.1);
+    T.roads.push([nNW, nNE, 'footway', 18, 0, -1, 0, flat10([
+      [570.1, -151.8], [569.6, -158.5], [572.6, -168.0], [579.2, -174.5], [586.5, -179.8],
+      [596.8, -187.4], [607.2, -192.6], [615.6, -195.5], [628.2, -199.6], [642.5, -201.1]
+    ]), 5]);
+    // 3) Ligação do Portão Norte (Rua Dom Dinis) ao passadiço Norte / Túnel Norte
+    const nNG0 = addNode(620.6, -218.5), nNG1 = addNode(615.6, -195.5);
+    T.roads.push([nNG0, nNG1, 'footway', 18, 0, -1, 0, flat10([
+      [620.6, -218.5], [619.8, -216.9], [618.2, -208.0], [615.6, -195.5]
+    ]), 5]);
+  }
+  // 4) Remove o passadiço das traseiras da casa 2883 (road[593]) — feito no fim para não deslocar os índices acima!
+  if (T.roads[593]) T.roads.splice(593, 1);
+}
 
 // plano inclinado por três pontos [x, y, z]
 const plano = (a, b, c) => { const ux = b[0] - a[0], uz = b[2] - a[2], uy = b[1] - a[1], vx = c[0] - a[0], vz = c[2] - a[2], vy = c[1] - a[1], D = ux * vz - uz * vx, gx = (uy * vz - uz * vy) / D, gz = (ux * vy - uy * vx) / D, l = Math.hypot(gx, 1, gz); return { y: (x, z) => a[1] + (x - a[0]) * gx + (z - a[2]) * gz, n: [-gx / l, 1 / l, -gz / l] }; };
@@ -43,16 +78,6 @@ export function alameda() {
   const PASSAGEM = [P(13.95, -4.15), P(13.95, -2.15), P(17.15, -2.15), P(17.15, -4.15)].reverse();
   const FAIXA_D = [P(11.3, -.4), P(11.3, .45), P(27.6, .45), P(27.6, -.4)].reverse();
   for (const Q of [LARGO, PORTICO, PASSAGEM, FAIXA_D]) { w.fill([Q]); chao(Q, 25, PEDRA, .19, p => ({ aA: [p[0] + 500, p[1] + 500, 99, 2.4], aK: 25 })); }
-  // caminho exterior desde o portão aberto até ao percurso dos arredores do estádio
-  { const W = 1.45, C = [P(15.55, -4.0), P(15.55, -7.8), [534.0, -57.6], [540.4, -60.7]], N = C.map((p, i) => {
-      const a = C[Math.max(0, i - 1)], b = C[Math.min(C.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
-      return [-dz / l * W, dx / l * W];
-    });
-    for (let i = 0; i + 1 < C.length; i++) {
-      const p = C[i], q = C[i + 1], np = N[i], nq = N[i + 1];
-      chao([[p[0] + np[0], p[1] + np[1]], [p[0] - np[0], p[1] - np[1]], [q[0] - nq[0], q[1] - nq[1]], [q[0] + nq[0], q[1] + nq[1]]], 15, rgb(0xcfc9be), .088);
-    }
-  }
   const faixa = (P, L = .26) => { for (let i = 0; i + 1 < P.length; i++) { const f = fac(P[i], P[i + 1]), n = Math.max(1, Math.round(f.L / 1.1)); for (let k = 0; k < n; k++) { const a = f.L * k / n + .008, b = f.L * (k + 1) / n - .008; chao([[a, -L / 2], [a, L / 2], [b, L / 2], [b, -L / 2]].map(q => px(f, ...q)).reverse(), 16, FAIXA.map(v => v * (.94 + hash(k, i) * .12)), .215); } } };
   faixa([[505.9, -39.9], [526.1, -29.85]], .3); faixa([[513.95, -52.95], [514.75, -38.85]]); faixa([[517, -38.25], [520.1, -36.85], [523.1, -34.65], [525.5, -33], [526.1, -29.95]]); faixa([[518.4, -50.4], [519.05, -43.2]]); faixa([[521.4, -39.1], [523.9, -37.6], [526.1, -35.6], [529.6, -30.4]]);
   { const c = [519.9, -34.9]; chao(Array.from({ length: 24 }, (_, i) => [c[0] + Math.cos(i / 24 * TAU) * .95, c[1] - Math.sin(i / 24 * TAU) * .95]).reverse(), 16, rgb(0xc9c4b9), .216); for (const q of [[522.6, -35.6], [524.3, -33.9]]) chao(Array.from({ length: 16 }, (_, i) => [q[0] + Math.cos(i / 16 * TAU) * .3, q[1] - Math.sin(i / 16 * TAU) * .3]).reverse(), 16, rgb(0x6d6a63), .218); }
@@ -142,12 +167,12 @@ export function alameda() {
   // sebe aparada atrás da zona direita, visível pelo portão aberto sem interferir com o caminho
   sebe(...P(20.6, -6.8), 4.4, .75, 1.15, f.rot);
 
-  // ---------- vedação branca do parque de estacionamento
-  for (const V of [[P(27.5, -.2), [535.3, -41.7]], [[538.6, -43.6], [542.4, -43], [551, -38.65]]]) { let o; for (let i = 0; i + 1 < V.length; i++) { const e = fac(V[i], V[i + 1]), n = Math.max(1, Math.round(e.L / 2)); for (let k = i ? 1 : 0; k <= n; k++) { const q = px(e, e.L * k / n, 0), h = w.H(...q); pole(q[0], h - .1, q[1], 1.2, .035, BRANCO, DT, 6); if (o) for (const s of [.25, .62, 1.05]) beam(DT, [o[0], o[2] + s, o[1]], [q[0], h + s, q[1]], .022, BRANCO); o = [...q, h]; } trava(V[i], V[i + 1], w.H(...V[i]) + 1.1, .05); } }
+  // ---------- vedação branca curta junto ao canto direito do pórtico (o resto do fecho Sul segue pelo gradeamento 3D em estadio_extra.js)
+  for (const V of [[P(27.5, -.2), [535.3, -41.7]]]) { let o; for (let i = 0; i + 1 < V.length; i++) { const e = fac(V[i], V[i + 1]), n = Math.max(1, Math.round(e.L / 2)); for (let k = i ? 1 : 0; k <= n; k++) { const q = px(e, e.L * k / n, 0), h = w.H(...q); pole(q[0], h - .1, q[1], 1.2, .035, BRANCO, DT, 6); if (o) for (const s of [.25, .62, 1.05]) beam(DT, [o[0], o[2] + s, o[1]], [q[0], h + s, q[1]], .022, BRANCO); o = [...q, h]; } trava(V[i], V[i + 1], w.H(...V[i]) + 1.1, .05); } }
   // ---------- à esquerda: abrigo baixo com chapa, postes e as copas por trás do muro
   { const q = fac([510.75, -52.15], [512.6, -51.1]), h = w.H(...px(q, 1, 0)), m = q.L / 2; movel(q, m, 0, h + 1.46, 2.9, .06, 1.15, CINZA, DT); movel(q, m - .25, 0, h + .12, 1.15, 1.34, .5, BRANCO, DT); movel(q, m + .95, 0, h, .16, 1.46, .8, CINZA, DT); movel(q, m - 1.2, 0, h, .06, 1.46, .06, CINZA, DT); trava(q.p, q.q, h + 1.5, .3); }
-  for (const [x, z, h, r, c] of [[509.95, -52.4, 7.6, .14, 0xb5aa98], [512.2, -56.4, 7.2, .1, 0x6d4a34]]) { const b = w.H(x, z); DT.at(x, z).lathe(x, b - .2, z, [[r, 0], [r * .62, h]], 8, rgb(c), pb); trava([x - .05, z], [x + .05, z], b + h, r); }
-  for (const [u, d, k, e] of [[2.2, -4, 10, .62], [5.6, -5.2, 0, 1.05], [9.4, -4.2, 10, .55], [12, -7, 0, .9], [15.2, -13, 10, .8], [22.8, -10.5, 10, .95]]) { const [x, z] = P(u, d); w.extraTrees.push([x, k, z, e]); }
+  for (const [x, z, h, r, c] of [[509.95, -52.4, 7.6, .14, 0xb5aa98], [513.4, -56.2, 7.2, .1, 0x6d4a34]]) { const b = w.H(x, z); DT.at(x, z).lathe(x, b - .2, z, [[r, 0], [r * .62, h]], 8, rgb(c), pb); trava([x - .05, z], [x + .05, z], b + h, r); }
+  for (const [u, d, k, e] of [[2.2, -4, 10, .62], [5.6, -5.2, 0, 1.05], [9.4, -4.2, 10, .55], [12, -7, 0, .9], [12.0, -13.5, 10, .8], [22.8, -10.5, 10, .95]]) { const [x, z] = P(u, d); w.extraTrees.push([x, k, z, e]); }
   // ---------- à direita: sinal, contentores e vedação de madeira
   { const [x, z, a] = [525.5, -29.55, Math.atan2(-.7, .7)], h = w.H(x, z) + 2.2, V = (u, v) => [x + u * Math.cos(a) + .058 * Math.sin(a), h + v, z - u * Math.sin(a) + .058 * Math.cos(a)]; sinal(x, z, a, VERM, { h: 2.2, aro: rgb(0x2450a4) }); beam(DT, V(-.17, .17), V(.17, -.17), .022, VERM); }
   { const q = fac([535.6, -27.6], [541.6, -24.55]), h = u => w.H(...px(q, u, 0)); for (let i = 0; i < 7; i++) { const u = .5 + i * .82, [x, z] = px(q, u, 0), b = h(u); caixa(x, b, z, .72, .78, .74, q.rot, rgb(0x3d4144), DT); caixa(x, b + .78, z, .66, .12, .68, q.rot, [rgb(0x2f5fb0), rgb(0x4a4f52), rgb(0x3f8a4a), rgb(0xd9b02c)][i % 4], DT); caixa(...[px(q, u, .385)[0], b + .42, px(q, u, .385)[1]], .4, .16, .02, q.rot, PRETO, DT); } trava(px(q, .2, 0), px(q, 5.7, 0), h(3) + .9, .36);

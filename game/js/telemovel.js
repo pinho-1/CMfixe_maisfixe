@@ -78,7 +78,10 @@ const IC = {
   grid: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="1.5" fill="currentColor"/><circle cx="12" cy="6" r="1.5" fill="currentColor"/><circle cx="18" cy="6" r="1.5" fill="currentColor"/><circle cx="6" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18" cy="12" r="1.5" fill="currentColor"/><circle cx="6" cy="18" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/><circle cx="18" cy="18" r="1.5" fill="currentColor"/></svg>',
   del: '<svg viewBox="0 0 24 24"><path d="M21 6H9l-6 6 6 6h12a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zM18 9l-6 6M12 9l6 6"/></svg>',
   sala: '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>',
 };
+const CORES_GRUPO = ['#0a84ff', '#30d158', '#bf5af2', '#ff9f0a', '#ff375f', '#32ade6'];
 
 const iniciais = n => (n || '?').trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase() || '?';
 const horaJogo = c => `${String(Math.floor(c)).padStart(2, '0')}:${String(Math.floor((c % 1) * 60)).padStart(2, '0')}`;
@@ -107,15 +110,19 @@ export class Telemovel {
   constructor(G) {
     this.G = G;
     this.aberto = false;
-    this.ecra = 'home';       // 'home'|'telefone'|'mensagens'|'chat'|'contactos'|'encontrar'|'gps'|'radio'|'perfil'|'definicoes'
+    this.ecra = 'home';       // 'home'|'telefone'|'mensagens'|'chat'|'novo-grupo'|'contactos'|'encontrar'|'gps'|'garagem'|'radio'|'perfil'|'definicoes'
     this.telTab = 'contactos';// 'contactos'|'recentes'|'teclado'
     this.dial = '';
+    this.regAberto = false;   // formulário rápido para registar número no teclado
+    this.regPendente = null;  // { num, apelido, timer } à espera de confirmação na sala
     this.chatId = null;
+    this.voltarDe = 'mensagens';
+    this.grpInfo = false;
     this.extras = false;
     this.radioPe = false;
     this.meuNumero = geraNumero();
 
-    // Mensagens
+    // Mensagens e grupos privados com nome próprio
     this.seq = 0;
     this.vistas = new Set();
     this.taxa = new Map();
@@ -123,23 +130,23 @@ export class Telemovel {
     this.escrevendo = new Map();
     this.ultimoEsc = 0;
     this.convs = new Map();
+    this.grupos = new Map();      // gid -> { id, nome, cor, criador, membros: Set, perfis: Map, chamadaAtiva }
+    this.grpDraft = { nome: '', cor: CORES_GRUPO[0], sel: new Set() };
 
-    // Contactos trocados na gameplay (peerId -> { id, nome, num, cor })
+    // Contactos trocados na gameplay ou registados manualmente (peerId -> { id, nome, apelido, num, cor })
     this.contactos = new Map();
     this.pedidosEnv = new Map();  // peerId -> timestamp
     this.pedidosRec = new Map();  // peerId -> { id, nome, num, cor, t }
     this.dropAtual = null;        // peerId a mostrar na folha NameDrop
 
-    // Chamadas 1-para-1 (somente para quem temos número) com ligação WebRTC dedicada
-    this.chamada = null;          // { id, peerId, nome, num, cor, estado: 'chama'|'recebe'|'ativa', dir: 'sai'|'ent', inicio, muda, alto, micOk, micErro, vozEst, remOk, somBloq, npc }
+    // Chamadas 1-para-1 e em grupo (voz WebRTC dedicada em malha)
+    this.chamada = null;          // { id, peerId, gid, grupo, nome, num, cor, estado: 'chama'|'recebe'|'ativa', dir: 'sai'|'ent', inicio, muda, alto, micOk, micErro, vozEst, remOk, somBloq, membrosAtivos, convidados, npc }
     this.minimizada = false;      // chamada ativa minimizada na Dynamic Island
     this.recentes = [];           // histórico de chamadas
-    this.pc = null;               // RTCPeerConnection dedicada à voz da chamada ativa
-    this.iceFila = [];            // candidatos ICE recebidos antes do remoteDescription
+    this.pcs = new Map();         // peerId -> { pc, audio, stream, est, remOk, somBloq, kind, gid }
+    this.icePendentes = new Map();// peerId -> RTCIceCandidateInit[]
     this.micProm = null;          // promessa ativa de getUserMedia
     this.streamLocal = null;
-    this.streamRemoto = null;
-    this.audioRem = null;
     this.toqueInt = null;
     this.callTimeout = null;
 
@@ -210,37 +217,189 @@ export class Telemovel {
     }
   }
 
-  garanteGrupo() {
-    const s = this.G.online.sala;
-    if (!s) return null;
-    let c = this.convs.get('grupo');
+  meuPeerId() { return this.G.online.lig?.eu?.() || ''; }
+
+  async copiarMeuNumero() {
+    try {
+      await navigator.clipboard.writeText(this.meuNumero);
+      this.G.hud.toast(`O teu número (${this.meuNumero}) copiado!`, 'good');
+    } catch {
+      this.G.hud.toast(`O teu número: ${this.meuNumero}`);
+    }
+  }
+
+  nomeDoMembro(grp, peerId) {
+    if (peerId === this.meuPeerId()) return this.G.online.nome || 'Tu';
+    const ct = this.contactos.get(peerId);
+    if (ct?.nome) return ct.nome;
+    const o = this.G.online.map.get(peerId);
+    if (o?.tag) return o.tag;
+    return grp?.perfis?.get(peerId)?.nome || 'Jogador';
+  }
+
+  corDoMembro(grp, peerId) {
+    const o = this.G.online.map.get(peerId);
+    if (o?.cor) return o.cor;
+    const ct = this.contactos.get(peerId);
+    if (ct?.cor) return ct.cor;
+    return grp?.perfis?.get(peerId)?.cor || '#0a84ff';
+  }
+
+  garanteConvGrupo(grp) {
+    let c = this.convs.get(grp.id);
     if (!c) {
       c = {
-        id: 'grupo',
+        id: grp.id,
         tipo: 'grupo',
-        nome: 'Grupo dos Contactos',
-        cor: '#0a84ff',
+        nome: grp.nome,
+        cor: grp.cor || '#0a84ff',
         online: !!this.G.online.lig,
         naoLidas: 0,
         ult: Date.now(),
-        msgs: [{
-          id: 'sys-grupo-' + s.c,
-          sys: true,
-          t: 'Mensagens enviadas aqui chegam apenas aos jogadores da sala de quem já tens o número.',
-        }],
+        msgs: [],
       };
-      this.convs.set('grupo', c);
+      this.convs.set(grp.id, c);
     } else {
+      c.nome = grp.nome;
+      c.cor = grp.cor || c.cor;
       c.online = !!this.G.online.lig;
     }
     return c;
+  }
+
+  guardaContacto(peerId, nome, numero, cor, apelido = false, msgSys = '') {
+    const O = this.G.online, o = O.map.get(peerId);
+    const ant = this.contactos.get(peerId);
+    const nFinal = apelido ? nome : (ant?.apelido ? ant.nome : (o?.tag || nome || ant?.nome || 'Jogador'));
+    const cFinal = o?.cor || cor || ant?.cor || '#0a84ff';
+    const numFinal = fmtNum(numero || ant?.num || '');
+    this.contactos.set(peerId, { id: peerId, nome: nFinal, apelido: apelido || !!ant?.apelido, num: numFinal, cor: cFinal });
+    const conv = this.garantePrivada(peerId, nFinal, cFinal, !!o);
+    if (msgSys && !conv.msgs.length) {
+      this.poeMsg(conv, { id: 'sys-cnt-' + peerId, sys: true, t: msgSys });
+    }
+    if (this.partilhaTodos && O.lig && o) {
+      O.enviaTel(peerId, { k: 'loc', on: 1, modo: 'priv', sil: 1 });
+    }
+    return this.contactos.get(peerId);
+  }
+
+  registarNumeroManual(digitos, apelidoBruto = '') {
+    const O = this.G.online;
+    if (!O.lig) {
+      this.G.hud.toast('Entra numa sala online para registar números de outros jogadores.', 'bad');
+      return;
+    }
+    const limpo = limpaNum(digitos);
+    if (limpo.length !== 9) {
+      this.G.hud.toast('Introduz um número com 9 dígitos.', 'bad');
+      return;
+    }
+    if (limpo === limpaNum(this.meuNumero)) {
+      this.G.hud.toast('Esse é o teu próprio número.', 'bad');
+      return;
+    }
+    const ja = this.procuraPorNumero(limpo);
+    if (ja) {
+      this.G.hud.toast(`Esse número já está guardado (${ja.nome}).`);
+      this.regAberto = false;
+      this.desenha();
+      return;
+    }
+    if (this.regPendente?.timer) clearTimeout(this.regPendente.timer);
+    const apelido = texto(apelidoBruto, 18);
+    const timer = setTimeout(() => {
+      if (this.regPendente?.num === limpo) {
+        this.regPendente = null;
+        this.G.hud.toast('Número não encontrado na sala. Confirma os 9 dígitos com o outro jogador.', 'bad');
+        if (this.aberto) this.desenha();
+      }
+    }, 2500);
+    this.regPendente = { num: limpo, apelido, timer };
+    // Apenas o jogador na sala cujo número coincida exatamente responde
+    O.enviaTel('*', { k: 'num', ac: 'reg', num: limpo, meu: this.meuNumero, n: O.nome });
+    this.som('telTap');
+    if (this.aberto) this.desenha();
+  }
+
+  abreNovoGrupo(origem = 'mensagens') {
+    this.voltarDe = origem;
+    this.grpDraft = {
+      nome: '',
+      cor: CORES_GRUPO[Math.floor(Math.random() * CORES_GRUPO.length)],
+      sel: new Set(),
+    };
+    this.ir('novo-grupo');
+  }
+
+  criarGrupo() {
+    const O = this.G.online;
+    if (!O.lig) { this.G.hud.toast('Entra numa sala online para criar grupos.', 'bad'); return; }
+    const nome = texto(this.grpDraft.nome || '', 24);
+    if (!nome) { this.G.hud.toast('Dá um nome ao grupo.', 'bad'); return; }
+    const selecionados = [...this.grpDraft.sel].filter(pid => this.temContacto(pid) && O.map.has(pid));
+    if (!selecionados.length) {
+      this.G.hud.toast('Escolhe pelo menos um contacto online para o grupo.', 'bad');
+      return;
+    }
+    const meuId = this.meuPeerId();
+    const gid = 'grp:' + this.novoId();
+    const cor = this.grpDraft.cor || CORES_GRUPO[0];
+    const membros = new Set([meuId, ...selecionados]);
+    const perfis = new Map();
+    const membrosLista = [];
+    const poePerfil = (id, nm, cr, numStr) => {
+      perfis.set(id, { nome: nm, cor: cr, num: numStr });
+      membrosLista.push({ id, nome: nm, cor: cr, num: numStr });
+    };
+    poePerfil(meuId, O.nome || 'Jogador', '#0a84ff', this.meuNumero);
+    for (const pid of selecionados) {
+      const o = O.map.get(pid), ct = this.contactos.get(pid);
+      poePerfil(pid, o?.tag || ct?.nome || 'Jogador', o?.cor || ct?.cor || '#0a84ff', ct?.num || '');
+    }
+
+    const grp = { id: gid, nome, cor, criador: meuId, membros, perfis, chamadaAtiva: null };
+    this.grupos.set(gid, grp);
+    const conv = this.garanteConvGrupo(grp);
+    const nomes = selecionados.map(pid => this.nomeDoMembro(grp, pid)).join(', ');
+    this.poeMsg(conv, { id: 'sys-grp-' + gid, sys: true, t: `Grupo privado "${nome}" criado com ${nomes}. Só vocês veem este grupo.` });
+
+    // Envia APENAS aos membros escolhidos — ninguém mais na sala sabe da existência deste grupo
+    for (const pid of selecionados) {
+      O.enviaTel(pid, { k: 'grp', ac: 'cria', gid, nome, cor, membros: membrosLista });
+    }
+    this.som('telDrop');
+    this.G.hud.toast(`Grupo "${nome}" criado!`, 'good');
+    this.abreConversa(gid);
+  }
+
+  sairGrupo(gid) {
+    const grp = this.grupos.get(gid);
+    if (!grp) return;
+    if (this.chamada?.grupo && this.chamada.gid === gid) {
+      this.desligarChamada(true);
+    }
+    const O = this.G.online, meuId = this.meuPeerId();
+    if (O.lig) {
+      for (const pid of grp.membros) {
+        if (pid !== meuId && O.map.has(pid)) O.enviaTel(pid, { k: 'grp', ac: 'sai', gid });
+      }
+    }
+    this.grupos.delete(gid);
+    this.convs.delete(gid);
+    this.escrevendo.delete(gid);
+    this.grpInfo = false;
+    this.som('telTap');
+    this.G.hud.toast(`Saíste do grupo "${grp.nome}".`);
+    if (this.chatId === gid) this.ir('mensagens');
+    else if (this.aberto) this.desenha();
   }
 
   garantePrivada(peerId, nome, cor, online = true) {
     let c = this.convs.get(peerId);
     const o = this.G.online.map.get(peerId);
     const ct = this.contactos.get(peerId);
-    const n = o?.tag || ct?.nome || nome || c?.nome || 'Jogador';
+    const n = ct?.apelido ? ct.nome : (o?.tag || ct?.nome || nome || c?.nome || 'Jogador');
     const cr = o?.cor || ct?.cor || cor || c?.cor || '#0a84ff';
     if (!c) {
       c = { id: peerId, tipo: 'priv', nome: n, cor: cr, online: !!o || online, naoLidas: 0, ult: Date.now(), msgs: [] };
@@ -415,29 +574,28 @@ export class Telemovel {
     if (this.aberto) this.desenha(true);
   }
 
-  // ---------- Chamadas 1-para-1 (Telefone + Voz WebRTC dedicada)
+  // ---------- Chamadas 1-para-1 e de Grupo (Motor WebRTC em malha dedicada)
   emChamadaAtiva() {
     return !!this.chamada && this.chamada.estado === 'ativa' && !this.chamada.npc;
   }
 
-  garanteAudioRem() {
-    if (!this.audioRem) {
-      const a = document.createElement('audio');
-      a.autoplay = true;
-      a.playsInline = true;
-      a.muted = false;
-      a.setAttribute('playsinline', '');
-      a.style.display = 'none';
-      document.body.append(a);
-      this.audioRem = a;
-    }
-    return this.audioRem;
+  criaAudioElem() {
+    const a = document.createElement('audio');
+    a.autoplay = true;
+    a.playsInline = true;
+    a.muted = false;
+    a.setAttribute('playsinline', '');
+    a.style.display = 'none';
+    document.body.append(a);
+    return a;
   }
 
   atualizaVolChamada() {
-    if (!this.audioRem) return;
     const base = this.G.snd.vol ?? .8;
-    this.audioRem.volume = clamp(base * (this.chamada?.alto ? 1 : .5), 0, 1);
+    const v = clamp(base * (this.chamada?.alto ? 1 : .5), 0, 1);
+    for (const ent of this.pcs.values()) {
+      if (ent.audio) ent.audio.volume = v;
+    }
   }
 
   atualizaTextoVozDom() {
@@ -451,12 +609,37 @@ export class Telemovel {
     if (ch.npc) return 'Correio de voz · Campo Maior';
     if ((this.G.snd.vol ?? .8) <= 0.001) return 'Volume do jogo a 0% (aumenta no menu Esc)';
     if (ch.somBloq) return 'Som bloqueado pelo browser — carrega abaixo';
-    if (ch.vozEst && ch.vozEst !== 'Voz ligada') {
-      return ch.micErro ? `${ch.vozEst} · ${ch.micErro}` : ch.vozEst;
+
+    if (ch.grupo) {
+      const outros = [...ch.membrosAtivos].filter(id => id !== this.meuPeerId()).length;
+      if (outros === 0) return ch.convidados?.size ? 'A chamar o grupo…' : 'À espera de participantes…';
+      let ligados = 0, falhas = 0;
+      for (const ent of this.pcs.values()) {
+        if (ent.est === 'Voz ligada') ligados++;
+        else if (ent.est === 'Falha na ligação de voz') falhas++;
+      }
+      if (falhas > 0 && ligados === 0) return 'Falha na ligação de voz';
+      if (ligados === 0) return 'A ligar voz ao grupo…';
+      if (!ch.micOk) return ch.micErro ? `Só a ouvir (${ch.micErro})` : 'Só a ouvir (sem microfone)';
+      if (ch.muda) return `Microfone silenciado · ${ligados}/${outros} ligados`;
+      return `Voz de grupo ativa · ${ligados}/${outros} ligados`;
+    }
+
+    const ent = this.pcs.get(ch.peerId);
+    const vozEst = ent?.est || ch.vozEst;
+    if (vozEst && vozEst !== 'Voz ligada') {
+      return ch.micErro ? `${vozEst} · ${ch.micErro}` : vozEst;
     }
     if (!ch.micOk) return ch.micErro ? `Só a ouvir (${ch.micErro})` : 'Só a ouvir (sem microfone)';
     if (ch.muda) return 'Microfone silenciado';
-    return ch.remOk ? 'Voz ligada · microfone ativo' : 'Microfone ativo · a aguardar áudio';
+    return (ent?.remOk || ch.remOk) ? 'Voz ligada · microfone ativo' : 'Microfone ativo · a aguardar áudio';
+  }
+
+  temFalhaVoz() {
+    if (!this.chamada || this.chamada.npc) return false;
+    if (this.chamada.vozEst === 'Falha na ligação de voz') return true;
+    for (const ent of this.pcs.values()) if (ent.est === 'Falha na ligação de voz') return true;
+    return false;
   }
 
   async preparaMic(callId) {
@@ -509,70 +692,96 @@ export class Telemovel {
             : n === 'NotReadableError'
               ? 'microfone ocupado'
               : 'erro no microfone';
-        this.G.hud.toast(`Chamada sem microfone (${this.chamada.micErro}) — vais continuar a ouvir o outro jogador.`);
+        this.G.hud.toast(`Chamada sem microfone (${this.chamada.micErro}) — vais continuar a ouvir.`);
         if (this.aberto) this.desenha();
       }
       return null;
     }
   }
 
-  criaPc(callId, peerId) {
-    if (this.pc) {
-      try { this.pc.onicecandidate = this.pc.ontrack = this.pc.onconnectionstatechange = this.pc.oniceconnectionstatechange = null; this.pc.close(); } catch { }
-      this.pc = null;
+  fechaVozPeer(peerId, limpaIce = true) {
+    const ent = this.pcs.get(peerId);
+    if (ent) {
+      if (ent.pc) {
+        try {
+          ent.pc.onicecandidate = ent.pc.ontrack = ent.pc.onconnectionstatechange = ent.pc.oniceconnectionstatechange = null;
+          ent.pc.close();
+        } catch { }
+      }
+      if (ent.audio) {
+        try { ent.audio.pause(); ent.audio.srcObject = null; ent.audio.remove(); } catch { }
+      }
+      this.pcs.delete(peerId);
     }
+    if (limpaIce) this.icePendentes.delete(peerId);
+  }
+
+  criaPcPeer(callId, peerId, kind = 'call', gid = null) {
+    this.fechaVozPeer(peerId, false);
     const pc = new RTCPeerConnection(RTC_CFG);
-    this.pc = pc;
+    const audio = this.criaAudioElem();
+    const ent = { pc, audio, stream: null, est: 'A ligar voz…', remOk: false, somBloq: false, kind, gid };
+    this.pcs.set(peerId, ent);
 
     pc.onicecandidate = e => {
-      if (!e.candidate || !this.chamada || this.chamada.id !== callId || this.pc !== pc) return;
-      this.G.online.enviaTel(peerId, { k: 'call', ac: 'ice', id: callId, cand: e.candidate.toJSON() });
+      if (!e.candidate || !this.chamada || this.chamada.id !== callId || this.pcs.get(peerId) !== ent) return;
+      this.G.online.enviaTel(peerId, { k: kind, ac: 'ice', id: callId, ...(gid ? { gid } : {}), cand: e.candidate.toJSON() });
     };
 
     pc.ontrack = e => {
-      if (!this.chamada || this.chamada.id !== callId || this.pc !== pc) return;
+      if (!this.chamada || this.chamada.id !== callId || this.pcs.get(peerId) !== ent) return;
       const st = (e.streams && e.streams[0]) || new MediaStream([e.track]);
-      this.streamRemoto = st;
+      ent.stream = st;
       e.track.onunmute = () => {
-        if (!this.chamada || this.chamada.id !== callId) return;
+        if (!this.chamada || this.chamada.id !== callId || this.pcs.get(peerId) !== ent) return;
+        ent.remOk = true;
         this.chamada.remOk = true;
-        this.tentaTocarAudioRem();
+        this.tentaTocarAudioPeer(ent);
         this.atualizaTextoVozDom();
       };
-      if (!e.track.muted) this.chamada.remOk = true;
-      this.ligaAudioRemoto(st, callId);
+      if (!e.track.muted) { ent.remOk = true; this.chamada.remOk = true; }
+      this.ligaAudioPeer(ent, st, callId);
     };
 
     const atualizaEst = () => {
-      if (!this.chamada || this.chamada.id !== callId || this.pc !== pc) return;
+      if (!this.chamada || this.chamada.id !== callId || this.pcs.get(peerId) !== ent) return;
       const cs = pc.connectionState || pc.iceConnectionState;
+      const ant = ent.est;
       if (cs === 'connected' || cs === 'completed') {
-        this.chamada.vozEst = 'Voz ligada';
-        this.tentaTocarAudioRem();
+        ent.est = 'Voz ligada';
+        if (!this.chamada.grupo) this.chamada.vozEst = 'Voz ligada';
+        this.tentaTocarAudioPeer(ent);
       } else if (cs === 'connecting' || cs === 'checking' || cs === 'new') {
-        this.chamada.vozEst = 'A ligar voz…';
+        ent.est = 'A ligar voz…';
+        if (!this.chamada.grupo) this.chamada.vozEst = 'A ligar voz…';
       } else if (cs === 'disconnected') {
-        this.chamada.vozEst = 'A reconectar voz…';
+        ent.est = 'A reconectar voz…';
+        if (!this.chamada.grupo) this.chamada.vozEst = 'A reconectar voz…';
       } else if (cs === 'failed') {
-        this.chamada.vozEst = 'Falha na ligação de voz';
-        if (this.aberto) this.desenha();
+        ent.est = 'Falha na ligação de voz';
+        if (!this.chamada.grupo) this.chamada.vozEst = 'Falha na ligação de voz';
       }
       this.atualizaTextoVozDom();
+      if (this.aberto && !this.minimizada && (this.chamada.grupo || ent.est === 'Falha na ligação de voz') && ant !== ent.est) {
+        this.desenha();
+      }
     };
     pc.onconnectionstatechange = atualizaEst;
     pc.oniceconnectionstatechange = atualizaEst;
-    return pc;
+    return ent;
   }
 
-  async esvaziaIce(pc, callId) {
-    while (this.iceFila.length) {
-      if (!this.chamada || this.chamada.id !== callId || this.pc !== pc || !pc.remoteDescription) return;
-      const cand = this.iceFila.shift();
-      try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch { }
+  async esvaziaIcePeer(peerId, ent, callId) {
+    const fila = this.icePendentes.get(peerId);
+    if (!fila || !fila.length) return;
+    while (fila.length) {
+      if (!this.chamada || this.chamada.id !== callId || this.pcs.get(peerId) !== ent || !ent.pc.remoteDescription) return;
+      const cand = fila.shift();
+      try { await ent.pc.addIceCandidate(new RTCIceCandidate(cand)); } catch { }
     }
   }
 
-  async iniciaVozOferta(callId, peerId) {
+  async iniciaVozPeer(callId, peerId, kind = 'call', gid = null) {
     if (!this.G.online.lig?.msg || !window.RTCPeerConnection) {
       if (this.chamada?.id === callId) {
         this.chamada.vozEst = 'Voz indisponível neste modo';
@@ -580,39 +789,46 @@ export class Telemovel {
       }
       return;
     }
-    if (this.chamada?.id === callId) {
+    if (this.chamada?.id === callId && !this.chamada.grupo) {
       this.chamada.vozEst = 'A ligar voz…';
       this.atualizaTextoVozDom();
     }
     const st = await (this.micProm || this.preparaMic(callId));
     if (!this.chamada || this.chamada.id !== callId || this.chamada.estado !== 'ativa') return;
 
-    const pc = this.criaPc(callId, peerId);
+    const ent = this.criaPcPeer(callId, peerId, kind, gid);
+    const pc = ent.pc;
     const tr = st?.getAudioTracks?.()[0];
     if (tr) {
       tr.enabled = !this.chamada.muda;
       pc.addTrack(tr, st);
     } else {
-      // Mesmo sem microfone, negocia receção de áudio para ouvir o outro jogador
+      // Mesmo sem microfone, negocia receção de áudio para ouvir os outros jogadores
       pc.addTransceiver('audio', { direction: 'recvonly' });
     }
 
     try {
       const offer = await pc.createOffer();
-      if (!this.chamada || this.chamada.id !== callId || this.pc !== pc) return;
+      if (!this.chamada || this.chamada.id !== callId || this.pcs.get(peerId) !== ent) return;
       await pc.setLocalDescription(offer);
-      this.G.online.enviaTel(peerId, { k: 'call', ac: 'sdp', id: callId, tipo: offer.type, sdp: offer.sdp });
+      this.G.online.enviaTel(peerId, { k: kind, ac: 'sdp', id: callId, ...(gid ? { gid } : {}), tipo: offer.type, sdp: offer.sdp });
     } catch {
-      if (this.chamada?.id === callId) {
-        this.chamada.vozEst = 'Erro ao iniciar voz';
+      if (this.chamada?.id === callId && this.pcs.get(peerId) === ent) {
+        ent.est = 'Falha na ligação de voz';
+        if (!this.chamada.grupo) this.chamada.vozEst = 'Erro ao iniciar voz';
         this.atualizaTextoVozDom();
       }
     }
   }
 
-  async recebeSdp(peerId, d) {
+  async recebeSdpPeer(peerId, d, kind = 'call', gid = null) {
     const ch = this.chamada;
-    if (!ch || ch.peerId !== peerId || ch.npc) return;
+    if (!ch || ch.npc) return;
+    if (ch.grupo) {
+      if (ch.gid !== gid || !this.grupos.get(gid)?.membros.has(peerId)) return;
+    } else if (ch.peerId !== peerId) {
+      return;
+    }
     if (d.id && d.id !== ch.id) return;
     const callId = ch.id;
     const tipo = d.tipo === 'offer' || d.tipo === 'answer' ? d.tipo : '';
@@ -620,13 +836,14 @@ export class Telemovel {
 
     try {
       if (tipo === 'offer') {
-        ch.vozEst = 'A ligar voz…';
+        if (!ch.grupo) ch.vozEst = 'A ligar voz…';
         this.atualizaTextoVozDom();
         const st = await (this.micProm || this.preparaMic(callId));
         if (!this.chamada || this.chamada.id !== callId) return;
-        const pc = this.pc || this.criaPc(callId, peerId);
+        const ent = this.pcs.get(peerId) || this.criaPcPeer(callId, peerId, kind, gid);
+        const pc = ent.pc;
         await pc.setRemoteDescription({ type: 'offer', sdp: d.sdp });
-        if (!this.chamada || this.chamada.id !== callId || this.pc !== pc) return;
+        if (!this.chamada || this.chamada.id !== callId || this.pcs.get(peerId) !== ent) return;
 
         const trLocal = st?.getAudioTracks?.()[0];
         const trAudio = pc.getTransceivers().find(t => t.receiver?.track?.kind === 'audio' || t.sender?.track?.kind === 'audio');
@@ -643,66 +860,83 @@ export class Telemovel {
           trAudio.direction = 'recvonly';
         }
 
-        await this.esvaziaIce(pc, callId);
+        await this.esvaziaIcePeer(peerId, ent, callId);
         const answer = await pc.createAnswer();
-        if (!this.chamada || this.chamada.id !== callId || this.pc !== pc) return;
+        if (!this.chamada || this.chamada.id !== callId || this.pcs.get(peerId) !== ent) return;
         await pc.setLocalDescription(answer);
-        this.G.online.enviaTel(peerId, { k: 'call', ac: 'sdp', id: callId, tipo: answer.type, sdp: answer.sdp });
+        this.G.online.enviaTel(peerId, { k: kind, ac: 'sdp', id: callId, ...(gid ? { gid } : {}), tipo: answer.type, sdp: answer.sdp });
       } else if (tipo === 'answer') {
-        const pc = this.pc;
+        const ent = this.pcs.get(peerId);
+        const pc = ent?.pc;
         if (!pc || pc.signalingState !== 'have-local-offer') return;
         await pc.setRemoteDescription({ type: 'answer', sdp: d.sdp });
-        if (!this.chamada || this.chamada.id !== callId || this.pc !== pc) return;
-        await this.esvaziaIce(pc, callId);
+        if (!this.chamada || this.chamada.id !== callId || this.pcs.get(peerId) !== ent) return;
+        await this.esvaziaIcePeer(peerId, ent, callId);
       }
     } catch {
+      const ent = this.pcs.get(peerId);
+      if (ent) ent.est = 'Falha na ligação de voz';
       if (this.chamada?.id === callId) {
-        this.chamada.vozEst = 'Erro na ligação de voz';
+        if (!this.chamada.grupo) this.chamada.vozEst = 'Erro na ligação de voz';
         this.atualizaTextoVozDom();
       }
     }
   }
 
-  recebeIce(peerId, d) {
+  recebeIcePeer(peerId, d) {
     const ch = this.chamada;
-    if (!ch || ch.peerId !== peerId || ch.npc) return;
+    if (!ch || ch.npc) return;
+    if (ch.grupo) {
+      if (d.gid && d.gid !== ch.gid) return;
+      if (!this.grupos.get(ch.gid)?.membros.has(peerId)) return;
+    } else if (ch.peerId !== peerId) {
+      return;
+    }
     if (d.id && d.id !== ch.id) return;
     if (!d.cand || typeof d.cand !== 'object') return;
-    if (this.pc && this.pc.remoteDescription) {
-      this.pc.addIceCandidate(new RTCIceCandidate(d.cand)).catch(() => { });
-    } else if (this.iceFila.length < 100) {
-      this.iceFila.push(d.cand);
+    const ent = this.pcs.get(peerId);
+    if (ent?.pc?.remoteDescription) {
+      ent.pc.addIceCandidate(new RTCIceCandidate(d.cand)).catch(() => { });
+    } else {
+      let fila = this.icePendentes.get(peerId);
+      if (!fila) { fila = []; this.icePendentes.set(peerId, fila); }
+      if (fila.length < 100) fila.push(d.cand);
     }
   }
 
-  ligaAudioRemoto(st, callId) {
-    if (!this.chamada || this.chamada.id !== callId) return;
-    const a = this.garanteAudioRem();
-    if (a.srcObject !== st) a.srcObject = st;
-    a.muted = false;
+  ligaAudioPeer(ent, st, callId) {
+    if (!this.chamada || this.chamada.id !== callId || !ent.audio) return;
+    if (ent.audio.srcObject !== st) ent.audio.srcObject = st;
+    ent.audio.muted = false;
     this.atualizaVolChamada();
-    this.tentaTocarAudioRem();
+    this.tentaTocarAudioPeer(ent);
   }
 
-  tentaTocarAudioRem() {
-    const a = this.audioRem;
-    if (!a || !a.srcObject || !this.chamada) return;
-    a.muted = false;
+  tentaTocarAudioPeer(ent) {
+    if (!ent?.audio || !ent.audio.srcObject || !this.chamada) return;
+    ent.audio.muted = false;
     this.atualizaVolChamada();
-    const p = a.play();
+    const p = ent.audio.play();
     if (p && typeof p.then === 'function') {
       p.then(() => {
-        if (this.chamada?.somBloq) {
-          this.chamada.somBloq = false;
+        ent.somBloq = false;
+        const algumBloq = [...this.pcs.values()].some(e => e.somBloq);
+        if (this.chamada && this.chamada.somBloq !== algumBloq) {
+          this.chamada.somBloq = algumBloq;
           if (this.aberto) this.desenha();
         }
       }).catch(() => {
+        ent.somBloq = true;
         if (this.chamada && !this.chamada.somBloq) {
           this.chamada.somBloq = true;
           if (this.aberto) this.desenha();
         }
       });
     }
+  }
+
+  tentaTocarAudioRem() {
+    for (const ent of this.pcs.values()) this.tentaTocarAudioPeer(ent);
   }
 
   async tentaMicNovamente() {
@@ -713,20 +947,24 @@ export class Telemovel {
     const st = await this.micProm;
     if (!st || !this.chamada || this.chamada.id !== callId) return;
     const tr = st.getAudioTracks()[0];
-    if (!tr || !this.pc) return;
+    if (!tr) return;
     tr.enabled = !ch.muda;
-    const trAudio = this.pc.getTransceivers().find(t => t.receiver?.track?.kind === 'audio' || t.sender?.track?.kind === 'audio');
-    if (trAudio) {
-      await trAudio.sender.replaceTrack(tr);
-      try { trAudio.sender.setStreams?.(st); } catch { }
-      if (trAudio.direction !== 'sendrecv') {
-        trAudio.direction = 'sendrecv';
-        try {
-          const offer = await this.pc.createOffer();
-          if (!this.chamada || this.chamada.id !== callId || !this.pc) return;
-          await this.pc.setLocalDescription(offer);
-          this.G.online.enviaTel(ch.peerId, { k: 'call', ac: 'sdp', id: callId, tipo: offer.type, sdp: offer.sdp });
-        } catch { }
+    for (const [pid, ent] of this.pcs) {
+      const pc = ent.pc;
+      if (!pc) continue;
+      const trAudio = pc.getTransceivers().find(t => t.receiver?.track?.kind === 'audio' || t.sender?.track?.kind === 'audio');
+      if (trAudio) {
+        await trAudio.sender.replaceTrack(tr);
+        try { trAudio.sender.setStreams?.(st); } catch { }
+        if (trAudio.direction !== 'sendrecv') {
+          trAudio.direction = 'sendrecv';
+          try {
+            const offer = await pc.createOffer();
+            if (!this.chamada || this.chamada.id !== callId || this.pcs.get(pid) !== ent) return;
+            await pc.setLocalDescription(offer);
+            this.G.online.enviaTel(pid, { k: ent.kind, ac: 'sdp', id: callId, ...(ent.gid ? { gid: ent.gid } : {}), tipo: offer.type, sdp: offer.sdp });
+          } catch { }
+        }
       }
     }
     this.atualizaTextoVozDom();
@@ -736,16 +974,19 @@ export class Telemovel {
   reconectaVoz() {
     const ch = this.chamada;
     if (!ch || ch.npc || ch.estado !== 'ativa') return;
-    ch.vozEst = 'A reconectar voz…';
-    this.iceFila.length = 0;
-    if (this.pc) {
-      try { this.pc.onicecandidate = this.pc.ontrack = this.pc.onconnectionstatechange = this.pc.oniceconnectionstatechange = null; this.pc.close(); } catch { }
-      this.pc = null;
-    }
-    if (ch.dir === 'sai') {
-      this.iniciaVozOferta(ch.id, ch.peerId);
+    if (ch.grupo) {
+      const meuId = this.meuPeerId();
+      for (const pid of ch.membrosAtivos) {
+        if (pid === meuId || !this.G.online.map.has(pid)) continue;
+        this.fechaVozPeer(pid, true);
+        if (meuId < pid) this.iniciaVozPeer(ch.id, pid, 'gcall', ch.gid);
+        else this.G.online.enviaTel(pid, { k: 'gcall', ac: 'reneg', gid: ch.gid, id: ch.id });
+      }
     } else {
-      this.G.online.enviaTel(ch.peerId, { k: 'call', ac: 'reneg', id: ch.id });
+      ch.vozEst = 'A reconectar voz…';
+      this.fechaVozPeer(ch.peerId, true);
+      if (ch.dir === 'sai') this.iniciaVozPeer(ch.id, ch.peerId, 'call', null);
+      else this.G.online.enviaTel(ch.peerId, { k: 'call', ac: 'reneg', id: ch.id });
     }
     if (this.aberto) this.desenha();
   }
@@ -759,7 +1000,7 @@ export class Telemovel {
     // Chamada local para a Dona Bia (para testar o ecrã de chamada a solo)
     if (peerId === 'npc:bia') {
       const id = this.novoId();
-      this.chamada = { id, peerId: 'npc:bia', nome: 'Dona Bia', num: BIA_NUM, cor: '#ff9f0a', estado: 'chama', dir: 'sai', inicio: 0, muda: false, alto: true, micOk: false, micErro: '', vozEst: '', remOk: false, somBloq: false, npc: true };
+      this.chamada = { id, peerId: 'npc:bia', gid: null, grupo: false, nome: 'Dona Bia', num: BIA_NUM, cor: '#ff9f0a', estado: 'chama', dir: 'sai', inicio: 0, muda: false, alto: true, micOk: false, micErro: '', vozEst: '', remOk: false, somBloq: false, membrosAtivos: null, convidados: null, npc: true };
       this.minimizada = false;
       this.iniciaToque('telChama', 3000);
       this.desenha();
@@ -781,7 +1022,7 @@ export class Telemovel {
       return;
     }
     if (!ct) {
-      this.G.hud.toast(`Não tens o número de ${o.tag}. Aproxima-te para trocar contactos.`, 'bad');
+      this.G.hud.toast(`Não tens o número de ${o.tag}. Aproxima-te ou regista o número no teclado.`, 'bad');
       return;
     }
 
@@ -789,7 +1030,9 @@ export class Telemovel {
     this.chamada = {
       id: callId,
       peerId,
-      nome: o.tag || ct.nome,
+      gid: null,
+      grupo: false,
+      nome: ct.apelido ? ct.nome : (o.tag || ct.nome),
       num: ct.num,
       cor: o.cor || ct.cor || '#0a84ff',
       estado: 'chama',
@@ -802,12 +1045,12 @@ export class Telemovel {
       vozEst: 'A chamar…',
       remOk: false,
       somBloq: false,
+      membrosAtivos: null,
+      convidados: null,
       npc: false,
     };
     this.minimizada = false;
-    this.garanteAudioRem();
     this.G.snd.c?.resume?.().catch?.(() => { });
-    // Pede logo o microfone dentro do clique do utilizador para evitar bloqueios e atrasos
     this.micProm = this.preparaMic(callId);
     O.enviaTel(peerId, { k: 'call', ac: 'chama', id: callId, num: this.meuNumero, n: O.nome });
     this.iniciaToque('telChama', 3400);
@@ -821,9 +1064,140 @@ export class Telemovel {
     this.desenha();
   }
 
+  ligarGrupo(gid) {
+    const grp = this.grupos.get(gid);
+    if (!grp) return;
+    if (this.chamada) {
+      if (this.chamada.grupo && this.chamada.gid === gid) {
+        this.minimizada = false;
+        this.desenha();
+      } else {
+        this.G.hud.toast('Já estás noutra chamada.', 'bad');
+      }
+      return;
+    }
+    const O = this.G.online;
+    if (!O.lig) { this.G.hud.toast('Sem ligação à sala.', 'bad'); return; }
+
+    // Se já há uma chamada em curso neste grupo, entra diretamente nela
+    if (grp.chamadaAtiva) {
+      this.entrarChamadaGrupo(gid, grp.chamadaAtiva.id);
+      return;
+    }
+
+    const meuId = this.meuPeerId();
+    const alvos = [...grp.membros].filter(pid => pid !== meuId && O.map.has(pid));
+    if (!alvos.length) {
+      this.G.hud.toast('Nenhum membro deste grupo está online agora.', 'bad');
+      return;
+    }
+
+    const callId = this.novoId();
+    const ativos = new Set([meuId]);
+    const convs = new Set(alvos);
+    grp.chamadaAtiva = { id: callId, por: meuId, participantes: new Set(ativos) };
+
+    this.chamada = {
+      id: callId,
+      peerId: null,
+      gid,
+      grupo: true,
+      nome: grp.nome,
+      num: 'Chamada de grupo',
+      cor: grp.cor || '#0a84ff',
+      estado: 'ativa',
+      dir: 'sai',
+      inicio: performance.now(),
+      muda: false,
+      alto: true,
+      micOk: false,
+      micErro: '',
+      vozEst: 'A chamar o grupo…',
+      remOk: false,
+      somBloq: false,
+      membrosAtivos: ativos,
+      convidados: convs,
+      npc: false,
+    };
+    this.minimizada = false;
+    this.escondeNotif();
+    this.G.snd.c?.resume?.().catch?.(() => { });
+    this.micProm = this.preparaMic(callId);
+
+    // Convida APENAS os membros deste grupo
+    for (const pid of alvos) {
+      O.enviaTel(pid, { k: 'gcall', ac: 'convida', gid, id: callId, n: O.nome });
+    }
+    this.iniciaToque('telChama', 3400);
+    this.callTimeout = setTimeout(() => {
+      if (this.chamada?.id === callId && this.chamada.grupo && this.chamada.membrosAtivos.size <= 1) {
+        this.desligarChamada(true, 'Ninguém atendeu');
+      }
+    }, 35000);
+    this.atualizaEstadoChamadaHud();
+    if (!this.aberto) this.abre();
+    else this.desenha();
+  }
+
+  entrarChamadaGrupo(gid, callId) {
+    const grp = this.grupos.get(gid);
+    const O = this.G.online;
+    if (!grp || !O.lig) return;
+    const meuId = this.meuPeerId();
+    const cid = callId || grp.chamadaAtiva?.id;
+    if (!cid) return;
+
+    this.paraToque();
+    clearTimeout(this.callTimeout);
+    const conhecidos = new Set(grp.chamadaAtiva?.participantes || []);
+    conhecidos.add(meuId);
+    grp.chamadaAtiva = { id: cid, por: grp.chamadaAtiva?.por || '', participantes: new Set(conhecidos) };
+
+    this.chamada = {
+      id: cid,
+      peerId: null,
+      gid,
+      grupo: true,
+      nome: grp.nome,
+      num: 'Chamada de grupo',
+      cor: grp.cor || '#0a84ff',
+      estado: 'ativa',
+      dir: 'ent',
+      inicio: performance.now(),
+      muda: false,
+      alto: true,
+      micOk: false,
+      micErro: '',
+      vozEst: 'A ligar voz ao grupo…',
+      remOk: false,
+      somBloq: false,
+      membrosAtivos: conhecidos,
+      convidados: new Set(),
+      npc: false,
+    };
+    this.minimizada = false;
+    this.escondeNotif();
+    this.G.snd.c?.resume?.().catch?.(() => { });
+    this.micProm = this.preparaMic(cid);
+    this.som('telAtende');
+
+    for (const pid of grp.membros) {
+      if (pid !== meuId && O.map.has(pid)) {
+        O.enviaTel(pid, { k: 'gcall', ac: 'entra', gid, id: cid });
+      }
+    }
+    this.atualizaEstadoChamadaHud();
+    if (!this.aberto) this.abre();
+    else this.desenha();
+  }
+
   atenderChamada() {
     const ch = this.chamada;
     if (!ch || ch.estado !== 'recebe') return;
+    if (ch.grupo) {
+      this.entrarChamadaGrupo(ch.gid, ch.id);
+      return;
+    }
     this.paraToque();
     clearTimeout(this.callTimeout);
     ch.estado = 'ativa';
@@ -831,7 +1205,6 @@ export class Telemovel {
     ch.vozEst = 'A preparar voz…';
     this.minimizada = false;
     this.escondeNotif();
-    this.garanteAudioRem();
     this.G.snd.c?.resume?.().catch?.(() => { });
     this.micProm = this.preparaMic(ch.id);
     this.G.online.enviaTel(ch.peerId, { k: 'call', ac: 'atende', id: ch.id });
@@ -841,14 +1214,31 @@ export class Telemovel {
     else this.desenha();
   }
 
-  desligarChamada(notificaPeer = true) {
+  desligarChamada(notificaPeer = true, motivoForcado = '') {
     const ch = this.chamada;
     if (!ch) return;
+    if (ch.grupo) {
+      const grp = this.grupos.get(ch.gid);
+      const O = this.G.online, meuId = this.meuPeerId();
+      if (notificaPeer && grp && O.lig) {
+        const ac = ch.estado === 'recebe' ? 'recusa' : 'sai';
+        for (const pid of grp.membros) {
+          if (pid !== meuId && O.map.has(pid)) O.enviaTel(pid, { k: 'gcall', ac, gid: ch.gid, id: ch.id });
+        }
+      }
+      if (grp?.chamadaAtiva?.id === ch.id) {
+        grp.chamadaAtiva.participantes.delete(meuId);
+        if (grp.chamadaAtiva.participantes.size === 0) grp.chamadaAtiva = null;
+      }
+      const mot = motivoForcado || (ch.estado === 'recebe' ? 'Recusada' : 'Terminada');
+      this.terminaChamada(mot, false);
+      return;
+    }
     if (notificaPeer && !ch.npc && this.G.online.lig) {
       const ac = ch.estado === 'recebe' ? 'recusa' : 'desliga';
       this.G.online.enviaTel(ch.peerId, { k: 'call', ac, id: ch.id });
     }
-    const mot = ch.estado === 'recebe' ? 'Recusada' : ch.estado === 'ativa' ? 'Terminada' : 'Cancelada';
+    const mot = motivoForcado || (ch.estado === 'recebe' ? 'Recusada' : ch.estado === 'ativa' ? 'Terminada' : 'Cancelada');
     this.terminaChamada(mot, false);
   }
 
@@ -860,6 +1250,8 @@ export class Telemovel {
     const dur = ch.estado === 'ativa' && ch.inicio ? Math.max(1, Math.round((performance.now() - ch.inicio) / 1000)) : 0;
     this.recentes.unshift({
       peerId: ch.peerId,
+      gid: ch.gid || null,
+      grupo: !!ch.grupo,
       nome: ch.nome,
       num: ch.num,
       cor: ch.cor,
@@ -870,7 +1262,7 @@ export class Telemovel {
     });
     if (this.recentes.length > 30) this.recentes.length = 30;
 
-    this.paraAudioChamada(ch.peerId);
+    this.paraAudioChamada();
     this.chamada = null;
     this.minimizada = false;
     this.escondeNotif();
@@ -883,30 +1275,20 @@ export class Telemovel {
   }
 
   recebeStream(peerId, st) {
-    // Fallback caso venha stream externo e não exista ligação WebRTC dedicada
-    if (this.pc || !this.chamada || this.chamada.peerId !== peerId || this.chamada.estado !== 'ativa') return;
-    this.streamRemoto = st;
-    this.ligaAudioRemoto(st, this.chamada.id);
+    if (this.pcs.has(peerId) || !this.chamada || this.chamada.grupo || this.chamada.peerId !== peerId || this.chamada.estado !== 'ativa') return;
+    const audio = this.criaAudioElem();
+    const ent = { pc: null, audio, stream: st, est: 'Voz ligada', remOk: true, somBloq: false, kind: 'call', gid: null };
+    this.pcs.set(peerId, ent);
+    this.ligaAudioPeer(ent, st, this.chamada.id);
   }
 
-  paraAudioChamada(peerId) {
-    this.iceFila.length = 0;
+  paraAudioChamada() {
+    for (const pid of [...this.pcs.keys()]) this.fechaVozPeer(pid, true);
+    this.icePendentes.clear();
     this.micProm = null;
-    if (this.pc) {
-      try {
-        this.pc.onicecandidate = this.pc.ontrack = this.pc.onconnectionstatechange = this.pc.oniceconnectionstatechange = null;
-        this.pc.close();
-      } catch { }
-      this.pc = null;
-    }
     if (this.streamLocal) {
-      try { this.G.online.lig?.removeStream?.(this.streamLocal, peerId); } catch { }
       this.streamLocal.getTracks().forEach(t => t.stop());
       this.streamLocal = null;
-    }
-    this.streamRemoto = null;
-    if (this.audioRem) {
-      try { this.audioRem.pause(); this.audioRem.srcObject = null; } catch { }
     }
   }
 
@@ -1053,6 +1435,38 @@ export class Telemovel {
       if (alvo?.startsWith('__drop__:')) { this.dropAtual = alvo.slice(9); this.desenha(); }
       else if (alvo) this.abreConversa(alvo);
     });
+
+    // Atalho de teclado físico para marcar números no Teclado da app Telefone
+    addEventListener('keydown', e => {
+      if (!this.aberto || this.ecra !== 'telefone' || this.telTab !== 'teclado') return;
+      if (this.chamada || this.dropAtual || this.regAberto) return;
+      const a = document.activeElement;
+      if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
+      if (/^[0-9]$/.test(e.key)) {
+        if (this.dial.length < 11) { this.dial += e.key; this.som('telTap'); this.desenha(); }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      } else if (e.key === 'Backspace' && this.dial) {
+        this.dial = this.dial.slice(0, -1);
+        this.som('telTap');
+        this.desenha();
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      } else if (e.key === 'Enter') {
+        const limpo = limpaNum(this.dial);
+        const match = this.procuraPorNumero(limpo);
+        if (match?.online) {
+          this.dial = '';
+          this.ligarPara(match.id);
+        } else if (limpo.length === 9 && limpo !== limpaNum(this.meuNumero) && !this.regPendente) {
+          this.regAberto = true;
+          this.desenha();
+          requestAnimationFrame(() => $('tel-reg-nome')?.focus());
+        }
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+    }, true); // antes do jogo, para não abrir o chat nem trocar de arma
   }
 
   som(k) {
@@ -1095,12 +1509,13 @@ export class Telemovel {
   }
 
   abreEm(chatId) {
-    if (chatId !== 'npc:bia' && chatId !== 'grupo' && !this.temContacto(chatId)) {
+    if (chatId !== 'npc:bia' && !this.grupos.has(chatId) && !this.temContacto(chatId)) {
       this.abre();
       return;
     }
     this.ecra = 'chat';
     this.chatId = chatId;
+    this.grpInfo = false;
     this.extras = false;
     this.dropAtual = null;
     if (this.chamada?.estado === 'ativa') this.minimizada = true;
@@ -1139,10 +1554,15 @@ export class Telemovel {
     if (this.ecra === 'chat') {
       this.enviaEscrevendo(false);
       this.extras = false;
+      this.grpInfo = false;
       this.ecra = 'mensagens';
       this.chatId = null;
       this.desenha();
+    } else if (this.ecra === 'novo-grupo') {
+      this.ecra = this.voltarDe || 'mensagens';
+      this.desenha();
     } else if (this.ecra !== 'home') {
+      this.regAberto = false;
       this.ecra = 'home';
       this.desenha();
     } else {
@@ -1154,27 +1574,26 @@ export class Telemovel {
     if (this.ecra === 'chat' && ecra !== 'chat') this.enviaEscrevendo(false);
     this.ecra = ecra;
     this.extras = false;
+    this.grpInfo = false;
+    if (ecra !== 'telefone') this.regAberto = false;
     if (ecra !== 'chat') this.chatId = null;
     this.desenha();
   }
 
   abreConversa(id) {
-    if (id === 'grupo') {
-      if (!this.G.online.sala || this.contactos.size === 0) {
-        this.G.hud.toast('Troca contactos com jogadores na sala antes de enviar mensagens.', 'bad');
-        return;
-      }
-      this.garanteGrupo();
+    if (this.grupos.has(id)) {
+      this.garanteConvGrupo(this.grupos.get(id));
     } else if (id !== 'npc:bia') {
       if (!this.temContacto(id)) {
         const o = this.G.online.map.get(id);
-        this.G.hud.toast(`Não tens o número de ${o?.tag || 'este jogador'}. Aproxima-te para trocar contactos.`, 'bad');
+        this.G.hud.toast(`Não tens o número de ${o?.tag || 'este jogador'}. Aproxima-te ou regista o número no teclado.`, 'bad');
         return;
       }
       this.garantePrivada(id);
     }
     this.ecra = 'chat';
     this.chatId = id;
+    this.grpInfo = false;
     this.extras = false;
     this.dropAtual = null;
     if (this.chamada?.estado === 'ativa') this.minimizada = true;
@@ -1197,6 +1616,7 @@ export class Telemovel {
       this.partilhaTodos = false;
       this.partilhaCom.clear();
       this.locRecebida.clear();
+      for (const grp of this.grupos.values()) grp.chamadaAtiva = null;
       if (this.chamada && !this.chamada.npc) this.terminaChamada('Ligação perdida', true);
     }
     for (const c of this.convs.values()) {
@@ -1209,14 +1629,19 @@ export class Telemovel {
   }
 
   aoEntrar(o) {
-    const priv = this.convs.get(o.idR);
-    if (priv) { priv.nome = o.tag; priv.cor = o.cor; priv.online = true; }
     const ct = this.contactos.get(o.idR);
     if (ct) {
-      ct.nome = o.tag;
+      if (!ct.apelido) ct.nome = o.tag;
       ct.cor = o.cor;
-      const gr = this.convs.get('grupo');
-      if (gr) this.poeMsg(gr, { id: 'sys-in-' + o.idR + '-' + Date.now(), sys: true, t: `${o.tag} entrou na sala` });
+    }
+    const priv = this.convs.get(o.idR);
+    if (priv) { priv.nome = ct?.apelido ? ct.nome : o.tag; priv.cor = o.cor; priv.online = true; }
+    for (const grp of this.grupos.values()) {
+      if (!grp.membros.has(o.idR)) continue;
+      const p = grp.perfis.get(o.idR);
+      if (p) { p.nome = o.tag; p.cor = o.cor; }
+      const c = this.convs.get(grp.id);
+      if (c) this.poeMsg(c, { id: 'sys-in-' + grp.id + '-' + o.idR + '-' + Date.now(), sys: true, t: `${this.nomeDoMembro(grp, o.idR)} voltou à sala` });
     }
     // Reenvia estado de partilha de localização ao contacto que acabou de entrar
     if (this.temContacto(o.idR) && (this.partilhaTodos || this.partilhaCom.has(o.idR))) {
@@ -1227,9 +1652,14 @@ export class Telemovel {
   }
 
   aoSair(o) {
-    if (this.temContacto(o.idR)) {
-      const gr = this.convs.get('grupo');
-      if (gr && o.tag) this.poeMsg(gr, { id: 'sys-out-' + o.idR + '-' + Date.now(), sys: true, t: `${o.tag} saiu da sala` });
+    for (const grp of this.grupos.values()) {
+      if (!grp.membros.has(o.idR)) continue;
+      const c = this.convs.get(grp.id);
+      if (c && o.tag) this.poeMsg(c, { id: 'sys-out-' + grp.id + '-' + o.idR + '-' + Date.now(), sys: true, t: `${this.nomeDoMembro(grp, o.idR)} saiu da sala` });
+      if (grp.chamadaAtiva) {
+        grp.chamadaAtiva.participantes.delete(o.idR);
+        if (grp.chamadaAtiva.participantes.size === 0) grp.chamadaAtiva = null;
+      }
     }
     const priv = this.convs.get(o.idR);
     if (priv) priv.online = false;
@@ -1238,8 +1668,19 @@ export class Telemovel {
     this.locRecebida.delete(o.idR);
     this.partilhaCom.delete(o.idR);
     if (this.dropAtual === o.idR) this.dropAtual = null;
-    if (this.chamada && this.chamada.peerId === o.idR) {
-      this.terminaChamada('Saiu da sala', false);
+    if (this.chamada) {
+      if (this.chamada.grupo) {
+        if (this.chamada.membrosAtivos?.has(o.idR) || this.chamada.convidados?.has(o.idR)) {
+          this.fechaVozPeer(o.idR, true);
+          this.chamada.membrosAtivos?.delete(o.idR);
+          this.chamada.convidados?.delete(o.idR);
+          if (this.chamada.membrosAtivos.size <= 1 && this.chamada.convidados.size === 0) {
+            this.desligarChamada(false, 'Chamada terminada');
+          }
+        }
+      } else if (this.chamada.peerId === o.idR) {
+        this.terminaChamada('Saiu da sala', false);
+      }
     }
     for (const m of this.escrevendo.values()) m.delete(o.idR);
     this.atualizaEstadoTopo();
@@ -1249,18 +1690,25 @@ export class Telemovel {
 
   atualizaJogadores() {
     for (const o of this.G.online.list) {
-      const priv = this.convs.get(o.idR);
-      if (priv) { priv.nome = o.tag; priv.cor = o.cor; priv.online = true; }
       const ct = this.contactos.get(o.idR);
-      if (ct) { ct.nome = o.tag; ct.cor = o.cor; }
+      if (ct) {
+        if (!ct.apelido) ct.nome = o.tag;
+        ct.cor = o.cor;
+      }
+      const priv = this.convs.get(o.idR);
+      if (priv) { priv.nome = ct?.apelido ? ct.nome : o.tag; priv.cor = o.cor; priv.online = true; }
+      for (const grp of this.grupos.values()) {
+        const p = grp.perfis.get(o.idR);
+        if (p) { p.nome = o.tag; p.cor = o.cor; }
+      }
     }
     this.atualizaEstadoTopo();
-    if (this.aberto && ['mensagens', 'contactos', 'encontrar', 'telefone', 'home', 'chat'].includes(this.ecra)) {
+    if (this.aberto && ['mensagens', 'contactos', 'encontrar', 'telefone', 'home', 'chat', 'novo-grupo'].includes(this.ecra)) {
       this.desenha(true);
     }
   }
 
-  // ---------- Mensagens (Envio e Receção + Protocolos NameDrop / Chamadas / Localização)
+  // ---------- Mensagens (Envio e Receção + Protocolos NameDrop / Registo / Grupos / Chamadas / Localização)
   novoId() { return Date.now().toString(36) + '-' + (++this.seq).toString(36); }
 
   poeMsg(conv, msg) {
@@ -1300,16 +1748,18 @@ export class Telemovel {
     if (!O.lig) { this.G.hud.toast('Sem ligação à sala.', 'bad'); return; }
     const msgId = this.novoId();
 
-    if (id === 'grupo') {
-      const alvos = [...this.contactos.keys()].filter(pid => O.map.has(pid));
+    // Grupo privado com membros específicos
+    if (this.grupos.has(id)) {
+      const grp = this.grupos.get(id);
+      const meuId = this.meuPeerId();
+      const alvos = [...grp.membros].filter(pid => pid !== meuId && O.map.has(pid));
       if (!alvos.length) {
-        this.G.hud.toast('Nenhum dos teus contactos está online na sala.', 'bad');
+        this.G.hud.toast('Nenhum membro deste grupo está online na sala.', 'bad');
         return;
       }
-      const conv = this.garanteGrupo();
-      // Só envia para jogadores de quem temos o número guardado
+      const conv = this.garanteConvGrupo(grp);
       for (const pid of alvos) {
-        O.enviaTel(pid, { k: 'm', id: msgId, p: 0, t, n: O.nome, ...(loc ? { loc } : {}) });
+        O.enviaTel(pid, { k: 'm', id: msgId, gid: grp.id, p: 0, t, n: O.nome, ...(loc ? { loc } : {}) });
       }
       this.enviaEscrevendo(false);
       this.poeMsg(conv, { id: msgId, meu: true, t, loc, hora: horaJogo(this.G.clock), ts: Date.now(), est: 0 });
@@ -1320,7 +1770,7 @@ export class Telemovel {
     }
 
     if (!this.temContacto(id)) {
-      this.G.hud.toast('Não tens o número deste jogador. Troca contactos por perto primeiro.', 'bad');
+      this.G.hud.toast('Não tens o número deste jogador. Troca contactos ou regista o número no teclado.', 'bad');
       return;
     }
     if (!O.map.has(id)) { this.G.hud.toast('Esse jogador já saiu da sala.', 'bad'); return; }
@@ -1347,9 +1797,12 @@ export class Telemovel {
     if (!ativo && !this.estaEscrevendo) return;
     this.estaEscrevendo = !!ativo;
     this.ultimoEsc = ativo ? agora : 0;
-    if (id === 'grupo') {
-      for (const pid of this.contactos.keys()) {
-        if (this.G.online.map.has(pid)) this.G.online.enviaTel(pid, { k: 'esc', p: 0, on: ativo ? 1 : 0 });
+    if (this.grupos.has(id)) {
+      const grp = this.grupos.get(id), meuId = this.meuPeerId();
+      for (const pid of grp.membros) {
+        if (pid !== meuId && this.G.online.map.has(pid)) {
+          this.G.online.enviaTel(pid, { k: 'esc', gid: grp.id, p: 0, on: ativo ? 1 : 0 });
+        }
       }
       return;
     }
@@ -1360,7 +1813,10 @@ export class Telemovel {
   recebe(peerId, d, o) {
     if (!peerId || !d || typeof d !== 'object') return;
     const agora = performance.now();
-    const ehSinalVoz = d.k === 'call' && (d.ac === 'ice' || d.ac === 'sdp') && this.chamada?.peerId === peerId;
+    const ehSinalVoz = (d.k === 'call' || d.k === 'gcall')
+      && (d.ac === 'ice' || d.ac === 'sdp')
+      && !!this.chamada
+      && (this.chamada.peerId === peerId || (this.chamada.grupo && this.grupos.get(this.chamada.gid)?.membros.has(peerId)));
     if (ehSinalVoz) {
       const tv = this.taxaVoz.get(peerId) || { t: agora, n: 0 };
       if (agora - tv.t > 2000) { tv.t = agora; tv.n = 0; }
@@ -1371,6 +1827,50 @@ export class Telemovel {
       if (agora - tx.t > 2000) { tx.t = agora; tx.n = 0; }
       if (++tx.n > 25) return;
       this.taxa.set(peerId, tx);
+    }
+
+    // 0. Registo manual de número pelo teclado
+    if (d.k === 'num') {
+      const nome = o?.tag || texto(d.n || '', 16) || 'Jogador';
+      const cor = o?.cor || '#0a84ff';
+      if (d.ac === 'reg') {
+        if (limpaNum(d.num || '') !== limpaNum(this.meuNumero)) return;
+        const jaTinha = this.temContacto(peerId);
+        const numOutro = limpaNum(d.meu || '').length === 9 ? fmtNum(d.meu) : '';
+        if (numOutro) {
+          this.guardaContacto(peerId, nome, numOutro, cor, false,
+            `Contacto registado (${numOutro}). Já podem trocar mensagens, ligar, criar grupos e partilhar localização.`);
+        }
+        this.G.online.enviaTel(peerId, { k: 'num', ac: 'ok', num: this.meuNumero, n: this.G.online.nome });
+        if (!jaTinha && numOutro) {
+          this.som('telDrop');
+          this.G.hud.toast(`${nome} registou o teu número (${numOutro} adicionado aos Contactos).`, 'good');
+          this.atualizaBadges();
+          if (this.aberto) this.desenha(true);
+        }
+      } else if (d.ac === 'ok') {
+        const numRec = limpaNum(d.num || '');
+        if (!this.regPendente || this.regPendente.num !== numRec) return;
+        clearTimeout(this.regPendente.timer);
+        const apelido = this.regPendente.apelido;
+        this.regPendente = null;
+        const ct = this.guardaContacto(
+          peerId,
+          apelido || nome,
+          fmtNum(numRec),
+          cor,
+          !!apelido,
+          `Contacto registado manualmente (${fmtNum(numRec)}). Já podem trocar mensagens, ligar, criar grupos e partilhar localização.`,
+        );
+        this.dial = '';
+        this.regAberto = false;
+        this.telTab = 'contactos';
+        this.som('telDrop');
+        this.G.hud.toast(`Contacto registado: ${ct.nome} (${ct.num})`, 'good');
+        this.atualizaBadges();
+        if (this.aberto) this.desenha();
+      }
+      return;
     }
 
     // 1. Troca de contactos (NameDrop)
@@ -1385,7 +1885,6 @@ export class Telemovel {
         }
         if (o && dist(o, this.G.focus()) > PROX_REDE) return;
         this.pedidosRec.set(peerId, { id: peerId, nome, num: numero, cor, t: agora });
-        // Se já tínhamos enviado pedido ao mesmo tempo, completa de imediato
         if (this.pedidoPara(peerId)) {
           this.aceitaContacto(peerId);
           return;
@@ -1394,14 +1893,8 @@ export class Telemovel {
         this.notificaDrop(peerId, nome, cor);
         if (this.aberto) this.desenha(true);
       } else if (d.ac === 'aceita') {
-        this.contactos.set(peerId, { id: peerId, nome, num: numero, cor });
-        const conv = this.garantePrivada(peerId, nome, cor, !!o);
-        if (!conv.msgs.length) {
-          this.poeMsg(conv, { id: 'sys-cnt-' + peerId, sys: true, t: `Contacto guardado (${numero}). Já podem trocar mensagens, ligar e partilhar localização.` });
-        }
-        if (this.partilhaTodos && this.G.online.lig && o) {
-          this.G.online.enviaTel(peerId, { k: 'loc', on: 1, modo: 'priv', sil: 1 });
-        }
+        this.guardaContacto(peerId, nome, numero, cor, false,
+          `Contacto guardado (${numero}). Já podem trocar mensagens, ligar, criar grupos e partilhar localização.`);
         this.pedidosEnv.delete(peerId);
         this.pedidosRec.delete(peerId);
         this.som('telDrop');
@@ -1416,10 +1909,74 @@ export class Telemovel {
       return;
     }
 
+    // 1B. Grupos privados com nome próprio (apenas entre membros escolhidos)
+    if (d.k === 'grp') {
+      const gid = typeof d.gid === 'string' && d.gid.startsWith('grp:') ? d.gid.slice(0, 48) : '';
+      if (!gid) return;
+      if (d.ac === 'cria') {
+        // Só alguém de quem já temos o número nos pode adicionar a um grupo
+        if (!this.temContacto(peerId)) return;
+        const nomeGrp = texto(d.nome || '', 24) || 'Grupo';
+        const corGrp = typeof d.cor === 'string' && /^#[0-9a-f]{3,6}$/i.test(d.cor) ? d.cor : CORES_GRUPO[0];
+        const meuId = this.meuPeerId();
+        const membros = new Set([meuId, peerId]);
+        const perfis = new Map();
+        if (Array.isArray(d.membros)) {
+          for (const m of d.membros.slice(0, 12)) {
+            if (!m || typeof m.id !== 'string' || !m.id) continue;
+            membros.add(m.id);
+            perfis.set(m.id, {
+              nome: texto(m.nome || '', 18) || 'Jogador',
+              cor: typeof m.cor === 'string' ? m.cor : '#0a84ff',
+              num: limpaNum(m.num || '').length === 9 ? fmtNum(m.num) : '',
+            });
+          }
+        }
+        const jaExiste = this.grupos.has(gid);
+        const grp = this.grupos.get(gid) || { id: gid, nome: nomeGrp, cor: corGrp, criador: peerId, membros, perfis, chamadaAtiva: null };
+        grp.nome = nomeGrp;
+        grp.cor = corGrp;
+        grp.membros = membros;
+        grp.perfis = perfis;
+        this.grupos.set(gid, grp);
+        const conv = this.garanteConvGrupo(grp);
+        if (!jaExiste) {
+          const criadorNome = this.nomeDoMembro(grp, peerId);
+          const listaNomes = [...membros].filter(pid => pid !== meuId).map(pid => this.nomeDoMembro(grp, pid)).join(', ');
+          this.poeMsg(conv, { id: 'sys-grp-' + gid, sys: true, t: `Grupo "${nomeGrp}" criado por ${criadorNome} (${listaNomes}).` });
+          conv.naoLidas++;
+          this.atualizaBadges();
+          this.notificaMsg(gid, nomeGrp, corGrp, `${criadorNome} adicionou-te ao grupo`, false);
+        }
+        if (this.aberto) this.desenha(true);
+      } else if (d.ac === 'sai') {
+        const grp = this.grupos.get(gid);
+        if (!grp || !grp.membros.has(peerId)) return;
+        const quem = this.nomeDoMembro(grp, peerId);
+        grp.membros.delete(peerId);
+        if (grp.chamadaAtiva) {
+          grp.chamadaAtiva.participantes.delete(peerId);
+          if (grp.chamadaAtiva.participantes.size === 0) grp.chamadaAtiva = null;
+        }
+        if (this.chamada?.grupo && this.chamada.gid === gid) {
+          this.fechaVozPeer(peerId, true);
+          this.chamada.membrosAtivos?.delete(peerId);
+          this.chamada.convidados?.delete(peerId);
+          if (this.chamada.membrosAtivos.size <= 1 && this.chamada.convidados.size === 0) {
+            this.desligarChamada(false, 'Todos saíram da chamada');
+          }
+        }
+        const conv = this.convs.get(gid);
+        if (conv) this.poeMsg(conv, { id: 'sys-leave-' + gid + '-' + peerId + '-' + Date.now(), sys: true, t: `${quem} saiu do grupo` });
+        if (this.aberto) this.desenha(true);
+      }
+      return;
+    }
+
     // 2. Partilha de localização (Encontrar — apenas entre contactos guardados)
     if (d.k === 'loc') {
       if (!this.temContacto(peerId)) return;
-      const nome = o?.tag || this.contactos.get(peerId)?.nome || 'Um contacto';
+      const nome = this.contactos.get(peerId)?.nome || o?.tag || 'Um contacto';
       const on = !!d.on;
       if (on) this.locRecebida.add(peerId);
       else this.locRecebida.delete(peerId);
@@ -1433,15 +1990,16 @@ export class Telemovel {
 
     // 3. Chamadas 1-para-1 (controlo + sinalização WebRTC SDP/ICE)
     if (d.k === 'call') {
-      if (d.ac === 'sdp') { this.recebeSdp(peerId, d); return; }
-      if (d.ac === 'ice') { this.recebeIce(peerId, d); return; }
-      if (d.ac === 'reneg' && this.chamada?.peerId === peerId && this.chamada.estado === 'ativa') {
-        if (!d.id || d.id === this.chamada.id) this.iniciaVozOferta(this.chamada.id, peerId);
+      if (d.ac === 'sdp') { this.recebeSdpPeer(peerId, d, 'call', null); return; }
+      if (d.ac === 'ice') { this.recebeIcePeer(peerId, d); return; }
+      if (d.ac === 'reneg' && this.chamada && !this.chamada.grupo && this.chamada.peerId === peerId && this.chamada.estado === 'ativa') {
+        if (!d.id || d.id === this.chamada.id) this.iniciaVozPeer(this.chamada.id, peerId, 'call', null);
         return;
       }
-      const nome = o?.tag || this.contactos.get(peerId)?.nome || texto(d.n || '', 16) || 'Jogador';
-      const cor = o?.cor || this.contactos.get(peerId)?.cor || '#0a84ff';
-      const numero = fmtNum(d.num || this.contactos.get(peerId)?.num || '');
+      const ct = this.contactos.get(peerId);
+      const nome = ct?.apelido ? ct.nome : (o?.tag || ct?.nome || texto(d.n || '', 16) || 'Jogador');
+      const cor = o?.cor || ct?.cor || '#0a84ff';
+      const numero = fmtNum(d.num || ct?.num || '');
       if (d.ac === 'chama') {
         if (!this.temContacto(peerId)) {
           this.G.online.enviaTel(peerId, { k: 'call', ac: 'recusa', id: d.id || '' });
@@ -1452,7 +2010,7 @@ export class Telemovel {
           return;
         }
         const callId = typeof d.id === 'string' && d.id ? d.id.slice(0, 40) : this.novoId();
-        this.chamada = { id: callId, peerId, nome, num: numero, cor, estado: 'recebe', dir: 'ent', inicio: 0, muda: false, alto: true, micOk: false, micErro: '', vozEst: '', remOk: false, somBloq: false, npc: false };
+        this.chamada = { id: callId, peerId, gid: null, grupo: false, nome, num: numero, cor, estado: 'recebe', dir: 'ent', inicio: 0, muda: false, alto: true, micOk: false, micErro: '', vozEst: '', remOk: false, somBloq: false, membrosAtivos: null, convidados: null, npc: false };
         this.minimizada = false;
         this.iniciaToque('telToca', 2600);
         this.callTimeout = setTimeout(() => {
@@ -1462,8 +2020,8 @@ export class Telemovel {
         }, 30000);
         this.atualizaEstadoChamadaHud();
         if (this.aberto) this.desenha();
-        else this.notificaChamada(nome, numero, cor);
-      } else if (d.ac === 'atende' && this.chamada?.peerId === peerId && this.chamada.estado === 'chama') {
+        else this.notificaChamada(nome, numero, cor, false);
+      } else if (d.ac === 'atende' && this.chamada && !this.chamada.grupo && this.chamada.peerId === peerId && this.chamada.estado === 'chama') {
         if (d.id && d.id !== this.chamada.id) return;
         this.paraToque();
         clearTimeout(this.callTimeout);
@@ -1471,18 +2029,147 @@ export class Telemovel {
         this.chamada.inicio = performance.now();
         this.chamada.vozEst = 'A ligar voz…';
         this.som('telAtende');
-        this.iniciaVozOferta(this.chamada.id, peerId);
+        this.iniciaVozPeer(this.chamada.id, peerId, 'call', null);
         this.atualizaEstadoChamadaHud();
         if (this.aberto) this.desenha();
-      } else if (d.ac === 'recusa' && this.chamada?.peerId === peerId) {
+      } else if (d.ac === 'recusa' && this.chamada && !this.chamada.grupo && this.chamada.peerId === peerId) {
         if (d.id && d.id !== this.chamada.id) return;
         this.terminaChamada('Chamada recusada', false);
-      } else if (d.ac === 'ocupado' && this.chamada?.peerId === peerId) {
+      } else if (d.ac === 'ocupado' && this.chamada && !this.chamada.grupo && this.chamada.peerId === peerId) {
         if (d.id && d.id !== this.chamada.id) return;
         this.terminaChamada('Linha ocupada', false);
-      } else if (d.ac === 'desliga' && this.chamada?.peerId === peerId) {
+      } else if (d.ac === 'desliga' && this.chamada && !this.chamada.grupo && this.chamada.peerId === peerId) {
         if (d.id && d.id !== this.chamada.id) return;
         this.terminaChamada(this.chamada.estado === 'recebe' ? 'Chamada perdida' : 'Chamada terminada', false);
+      }
+      return;
+    }
+
+    // 3B. Chamadas em Grupo (malha WebRTC apenas entre os membros desse grupo)
+    if (d.k === 'gcall') {
+      const gid = typeof d.gid === 'string' ? d.gid : '';
+      const grp = this.grupos.get(gid);
+      if (!grp || !grp.membros.has(peerId)) return;
+      const callId = typeof d.id === 'string' ? d.id.slice(0, 40) : '';
+      if (!callId) return;
+
+      if (d.ac === 'sdp') { this.recebeSdpPeer(peerId, d, 'gcall', gid); return; }
+      if (d.ac === 'ice') { this.recebeIcePeer(peerId, d); return; }
+      if (d.ac === 'reneg' && this.chamada?.grupo && this.chamada.gid === gid && this.chamada.id === callId && this.chamada.estado === 'ativa') {
+        this.iniciaVozPeer(callId, peerId, 'gcall', gid);
+        return;
+      }
+
+      const quem = this.nomeDoMembro(grp, peerId);
+      const meuId = this.meuPeerId();
+      if (d.ac === 'convida') {
+        if (!grp.chamadaAtiva || grp.chamadaAtiva.id !== callId) {
+          grp.chamadaAtiva = { id: callId, por: peerId, participantes: new Set([peerId]) };
+        } else {
+          grp.chamadaAtiva.participantes.add(peerId);
+        }
+        if (this.chamada) {
+          if (this.chamada.grupo && this.chamada.gid === gid && this.chamada.id === callId) {
+            this.chamada.membrosAtivos.add(peerId);
+            if (this.aberto) this.desenha(true);
+          } else {
+            this.G.hud.toast(`Chamada no grupo "${grp.nome}" iniciada por ${quem}.`);
+          }
+          return;
+        }
+        this.chamada = {
+          id: callId,
+          peerId: null,
+          gid,
+          grupo: true,
+          nome: grp.nome,
+          num: `Grupo · ${quem} ligou`,
+          cor: grp.cor || '#0a84ff',
+          estado: 'recebe',
+          dir: 'ent',
+          inicio: 0,
+          muda: false,
+          alto: true,
+          micOk: false,
+          micErro: '',
+          vozEst: '',
+          remOk: false,
+          somBloq: false,
+          membrosAtivos: new Set([peerId]),
+          convidados: new Set(),
+          npc: false,
+        };
+        this.minimizada = false;
+        this.iniciaToque('telToca', 2600);
+        this.callTimeout = setTimeout(() => {
+          if (this.chamada?.id === callId && this.chamada.estado === 'recebe') {
+            this.terminaChamada('Chamada perdida', true);
+          }
+        }, 32000);
+        this.atualizaEstadoChamadaHud();
+        if (this.aberto) this.desenha();
+        else this.notificaChamada(grp.nome, `${quem} iniciou chamada de grupo`, grp.cor || '#0a84ff', true);
+      } else if (d.ac === 'entra' || d.ac === 'aqui') {
+        if (!grp.chamadaAtiva || grp.chamadaAtiva.id !== callId) {
+          grp.chamadaAtiva = { id: callId, por: peerId, participantes: new Set([peerId]) };
+        } else {
+          grp.chamadaAtiva.participantes.add(peerId);
+        }
+        if (this.chamada?.grupo && this.chamada.gid === gid && this.chamada.id === callId) {
+          const eraNovo = !this.chamada.membrosAtivos.has(peerId);
+          this.chamada.membrosAtivos.add(peerId);
+          this.chamada.convidados?.delete(peerId);
+          if (this.chamada.estado === 'ativa') {
+            if (this.toqueInt) { this.paraToque(); clearTimeout(this.callTimeout); this.som('telAtende'); }
+            if (d.ac === 'entra') {
+              this.G.online.enviaTel(peerId, { k: 'gcall', ac: 'aqui', gid, id: callId });
+              if (eraNovo) this.G.hud.toast(`${quem} entrou na chamada de "${grp.nome}".`, 'good');
+            }
+            // Regra determinística sem colisão (zero glare): o peerId menor envia sempre a oferta
+            const souOfertante = meuId && peerId ? (meuId < peerId) : (this.chamada.dir === 'sai');
+            if (souOfertante && !this.pcs.has(peerId)) {
+              this.iniciaVozPeer(callId, peerId, 'gcall', gid);
+            }
+          }
+          this.atualizaEstadoChamadaHud();
+          if (this.aberto) this.desenha(true);
+        } else if (this.aberto && (this.ecra === 'chat' || this.ecra === 'mensagens' || this.ecra === 'telefone')) {
+          this.desenha(true);
+        }
+      } else if (d.ac === 'recusa') {
+        if (this.chamada?.grupo && this.chamada.gid === gid && this.chamada.id === callId) {
+          this.chamada.convidados?.delete(peerId);
+          if (this.chamada.membrosAtivos.size <= 1 && this.chamada.convidados.size === 0) {
+            this.desligarChamada(false, 'Ninguém atendeu');
+            return;
+          }
+          if (this.aberto) this.desenha(true);
+        }
+      } else if (d.ac === 'sai') {
+        if (grp.chamadaAtiva?.id === callId) {
+          grp.chamadaAtiva.participantes.delete(peerId);
+          if (grp.chamadaAtiva.participantes.size === 0) grp.chamadaAtiva = null;
+        }
+        if (this.chamada?.grupo && this.chamada.gid === gid && this.chamada.id === callId) {
+          this.fechaVozPeer(peerId, true);
+          this.chamada.membrosAtivos?.delete(peerId);
+          this.chamada.convidados?.delete(peerId);
+          if (this.chamada.estado === 'recebe' && (!grp.chamadaAtiva || grp.chamadaAtiva.participantes.size === 0)) {
+            this.terminaChamada('Chamada perdida', false);
+            return;
+          }
+          if (this.chamada.estado === 'ativa') {
+            this.G.hud.toast(`${quem} saiu da chamada.`);
+            if (this.chamada.membrosAtivos.size <= 1 && this.chamada.convidados.size === 0) {
+              this.desligarChamada(false, 'Todos saíram da chamada');
+              return;
+            }
+          }
+          this.atualizaEstadoChamadaHud();
+          if (this.aberto) this.desenha(true);
+        } else if (this.aberto) {
+          this.desenha(true);
+        }
       }
       return;
     }
@@ -1503,21 +2190,27 @@ export class Telemovel {
       return;
     }
 
-    // 5. Indicador "a escrever" (apenas para contactos guardados)
+    // 5. Indicador "a escrever" (contactos guardados ou membros do mesmo grupo)
     if (d.k === 'esc') {
-      if (!this.temContacto(peerId)) return;
-      const chatKey = d.p ? peerId : 'grupo';
+      let chatKey = peerId, autorNome = o?.tag || this.contactos.get(peerId)?.nome || 'Jogador';
+      if (d.gid) {
+        const grp = this.grupos.get(d.gid);
+        if (!grp || !grp.membros.has(peerId)) return;
+        chatKey = grp.id;
+        autorNome = this.nomeDoMembro(grp, peerId);
+      } else if (!this.temContacto(peerId)) {
+        return;
+      }
       let mapa = this.escrevendo.get(chatKey);
       if (!mapa) { mapa = new Map(); this.escrevendo.set(chatKey, mapa); }
-      if (d.on) mapa.set(peerId, { nome: o?.tag || 'Jogador', ate: agora + 4000 });
+      if (d.on) mapa.set(peerId, { nome: autorNome, ate: agora + 4000 });
       else mapa.delete(peerId);
       if (this.aberto && (this.ecra === 'mensagens' || (this.ecra === 'chat' && this.chatId === chatKey))) this.desenha(true);
       return;
     }
 
-    // 6. Mensagens de chat (apenas de quem nos deu o número!)
+    // 6. Mensagens de chat (privadas apenas com contacto guardado; grupos apenas se for membro)
     if (d.k !== 'm') return;
-    if (!this.temContacto(peerId)) return;
     const rawId = typeof d.id === 'string' ? d.id.slice(0, 40) : '';
     const chave = peerId + '|' + rawId;
     if (rawId && this.vistas.has(chave)) return;
@@ -1536,10 +2229,23 @@ export class Telemovel {
     }
     if (!t && !loc) return;
 
-    const priv = !!d.p;
-    const nome = o?.tag || this.contactos.get(peerId)?.nome || texto(d.n || '', 16) || 'Jogador';
-    const cor = o?.cor || this.contactos.get(peerId)?.cor || '#0a84ff';
-    const conv = priv ? this.garantePrivada(peerId, nome, cor, true) : this.garanteGrupo();
+    let conv = null, priv = false, nome = '', cor = '#0a84ff', tituloNotif = '';
+    if (d.gid) {
+      const grp = this.grupos.get(d.gid);
+      if (!grp || !grp.membros.has(peerId)) return;
+      conv = this.garanteConvGrupo(grp);
+      nome = this.nomeDoMembro(grp, peerId);
+      cor = this.corDoMembro(grp, peerId);
+      tituloNotif = grp.nome;
+    } else {
+      if (!this.temContacto(peerId)) return;
+      priv = true;
+      const ct = this.contactos.get(peerId);
+      nome = ct?.apelido ? ct.nome : (o?.tag || ct?.nome || texto(d.n || '', 16) || 'Jogador');
+      cor = o?.cor || ct?.cor || '#0a84ff';
+      conv = this.garantePrivada(peerId, nome, cor, true);
+      tituloNotif = nome;
+    }
     if (!conv) return;
 
     this.escrevendo.get(conv.id)?.delete(peerId);
@@ -1556,7 +2262,7 @@ export class Telemovel {
     } else {
       conv.naoLidas++;
       this.atualizaBadges();
-      this.notificaMsg(conv.id, nome, cor, previa, priv);
+      this.notificaMsg(conv.id, tituloNotif, priv ? cor : (conv.cor || cor), priv ? previa : `${nome}: ${previa}`, priv);
       if (this.aberto) this.desenha(true);
     }
   }
@@ -1679,25 +2385,25 @@ export class Telemovel {
     this.notifT = setTimeout(() => this.escondeNotif(), 12000);
   }
 
-  notificaChamada(nome, numero, cor) {
+  notificaChamada(nome, numero, cor, ehGrupo = false) {
     if (this.G.state !== 'play') return;
     this.notifAlvo = '__call__';
     const box = this.notifEl;
     box.className = 'call';
     box.textContent = '';
     const main = el('div', 'tn-main');
-    const av = el('div', 'tn-av', iniciais(nome));
+    const av = el('div', 'tn-av', ehGrupo ? '👥' : iniciais(nome));
     av.style.background = cor;
     const c = el('div', 'tn-c');
     const h = el('div', 'tn-h');
-    h.append(el('span', 'tn-n', nome), el('span', 'tn-tag', 'Chamada'));
-    c.append(h, el('div', 'tn-t', `${numero} está a ligar-te…`), el('div', 'tn-f', 'Carrega em T para abrir o iPhone'));
+    h.append(el('span', 'tn-n', nome), el('span', 'tn-tag', ehGrupo ? 'Grupo' : 'Chamada'));
+    c.append(h, el('div', 'tn-t', ehGrupo ? `${numero}…` : `${numero} está a ligar-te…`), el('div', 'tn-f', 'Carrega em T para abrir o iPhone'));
     main.append(av, c);
     const acts = el('div', 'tn-acts');
     const bNo = el('button', 'tn-no', 'Recusar');
     bNo.type = 'button';
     bNo.addEventListener('click', e => { e.stopPropagation(); this.desligarChamada(true); });
-    const bOk = el('button', 'tn-ok', 'Atender');
+    const bOk = el('button', 'tn-ok', ehGrupo ? 'Entrar' : 'Atender');
     bOk.type = 'button';
     bOk.addEventListener('click', e => { e.stopPropagation(); this.atenderChamada(); });
     acts.append(bNo, bOk);
@@ -1801,7 +2507,7 @@ export class Telemovel {
     const mapa = this.escrevendo.get(chatId);
     if (!mapa || !mapa.size) return '';
     const nomes = [...mapa.values()].map(v => v.nome);
-    if (chatId !== 'grupo') return 'A escrever…';
+    if (!this.grupos.has(chatId)) return 'A escrever…';
     return nomes.length === 1 ? `${nomes[0]} está a escrever…` : `${nomes.slice(0, 2).join(' e ')} estão a escrever…`;
   }
 
@@ -1826,6 +2532,7 @@ export class Telemovel {
     else if (this.ecra === 'telefone') this.desenhaTelefone();
     else if (this.ecra === 'mensagens') this.desenhaMensagens();
     else if (this.ecra === 'chat') this.desenhaChat(rascunho, focado, selIni, selFim);
+    else if (this.ecra === 'novo-grupo') this.desenhaNovoGrupo();
     else if (this.ecra === 'contactos') this.desenhaContactos();
     else if (this.ecra === 'encontrar') this.desenhaEncontrar();
     else if (this.ecra === 'gps') this.desenhaGps();
@@ -1963,18 +2670,67 @@ export class Telemovel {
     this.elCorpo.append(home);
   }
 
-  // ---------- 2. App Telefone (Ligar apenas para quem temos o número!)
+  // ---------- 2. App Telefone (Contactos, Grupos, Recentes e Teclado com registo manual)
   desenhaTelefone() {
     const O = this.G.online;
     const view = el('div', 'tel-app-view');
-    const sub = `O teu n.º: ${this.meuNumero}`;
-    view.append(this.cabecalho('Telefone', sub));
+    const sub = `O teu n.º: ${this.meuNumero} (clica p/ copiar)`;
+
+    let acaoDir = null;
+    if (O.sala && this.contactos.size > 0) {
+      acaoDir = el('button', 'tel-hbtn');
+      acaoDir.type = 'button';
+      acaoDir.title = 'Criar grupo para chamadas';
+      acaoDir.innerHTML = IC.plus;
+      acaoDir.addEventListener('click', () => { this.som('telTap'); this.abreNovoGrupo('telefone'); });
+    }
+    const hdr = this.cabecalho('Telefone', sub, acaoDir);
+    const subEl = hdr.querySelector('.tel-htit small');
+    if (subEl) {
+      subEl.style.cursor = 'pointer';
+      subEl.title = 'Copiar o teu número';
+      subEl.addEventListener('click', () => this.copiarMeuNumero());
+    }
+    view.append(hdr);
 
     if (this.telTab === 'contactos') {
       const sc = el('div', 'tel-scroll');
       const pad = el('div', 'tel-pad');
 
-      // Jogadores na sala de quem JÁ temos o número (atualiza durante a gameplay)
+      // Grupos privados (permite iniciar ou entrar em chamadas de grupo)
+      const meusGrupos = [...this.grupos.values()];
+      if (meusGrupos.length > 0) {
+        pad.append(el('div', 'tel-sec-lbl', `Os meus grupos (${meusGrupos.length})`));
+        const meuId = this.meuPeerId();
+        for (const grp of meusGrupos) {
+          const onlineM = [...grp.membros].filter(pid => pid !== meuId && O.map.has(pid));
+          const ativa = !!grp.chamadaAtiva;
+          const podeLigar = onlineM.length > 0 || ativa;
+          const card = el('div', 'tel-card' + (ativa ? ' verde' : ''));
+          const r = el('div', 'tel-row');
+          const av = el('div', 'tel-av sm sala');
+          av.style.background = grp.cor || '#0a84ff';
+          av.innerHTML = IC.sala;
+          const rc = el('div', 'tel-row-c');
+          const nomes = [...grp.membros].filter(pid => pid !== meuId).map(pid => this.nomeDoMembro(grp, pid)).join(', ');
+          rc.append(
+            el('b', '', grp.nome),
+            el('small', '', ativa ? `📞 Chamada ativa (${grp.chamadaAtiva.participantes.size}) · ${nomes}` : `${nomes} · ${onlineM.length} online`),
+          );
+          const acts = el('div', 'tel-acts');
+          const bLigar = el('button', 'tel-act ' + (podeLigar ? 'call' : 'off'));
+          bLigar.type = 'button';
+          bLigar.innerHTML = `${IC.fone}<span>${ativa ? 'Entrar' : 'Ligar'}</span>`;
+          bLigar.disabled = !podeLigar;
+          bLigar.addEventListener('click', () => this.ligarGrupo(grp.id));
+          acts.append(bLigar);
+          r.append(av, rc, acts);
+          card.append(r);
+          pad.append(card);
+        }
+      }
+
+      // Jogadores de quem já temos o número (NameDrop ou registo manual no Teclado)
       const comNumero = [...this.contactos.values()].sort((a, b) => {
         const ao = O.map.has(a.id) ? 1 : 0, bo = O.map.has(b.id) ? 1 : 0;
         return bo - ao || a.nome.localeCompare(b.nome);
@@ -2007,13 +2763,18 @@ export class Telemovel {
         info.append(
           el('b', '', 'Ainda não tens contactos guardados'),
           el('small', '', O.sala
-            ? 'Só aparecem aqui jogadores de quem já tenhas o número. Aproxima-te de alguém na vila (< 6 m) e carrega em E ou usa NameDrop em Contactos.'
-            : 'Entra numa sala para trocares números com outros jogadores e poderes ligar-lhes.'),
+            ? 'Só aparecem aqui jogadores de quem já tenhas o número. Troca contactos por perto (tecla E / NameDrop) ou regista o número manualmente no separador Teclado.'
+            : 'Entra numa sala para trocares ou registares números de outros jogadores e poderes ligar-lhes.'),
         );
-        const bCon = el('button', 'tel-act pri', 'Ir a Contactos / NameDrop');
+        const acts = el('div', 'tel-acts');
+        const bTec = el('button', 'tel-act pri', 'Registar no Teclado');
+        bTec.type = 'button';
+        bTec.addEventListener('click', () => { this.telTab = 'teclado'; this.som('telTap'); this.desenha(); });
+        const bCon = el('button', 'tel-act', 'NameDrop');
         bCon.type = 'button';
         bCon.addEventListener('click', () => { this.som('telTap'); this.ir('contactos'); });
-        info.append(bCon);
+        acts.append(bTec, bCon);
+        info.append(acts);
         pad.append(info);
       }
 
@@ -2044,19 +2805,22 @@ export class Telemovel {
         for (const r0 of this.recentes) {
           const card = el('div', 'tel-card');
           const r = el('div', 'tel-row');
-          const av = el('div', 'tel-av sm', iniciais(r0.nome));
+          const av = el('div', 'tel-av sm' + (r0.grupo ? ' sala' : ''), r0.grupo ? '' : iniciais(r0.nome));
+          if (r0.grupo) av.innerHTML = IC.sala;
           av.style.background = r0.cor;
           const rc = el('div', 'tel-row-c');
           const b = el('b', '', r0.nome);
           if (r0.perdida) b.style.color = '#ff453a';
-          rc.append(b, el('small', '', `${r0.dir === 'sai' ? '↗ Efetuada' : '↙ Recebida'} · ${r0.estado} · ${r0.hora}`));
-          const pode = r0.peerId === 'npc:bia' || (this.temContacto(r0.peerId) && O.map.has(r0.peerId));
+          rc.append(b, el('small', '', `${r0.grupo ? '👥 Grupo' : (r0.dir === 'sai' ? '↗ Efetuada' : '↙ Recebida')} · ${r0.estado} · ${r0.hora}`));
+          const pode = r0.grupo
+            ? (this.grupos.has(r0.gid) && !!O.lig)
+            : (r0.peerId === 'npc:bia' || (this.temContacto(r0.peerId) && O.map.has(r0.peerId)));
           const btn = el('button', 'tel-act ' + (pode ? 'call' : 'off'));
           btn.type = 'button';
           btn.disabled = !pode;
           btn.innerHTML = IC.fone;
           btn.setAttribute('aria-label', `Ligar a ${r0.nome}`);
-          btn.addEventListener('click', () => this.ligarPara(r0.peerId));
+          btn.addEventListener('click', () => r0.grupo ? this.ligarGrupo(r0.gid) : this.ligarPara(r0.peerId));
           r.append(av, rc, btn);
           card.append(r);
           pad.append(card);
@@ -2065,55 +2829,108 @@ export class Telemovel {
       sc.append(pad);
       view.append(sc);
     } else {
-      // Teclado numérico iPhone
+      // Teclado numérico iPhone + Registo manual de números de outros jogadores
       const dial = el('div', 'tel-dial');
       const vis = el('div', 'tel-dial-vis');
       const limpo = limpaNum(this.dial);
       const visNum = limpo.length > 6 ? `${limpo.slice(0, 3)} ${limpo.slice(3, 6)} ${limpo.slice(6)}` : limpo.length > 3 ? `${limpo.slice(0, 3)} ${limpo.slice(3)}` : this.dial;
       vis.append(el('div', 'tel-dial-num', visNum));
       const match = this.procuraPorNumero(limpo);
-      const mEl = el('div', 'tel-dial-match' + (match ? '' : ' err'), match ? `${match.nome}${match.online ? '' : ' (Offline)'}` : (limpo.length >= 9 ? 'Número não encontrado nos contactos' : ''));
-      vis.append(mEl);
+      const ehMeu = limpo.length === 9 && limpo === limpaNum(this.meuNumero);
+      const podeRegistar = limpo.length === 9 && !match && !ehMeu;
+
+      if (match) {
+        vis.append(el('div', 'tel-dial-match', `${match.nome}${match.online ? '' : ' (Offline)'}`));
+      } else if (ehMeu) {
+        vis.append(el('div', 'tel-dial-match err', 'O teu próprio número'));
+      } else if (podeRegistar) {
+        const bReg = el('button', 'tel-dial-reg-btn', this.regPendente ? 'A procurar número na sala…' : '+ Registar contacto');
+        bReg.type = 'button';
+        bReg.disabled = !!this.regPendente;
+        bReg.addEventListener('click', () => {
+          this.som('telTap');
+          this.regAberto = !this.regAberto;
+          this.desenha();
+          if (this.regAberto) requestAnimationFrame(() => $('tel-reg-nome')?.focus());
+        });
+        vis.append(bReg);
+      } else {
+        vis.append(el('div', 'tel-dial-match err', limpo.length > 0 ? `Faltam ${9 - limpo.length} dígitos` : 'Marca um número para ligar ou registar'));
+      }
       dial.append(vis);
 
-      const grid = el('div', 'tel-dial-grid');
-      for (const [d, subL] of TECLAS) {
-        const k = el('button', 'tel-key');
-        k.type = 'button';
-        k.append(el('b', '', d));
-        if (subL) k.append(el('small', '', subL));
-        k.addEventListener('click', () => {
-          if (this.dial.length < 11) {
-            this.dial += d;
-            this.som('telTap');
-            this.desenha();
+      if (this.regAberto && podeRegistar) {
+        const box = el('form', 'tel-dial-reg-box');
+        box.append(
+          el('b', '', 'Guardar novo contacto'),
+          el('small', '', `Número ${visNum} — será validado na sala atual.`),
+        );
+        const inpN = el('input');
+        inpN.id = 'tel-reg-nome';
+        inpN.type = 'text';
+        inpN.maxLength = 18;
+        inpN.autocomplete = 'off';
+        inpN.placeholder = 'Nome (opcional — usa o do jogador)';
+        inpN.addEventListener('focus', () => this.G.keys.clear());
+        inpN.addEventListener('keydown', e => {
+          if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); this.regAberto = false; this.desenha(); }
+        });
+        const acts = el('div', 'tel-dial-reg-acts');
+        const bCan = el('button', 'tel-act', 'Voltar ao teclado');
+        bCan.type = 'button';
+        bCan.addEventListener('click', () => { this.regAberto = false; this.som('telTap'); this.desenha(); });
+        const bOk = el('button', 'tel-act pri', this.regPendente ? 'A procurar…' : 'Registar contacto');
+        bOk.type = 'submit';
+        bOk.disabled = !!this.regPendente;
+        acts.append(bCan, bOk);
+        box.append(inpN, acts);
+        box.addEventListener('submit', e => {
+          e.preventDefault();
+          this.registarNumeroManual(limpo, inpN.value);
+        });
+        dial.append(box);
+      } else {
+        const grid = el('div', 'tel-dial-grid');
+        for (const [d, subL] of TECLAS) {
+          const k = el('button', 'tel-key');
+          k.type = 'button';
+          k.append(el('b', '', d));
+          if (subL) k.append(el('small', '', subL));
+          k.addEventListener('click', () => {
+            if (limpaNum(this.dial).length < 9) {
+              this.dial += d;
+              this.regAberto = false;
+              this.som('telTap');
+              this.desenha();
+            }
+          });
+          grid.append(k);
+        }
+        dial.append(grid);
+
+        const foot = el('div', 'tel-dial-foot');
+        foot.append(el('span'));
+        const bCall = el('button', 'tel-dial-call');
+        bCall.type = 'button';
+        bCall.setAttribute('aria-label', 'Ligar');
+        bCall.innerHTML = IC.fone;
+        bCall.disabled = !match || !match.online;
+        bCall.addEventListener('click', () => {
+          if (match?.online) {
+            this.dial = '';
+            this.regAberto = false;
+            this.ligarPara(match.id);
           }
         });
-        grid.append(k);
+        const bDel = el('button', 'tel-dial-del');
+        bDel.type = 'button';
+        bDel.setAttribute('aria-label', 'Apagar');
+        bDel.innerHTML = IC.del;
+        bDel.style.visibility = this.dial ? 'visible' : 'hidden';
+        bDel.addEventListener('click', () => { this.dial = this.dial.slice(0, -1); this.regAberto = false; this.som('telTap'); this.desenha(); });
+        foot.append(bCall, bDel);
+        dial.append(foot);
       }
-      dial.append(grid);
-
-      const foot = el('div', 'tel-dial-foot');
-      foot.append(el('span'));
-      const bCall = el('button', 'tel-dial-call');
-      bCall.type = 'button';
-      bCall.setAttribute('aria-label', 'Ligar');
-      bCall.innerHTML = IC.fone;
-      bCall.disabled = !match || !match.online;
-      bCall.addEventListener('click', () => {
-        if (match?.online) {
-          this.dial = '';
-          this.ligarPara(match.id);
-        }
-      });
-      const bDel = el('button', 'tel-dial-del');
-      bDel.type = 'button';
-      bDel.setAttribute('aria-label', 'Apagar');
-      bDel.innerHTML = IC.del;
-      bDel.style.visibility = this.dial ? 'visible' : 'hidden';
-      bDel.addEventListener('click', () => { this.dial = this.dial.slice(0, -1); this.som('telTap'); this.desenha(); });
-      foot.append(bCall, bDel);
-      dial.append(foot);
       view.append(dial);
     }
 
@@ -2123,7 +2940,7 @@ export class Telemovel {
       const b = el('button', 'tel-tab' + (this.telTab === id ? ' on' : ''));
       b.type = 'button';
       b.innerHTML = `${svg}<span>${lbl}</span>`;
-      b.addEventListener('click', () => { this.telTab = id; this.som('telTap'); this.desenha(); });
+      b.addEventListener('click', () => { this.telTab = id; this.regAberto = false; this.som('telTap'); this.desenha(); });
       tabs.append(b);
     }
     view.append(tabs);
@@ -2139,21 +2956,58 @@ export class Telemovel {
     return null;
   }
 
-  // ---------- Sobreposição: Ecrã de Chamada iPhone
+  // ---------- Sobreposição: Ecrã de Chamada iPhone (1-para-1 e Chamada de Grupo)
   desenhaChamadaOverlay() {
     const ch = this.chamada;
     const scr = el('div', 'tel-call-scr');
+    const grp = ch.grupo ? this.grupos.get(ch.gid) : null;
+    const meuId = this.meuPeerId();
 
     const top = el('div', 'tel-call-top');
-    const avWrap = el('div', 'tel-call-av' + (ch.estado !== 'ativa' ? ' pulse' : ''));
-    const av = el('div', 'tel-av lg', iniciais(ch.nome));
+    const avWrap = el('div', 'tel-call-av' + (ch.estado !== 'ativa' || (ch.grupo && ch.membrosAtivos.size <= 1) ? ' pulse' : ''));
+    const av = el('div', 'tel-av lg' + (ch.grupo ? ' sala' : ''), ch.grupo ? '' : iniciais(ch.nome));
+    if (ch.grupo) av.innerHTML = IC.sala;
     av.style.background = ch.cor;
     avWrap.append(av);
 
-    const est = el('div', 'tel-call-est', ch.estado === 'chama' ? 'A chamar…' : ch.estado === 'recebe' ? 'Chamada recebida…' : fmtDur((performance.now() - ch.inicio) / 1000));
+    const subNum = ch.grupo
+      ? (ch.estado === 'recebe' ? ch.num : `Chamada de grupo · ${ch.membrosAtivos.size} na chamada`)
+      : ch.num;
+    const est = el('div', 'tel-call-est', ch.estado === 'chama' ? 'A chamar…' : ch.estado === 'recebe' ? (ch.grupo ? 'Chamada de grupo…' : 'Chamada recebida…') : fmtDur((performance.now() - ch.inicio) / 1000));
     est.id = 'tel-call-dur';
 
-    top.append(avWrap, el('b', '', ch.nome), el('div', 'tel-call-num', ch.num), est);
+    top.append(avWrap, el('b', '', ch.nome), el('div', 'tel-call-num', subNum), est);
+
+    // Participantes numa chamada de grupo
+    if (ch.grupo && grp) {
+      const chips = el('div', 'tel-call-membros');
+      for (const pid of ch.membrosAtivos) {
+        const ehEu = pid === meuId;
+        const ent = ehEu ? null : this.pcs.get(pid);
+        const ligado = ehEu || ent?.est === 'Voz ligada';
+        const nm = ehEu ? 'Tu' : this.nomeDoMembro(grp, pid);
+        const cr = ehEu ? '#0a84ff' : this.corDoMembro(grp, pid);
+        const c = el('span', 'tel-call-chip' + (ligado ? ' ligado' : ''));
+        const ca = el('span', 'ch-av', iniciais(nm));
+        ca.style.background = cr;
+        c.append(ca, el('span', '', nm), el('i'));
+        chips.append(c);
+      }
+      if (ch.convidados) {
+        for (const pid of ch.convidados) {
+          if (ch.membrosAtivos.has(pid)) continue;
+          const nm = this.nomeDoMembro(grp, pid);
+          const cr = this.corDoMembro(grp, pid);
+          const c = el('span', 'tel-call-chip pendente');
+          const ca = el('span', 'ch-av', iniciais(nm));
+          ca.style.background = cr;
+          c.append(ca, el('span', '', `${nm}…`));
+          chips.append(c);
+        }
+      }
+      top.append(chips);
+    }
+
     if (ch.estado === 'ativa') {
       const micEl = el('div', 'tel-call-mic', this.textoEstadoVoz());
       micEl.id = 'tel-call-mic';
@@ -2163,7 +3017,7 @@ export class Telemovel {
         bSom.type = 'button';
         bSom.addEventListener('click', () => { this.tentaTocarAudioRem(); });
         top.append(bSom);
-      } else if (!ch.npc && ch.vozEst === 'Falha na ligação de voz') {
+      } else if (this.temFalhaVoz()) {
         const bRec = el('button', 'tel-call-fix', 'Reconectar voz');
         bRec.type = 'button';
         bRec.addEventListener('click', () => this.reconectaVoz());
@@ -2192,11 +3046,11 @@ export class Telemovel {
       };
       addOpt(ch.muda ? IC.micOff : IC.mic, ch.muda ? 'Sem som' : 'Silenciar', ch.muda, () => this.toggleMuteChamada());
       addOpt(IC.som, 'Altifalante', ch.alto, () => this.toggleAltifalante());
-      addOpt(IC.msg, 'Mensagem', false, () => {
+      addOpt(IC.msg, ch.grupo ? 'Chat grupo' : 'Mensagem', false, () => {
         this.minimizada = true;
-        this.abreConversa(ch.peerId);
+        this.abreConversa(ch.grupo ? ch.gid : ch.peerId);
       });
-      if (!ch.npc) {
+      if (!ch.npc && !ch.grupo) {
         const part = this.partilhaTodos || this.partilhaCom.has(ch.peerId);
         addOpt(IC.enc, part ? 'Loc. ativa' : 'Localização', part, () => {
           if (this.partilhaTodos) this.G.hud.toast('Já estás a partilhar com todos os contactos.');
@@ -2221,13 +3075,13 @@ export class Telemovel {
 
       const bAt = el('button', 'tel-call-big verde');
       bAt.type = 'button';
-      bAt.innerHTML = `<span>${IC.fone}</span><small>Atender</small>`;
+      bAt.innerHTML = `<span>${IC.fone}</span><small>${ch.grupo ? 'Entrar' : 'Atender'}</small>`;
       bAt.addEventListener('click', () => this.atenderChamada());
       bot.append(bRec, bAt);
     } else {
       const bFim = el('button', 'tel-call-big vermelho');
       bFim.type = 'button';
-      bFim.innerHTML = `<span>${IC.desl}</span><small>Desligar</small>`;
+      bFim.innerHTML = `<span>${IC.desl}</span><small>${ch.grupo ? 'Sair' : 'Desligar'}</small>`;
       bFim.addEventListener('click', () => this.desligarChamada(true));
       bot.append(bFim);
     }
@@ -2264,23 +3118,39 @@ export class Telemovel {
     this.elCorpo.append(scr);
   }
 
-  // ---------- 3. App Mensagens (apenas contactos com número guardado)
+  // ---------- 3. App Mensagens (Contactos guardados + Grupos privados com nome próprio)
   desenhaMensagens() {
     const O = this.G.online;
-    if (O.sala && this.contactos.size >= 2) this.garanteGrupo();
     const view = el('div', 'tel-app-view');
 
+    const acaoDir = el('div', 'tel-hacts');
+    if (O.sala) {
+      const btnGrp = el('button', 'tel-hbtn' + (this.contactos.size > 0 ? '' : ' off'));
+      btnGrp.type = 'button';
+      btnGrp.title = 'Criar novo grupo privado';
+      btnGrp.innerHTML = IC.plus;
+      btnGrp.addEventListener('click', () => {
+        if (this.contactos.size === 0) {
+          this.G.hud.toast('Precisas de ter pelo menos um contacto guardado para criar um grupo.');
+          return;
+        }
+        this.som('telTap');
+        this.abreNovoGrupo('mensagens');
+      });
+      acaoDir.append(btnGrp);
+    }
     const btnCon = el('button', 'tel-hbtn');
     btnCon.type = 'button';
     btnCon.title = 'Contactos';
     btnCon.innerHTML = IC.con;
     btnCon.addEventListener('click', () => { this.som('telTap'); this.ir('contactos'); });
+    acaoDir.append(btnCon);
 
     const contactosOnline = O.list.filter(o => this.temContacto(o.idR));
     const sub = O.sala
-      ? `${contactosOnline.length} ${contactosOnline.length === 1 ? 'contacto online' : 'contactos online'}`
+      ? `${contactosOnline.length} ${contactosOnline.length === 1 ? 'contacto online' : 'contactos online'}${this.grupos.size ? ` · ${this.grupos.size} ${this.grupos.size === 1 ? 'grupo' : 'grupos'}` : ''}`
       : 'Modo a solo';
-    view.append(this.cabecalho('Mensagens', sub, btnCon));
+    view.append(this.cabecalho('Mensagens', sub, acaoDir));
 
     const sc = el('div', 'tel-scroll');
 
@@ -2289,12 +3159,14 @@ export class Telemovel {
       strip.append(el('div', 'tel-sec-lbl', 'Contactos online · mensagem privada'));
       const row = el('div', 'tel-strip-row');
       for (const o of contactosOnline) {
+        const ct = this.contactos.get(o.idR);
         const b = el('button', 'tel-chip-jog');
         b.type = 'button';
-        const av = el('div', 'tel-av', iniciais(o.tag));
+        const nm = ct?.apelido ? ct.nome : (o.tag || ct?.nome || 'Jogador');
+        const av = el('div', 'tel-av', iniciais(nm));
         av.style.background = o.cor;
         av.append(el('span', 'tel-dot on'));
-        b.append(av, el('span', '', o.tag || 'Jogador'));
+        b.append(av, el('span', '', nm));
         b.addEventListener('click', () => { this.som('telTap'); this.abreConversa(o.idR); });
         row.append(b);
       }
@@ -2302,7 +3174,7 @@ export class Telemovel {
       sc.append(strip);
     } else if (O.sala && this.contactos.size === 0) {
       const info = el('div', 'tel-banner-info');
-      info.append(el('span', '', 'Ainda não tens contactos guardados. Aproxima-te de alguém (< 6 m) e carrega em E ou abre Contactos para trocar números.'));
+      info.append(el('span', '', 'Ainda não tens contactos guardados. Troca números por perto (tecla E / NameDrop) ou regista um número no Teclado.'));
       const bCon = el('button', '', 'Contactos');
       bCon.type = 'button';
       bCon.addEventListener('click', () => { this.som('telTap'); this.ir('contactos'); });
@@ -2318,19 +3190,20 @@ export class Telemovel {
       sc.append(info);
     } else {
       const info = el('div', 'tel-banner-info');
-      info.append(el('span', '', 'Estás a jogar sozinho. Entra numa sala para trocares contactos, mensagens e chamadas.'));
+      info.append(el('span', '', 'Estás a jogar sozinho. Entra numa sala para trocares contactos, grupos, mensagens e chamadas.'));
       sc.append(info);
     }
 
     const todas = [...this.convs.values()].filter(c => {
       if (c.tipo === 'npc') return true;
       if (c.tipo === 'priv') return this.temContacto(c.id);
-      if (c.tipo === 'grupo') return !!O.sala && (this.contactos.size >= 2 || c.msgs.some(m => !m.sys));
+      if (c.tipo === 'grupo') return this.grupos.has(c.id);
       return false;
     });
     todas.sort((a, b) => {
-      if (a.tipo === 'grupo') return -1;
-      if (b.tipo === 'grupo') return 1;
+      const ag = a.tipo === 'grupo' && this.grupos.get(a.id)?.chamadaAtiva ? 1 : 0;
+      const bg = b.tipo === 'grupo' && this.grupos.get(b.id)?.chamadaAtiva ? 1 : 0;
+      if (ag !== bg) return bg - ag;
       if (a.tipo === 'npc' && b.tipo !== 'npc') return 1;
       if (b.tipo === 'npc' && a.tipo !== 'npc') return -1;
       return (b.ult || 0) - (a.ult || 0);
@@ -2338,12 +3211,15 @@ export class Telemovel {
 
     const lista = el('div', 'tel-conv-list');
     for (const c of todas) {
+      const grp = c.tipo === 'grupo' ? this.grupos.get(c.id) : null;
       const row = el('button', 'tel-conv');
       row.type = 'button';
 
       const av = el('div', 'tel-av' + (c.tipo === 'grupo' ? ' sala' : ''));
-      if (c.tipo === 'grupo') av.innerHTML = IC.sala;
-      else {
+      if (c.tipo === 'grupo') {
+        av.innerHTML = IC.sala;
+        av.style.background = c.cor || '#0a84ff';
+      } else {
         av.textContent = iniciais(c.nome);
         av.style.background = c.cor;
         if (c.tipo === 'priv') av.append(el('span', 'tel-dot' + (c.online ? ' on' : '')));
@@ -2353,7 +3229,8 @@ export class Telemovel {
       const top = el('div', 'tel-conv-top');
       const nm = el('div', 'tel-conv-nome');
       nm.append(el('span', '', c.nome));
-      if (c.tipo === 'grupo') nm.append(el('span', 'tel-pill-tag', 'Contactos'));
+      if (grp?.chamadaAtiva) nm.append(el('span', 'tel-pill-tag ok', '📞 Em chamada'));
+      else if (grp) nm.append(el('span', 'tel-pill-tag', `Grupo · ${grp.membros.size}`));
       else if (c.tipo === 'priv') nm.append(el('span', 'tel-pill-tag priv', 'Privada'));
       else nm.append(el('span', 'tel-pill-tag npc', 'Vizinha'));
 
@@ -2364,10 +3241,10 @@ export class Telemovel {
       const esc = this.textoEscrevendo(c.id);
       let prevTxt = esc;
       if (!prevTxt) {
-        if (!ult) prevTxt = c.tipo === 'priv' ? 'Conversa privada · escreve uma mensagem' : 'Só para os teus contactos da sala';
+        if (!ult) prevTxt = grp ? 'Grupo privado · escreve ou inicia chamada' : 'Conversa privada · escreve uma mensagem';
         else {
           const corpo = ult.t || `📍 ${ult.loc?.[2] || 'Localização'}`;
-          prevTxt = ult.meu ? `Tu: ${corpo}` : (c.tipo === 'grupo' ? `${ult.nome}: ${corpo}` : corpo);
+          prevTxt = ult.meu ? `Tu: ${corpo}` : (grp ? `${ult.nome}: ${corpo}` : corpo);
         }
       }
       bot.append(el('span', 'tel-conv-prev' + (esc ? ' esc' : ''), prevTxt));
@@ -2384,24 +3261,130 @@ export class Telemovel {
     this.elCorpo.append(view);
   }
 
+  // ---------- 3B. Criar Novo Grupo Privado (com nome próprio e contactos escolhidos)
+  desenhaNovoGrupo() {
+    const O = this.G.online;
+    const view = el('div', 'tel-app-view');
+    view.append(this.cabecalho('Novo Grupo', 'Privado · só para os escolhidos'));
+
+    const sc = el('div', 'tel-scroll');
+    const pad = el('div', 'tel-pad');
+
+    const cardNome = el('div', 'tel-card');
+    cardNome.append(el('div', 'tel-sec-lbl', 'Nome do grupo'));
+    const inp = el('input', 'tel-grp-inp');
+    inp.id = 'tel-grp-nome';
+    inp.type = 'text';
+    inp.maxLength = 24;
+    inp.autocomplete = 'off';
+    inp.placeholder = 'Ex: Equipa da Vila';
+    inp.value = this.grpDraft.nome || '';
+    inp.addEventListener('focus', () => this.G.keys.clear());
+    inp.addEventListener('input', () => {
+      this.grpDraft.nome = inp.value;
+      const b = $('tel-grp-criar');
+      if (b) b.disabled = !texto(this.grpDraft.nome, 24) || this.grpDraft.sel.size === 0;
+    });
+    inp.addEventListener('keydown', e => {
+      if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); this.voltar(); }
+    });
+    cardNome.append(inp);
+
+    const cores = el('div', 'tel-grp-cores');
+    for (const cr of CORES_GRUPO) {
+      const b = el('button', 'tel-grp-cor' + (this.grpDraft.cor === cr ? ' on' : ''));
+      b.type = 'button';
+      b.style.background = cr;
+      b.setAttribute('aria-label', `Cor ${cr}`);
+      b.addEventListener('click', () => { this.grpDraft.cor = cr; this.som('telTap'); this.desenha(); });
+      cores.append(b);
+    }
+    cardNome.append(cores);
+    pad.append(cardNome);
+
+    // Selecionar contactos (apenas de quem já temos o número!)
+    const lista = [...this.contactos.values()].sort((a, b) => {
+      const ao = O.map.has(a.id) ? 1 : 0, bo = O.map.has(b.id) ? 1 : 0;
+      return bo - ao || a.nome.localeCompare(b.nome);
+    });
+    // Limpa seleções de quem ficou offline
+    for (const pid of [...this.grpDraft.sel]) {
+      if (!O.map.has(pid) || !this.temContacto(pid)) this.grpDraft.sel.delete(pid);
+    }
+
+    pad.append(el('div', 'tel-sec-lbl', `Escolher participantes (${this.grpDraft.sel.size} selecionados)`));
+    if (lista.length === 0) {
+      const vz = el('div', 'tel-card');
+      vz.append(el('small', '', 'Ainda não tens contactos guardados. Troca contactos por perto ou regista um número no Teclado antes de criar um grupo.'));
+      pad.append(vz);
+    } else {
+      for (const ct of lista) {
+        const online = O.map.has(ct.id);
+        const sel = this.grpDraft.sel.has(ct.id);
+        const b = el('button', 'tel-pick-row' + (sel ? ' on' : ''));
+        b.type = 'button';
+        b.disabled = !online;
+        const av = el('div', 'tel-av sm', iniciais(ct.nome));
+        av.style.background = ct.cor;
+        av.append(el('span', 'tel-dot' + (online ? ' on' : '')));
+        const rc = el('div', 'tel-row-c');
+        rc.append(el('b', '', ct.nome), el('small', 'num', `${ct.num} · ${online ? 'Online' : 'Offline'}`));
+        const chk = el('span', 'tel-pick-chk');
+        if (sel) chk.innerHTML = IC.check;
+        b.append(av, rc, chk);
+        b.addEventListener('click', () => {
+          if (!online) return;
+          if (this.grpDraft.sel.has(ct.id)) this.grpDraft.sel.delete(ct.id);
+          else this.grpDraft.sel.add(ct.id);
+          this.som('telTap');
+          this.desenha();
+        });
+        pad.append(b);
+      }
+    }
+
+    const hint = el('div', 'tel-card');
+    hint.append(el('small', '', 'Só os contactos escolhidos recebem este grupo (com o mesmo nome) e podem trocar mensagens ou participar em chamadas nele.'));
+    pad.append(hint);
+
+    const bCriar = el('button', 'tel-grp-submit', 'Criar grupo');
+    bCriar.id = 'tel-grp-criar';
+    bCriar.type = 'button';
+    bCriar.disabled = !texto(this.grpDraft.nome || '', 24) || this.grpDraft.sel.size === 0;
+    bCriar.addEventListener('click', () => this.criarGrupo());
+    pad.append(bCriar);
+
+    sc.append(pad);
+    view.append(sc);
+    this.elCorpo.append(view);
+  }
+
   desenhaChat(rascunho = '', focado = false, selIni = 0, selFim = 0) {
     const O = this.G.online, conv = this.convs.get(this.chatId);
-    if (!conv || (conv.tipo === 'priv' && !this.temContacto(conv.id))) { this.ir('mensagens'); return; }
+    if (!conv || (conv.tipo === 'priv' && !this.temContacto(conv.id)) || (conv.tipo === 'grupo' && !this.grupos.has(conv.id))) {
+      this.ir('mensagens');
+      return;
+    }
     const view = el('div', 'tel-app-view');
 
     const priv = conv.tipo === 'priv';
     const grupo = conv.tipo === 'grupo';
+    const grp = grupo ? this.grupos.get(conv.id) : null;
+    const meuId = this.meuPeerId();
     const o = priv ? O.map.get(conv.id) : null;
     if (priv) conv.online = !!o;
     const esc = this.textoEscrevendo(conv.id);
     const temNum = priv && this.temContacto(conv.id);
     const veLoc = priv && this.veLocalizacao(conv.id);
-    const onlineGrupo = grupo ? [...this.contactos.keys()].filter(pid => O.map.has(pid)).length : 0;
+    const onlineGrupo = grp ? [...grp.membros].filter(pid => pid !== meuId && O.map.has(pid)) : [];
 
     let sub = esc;
     if (!sub) {
-      if (grupo) sub = `${onlineGrupo} ${onlineGrupo === 1 ? 'contacto online' : 'contactos online'}`;
-      else if (priv) {
+      if (grp) {
+        const nomes = [...grp.membros].filter(pid => pid !== meuId).map(pid => this.nomeDoMembro(grp, pid));
+        const listaN = nomes.slice(0, 3).join(', ') + (nomes.length > 3 ? ` +${nomes.length - 3}` : '');
+        sub = `${listaN || 'Só tu'} · ${onlineGrupo.length} online`;
+      } else if (priv) {
         if (o) {
           const ct = this.contactos.get(conv.id);
           if (veLoc) sub = `${ct ? ct.num + ' · ' : ''}📍 ${Math.round(dist(o, this.G.focus()))} m`;
@@ -2433,18 +3416,66 @@ export class Telemovel {
       acaoDir.title = 'Ligar à Dona Bia';
       acaoDir.innerHTML = IC.fone;
       acaoDir.addEventListener('click', () => this.ligarPara('npc:bia'));
-    } else if (grupo) {
-      acaoDir = el('button', 'tel-hbtn');
-      acaoDir.type = 'button';
-      acaoDir.title = 'Contactos na sala';
-      acaoDir.innerHTML = IC.con;
-      acaoDir.addEventListener('click', () => { this.som('telTap'); this.ir('contactos'); });
+    } else if (grp) {
+      acaoDir = el('div', 'tel-hacts');
+      const podeCall = onlineGrupo.length > 0 || !!grp.chamadaAtiva;
+      const bCall = el('button', 'tel-hbtn ' + (podeCall ? 'verde' : 'off'));
+      bCall.type = 'button';
+      bCall.title = grp.chamadaAtiva ? `Entrar na chamada de ${grp.nome}` : `Iniciar chamada de grupo em ${grp.nome}`;
+      bCall.innerHTML = IC.fone;
+      bCall.disabled = !podeCall;
+      bCall.addEventListener('click', () => this.ligarGrupo(grp.id));
+      const bInfo = el('button', 'tel-hbtn');
+      bInfo.type = 'button';
+      bInfo.title = 'Membros do grupo';
+      bInfo.innerHTML = IC.con;
+      bInfo.addEventListener('click', () => { this.som('telTap'); this.grpInfo = !this.grpInfo; this.desenha(true); });
+      acaoDir.append(bCall, bInfo);
     }
 
     view.append(this.cabecalho(conv.nome, sub, acaoDir, esc ? 'esc' : ''));
 
+    // Banner de chamada de grupo em curso
+    if (grp?.chamadaAtiva && !(this.chamada?.grupo && this.chamada.gid === grp.id)) {
+      const bar = el('div', 'tel-gcall-bar');
+      bar.append(el('span', '', `📞 Chamada de grupo ativa (${grp.chamadaAtiva.participantes.size} na chamada)`));
+      const bEnt = el('button', '', 'Entrar');
+      bEnt.type = 'button';
+      bEnt.addEventListener('click', () => this.ligarGrupo(grp.id));
+      bar.append(bEnt);
+      view.append(bar);
+    }
+
+    // Painel expansível com membros do grupo + opção de sair
+    if (grp && this.grpInfo) {
+      const panel = el('div', 'tel-grp-panel');
+      panel.append(el('div', 'tel-sec-lbl', `Membros de "${grp.nome}" (${grp.membros.size})`));
+      for (const pid of grp.membros) {
+        const ehEu = pid === meuId;
+        const on = ehEu || O.map.has(pid);
+        const nm = ehEu ? `${O.nome || 'Tu'} (Tu)` : this.nomeDoMembro(grp, pid);
+        const cr = ehEu ? '#0a84ff' : this.corDoMembro(grp, pid);
+        const r = el('div', 'tel-row');
+        const av = el('div', 'tel-av sm', iniciais(nm));
+        av.style.background = cr;
+        av.append(el('span', 'tel-dot' + (on ? ' on' : '')));
+        const rc = el('div', 'tel-row-c');
+        const ct = this.contactos.get(pid);
+        rc.append(el('b', '', nm), el('small', '', ehEu ? this.meuNumero : (ct ? `${ct.num} · ${on ? 'Online' : 'Offline'}` : (on ? 'Membro · Online' : 'Offline'))));
+        r.append(av, rc);
+        panel.append(r);
+      }
+      const bSair = el('button', 'tel-act perigo', 'Sair deste grupo');
+      bSair.type = 'button';
+      bSair.style.justifyContent = 'center';
+      bSair.addEventListener('click', () => this.sairGrupo(grp.id));
+      panel.append(bSair);
+      view.append(panel);
+    }
+
     const feed = el('div', 'tel-feed');
     if (priv) feed.append(el('div', 'tel-sys', `🔒 iMessage privado só entre ti e ${conv.nome}.`));
+    else if (grp) feed.append(el('div', 'tel-sys', `🔒 Grupo privado "${grp.nome}" — invisível para o resto da sala.`));
 
     for (const m of conv.msgs) {
       if (m.sys) { feed.append(el('div', 'tel-sys', m.t)); continue; }
@@ -2453,8 +3484,12 @@ export class Telemovel {
         const rem = el('button', 'tel-remet', m.nome);
         rem.type = 'button';
         rem.style.color = m.cor || '#64d2ff';
-        rem.title = `Abrir conversa privada com ${m.nome}`;
-        rem.addEventListener('click', () => { if (m.de && this.temContacto(m.de) && O.map.has(m.de)) { this.som('telTap'); this.abreConversa(m.de); } });
+        rem.title = this.temContacto(m.de) ? `Abrir conversa privada com ${m.nome}` : `${m.nome} (sem número privado guardado)`;
+        rem.addEventListener('click', () => {
+          if (!m.de) return;
+          if (this.temContacto(m.de) && O.map.has(m.de)) { this.som('telTap'); this.abreConversa(m.de); }
+          else if (!this.temContacto(m.de)) this.G.hud.toast(`Ainda não tens o número privado de ${m.nome}.`);
+        });
         item.append(rem);
       }
 
@@ -2494,7 +3529,7 @@ export class Telemovel {
     view.append(feed);
 
     const podeEnviar = conv.tipo === 'npc'
-      || (!!O.lig && ((priv && conv.online && temNum) || (grupo && onlineGrupo > 0)));
+      || (!!O.lig && ((priv && conv.online && temNum) || (grupo && onlineGrupo.length > 0)));
 
     if (this.extras && podeEnviar) {
       const ex = el('div', 'tel-extras');
@@ -2553,8 +3588,8 @@ export class Telemovel {
     inp.autocomplete = 'off';
     inp.disabled = !podeEnviar;
     inp.placeholder = !podeEnviar
-      ? (priv ? `${conv.nome} saiu da sala` : (grupo ? 'Nenhum contacto online na sala' : 'Sem ligação à sala'))
-      : (priv ? `iMessage para ${conv.nome}…` : 'Mensagem para os teus contactos…');
+      ? (priv ? `${conv.nome} saiu da sala` : (grupo ? 'Nenhum membro do grupo online' : 'Sem ligação à sala'))
+      : (priv ? `iMessage para ${conv.nome}…` : `Mensagem em ${conv.nome}…`);
     inp.value = rascunho;
     inp.addEventListener('focus', () => this.G.keys.clear());
     inp.addEventListener('input', () => {
@@ -2592,19 +3627,24 @@ export class Telemovel {
     const sc = el('div', 'tel-scroll');
     const pad = el('div', 'tel-pad');
 
-    // O meu cartão (o meu nome + número + convite da sala)
+    // O meu cartão (o meu nome + número copiável + convite da sala)
     const meu = el('div', 'tel-card');
     const rm = el('div', 'tel-row');
     const avm = el('div', 'tel-av sala', iniciais(O.nome || 'J'));
     const rmc = el('div', 'tel-row-c');
     rmc.append(el('b', '', `${O.nome || 'Jogador'} (O meu cartão)`), el('small', 'num', this.meuNumero));
-    rm.append(avm, rmc);
+    const meuActs = el('div', 'tel-acts');
+    const bNum = el('button', 'tel-act', 'Copiar n.º');
+    bNum.type = 'button';
+    bNum.addEventListener('click', () => this.copiarMeuNumero());
+    meuActs.append(bNum);
     if (O.sala) {
-      const bConv = el('button', 'tel-act', 'Convidar');
+      const bConv = el('button', 'tel-act pri', 'Sala');
       bConv.type = 'button';
       bConv.addEventListener('click', () => this.copiarConvite(bConv));
-      rm.append(bConv);
+      meuActs.append(bConv);
     }
+    rm.append(avm, rmc, meuActs);
     meu.append(rm);
     pad.append(meu);
 
@@ -2656,7 +3696,7 @@ export class Telemovel {
         }
       } else {
         const hint = el('div', 'tel-card');
-        hint.append(el('small', '', 'Aproxima-te de outro jogador na vila (menos de 6 m) para trocar números de iPhone por aqui ou carregando em E.'));
+        hint.append(el('small', '', 'Aproxima-te de outro jogador na vila (< 6 m) para trocar números (E / NameDrop) ou marca o número dele no Teclado da app Telefone.'));
         pad.append(hint);
       }
     }

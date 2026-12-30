@@ -150,7 +150,7 @@ export class Gangue {
       if (p.pose === 'aim' || p.cd < .45) return { sp: 0, a: alvo }; if (d < min + 4) return d < min * .6 ? { sp: 2.4, a: alvo + Math.PI * .8 } : { sp: 1.6, a: alvo + (p.id % 2 ? 1.5 : -1.5) };   // entre ataques vai mudando de sítio
     } else if (p.pose === 'aim') p.setPose(null);
     // corpo a corpo: faca, ou o que tiver na mão
-    if (d < (G.dentro ? 2.4 : 1.6) && !cima) { if (p.cd < 0 && !conversa && P.pose !== 'down') { p.cd = rnd(.9, 1.6); p.punch = .32; p.arm = false; const n = fe === 'faca' ? 11 : 6; if (G.dentro) this.noCarro(3, n * .4, p); else G.hurt(n, p); } return { sp: 0, a: alvo }; }
+    if (d < (G.dentro ? 2.4 : 1.6) && !cima && this.ve(p, f)) { if (p.cd < 0 && !conversa && P.pose !== 'down') { p.cd = rnd(.9, 1.6); p.punch = .32; p.arm = false; const n = fe === 'faca' ? 11 : 6; if (G.dentro) this.noCarro(3, n * .4, p); else G.hurt(n, p); } return { sp: 0, a: alvo }; }
     let a = null; if (d > 4 || !ve) { a = p.vila || T.meio ? null : this.mapa.rumo(p, p.desT > 0); if (cima && !p.vila && !max && d < 5) return { sp: 0, a: alvo }; } if (a === null) { a = alvo; if (p.desT > 0) { p.desT -= dt; a += p.desS * 1.3; } } else if (p.desT > 0) { p.desT -= dt; if (d < 1.2) p.desT = 0; } if (d < 1.2) return { sp: 0, a: alvo };
     return { sp: d > 6 ? 4.9 - p.id % 5 * .12 : 3.2, a: a + this.aparta(p) };
   }
@@ -164,9 +164,10 @@ export class Gangue {
 
   // ---------- ataques
   dispara(p, f, d) {
-    const G = this.G, c = p.arma === 2, W = ARMAS[p.arma], y = f.y + this.alto(), S = Math.sin(p.h), K = Math.cos(p.h), b = { x: p.x + S * W.boca, y: p.y + 1.42, z: p.z + K * W.boca }, som = clamp(1.15 - d / 45, .15, 1); p.setPose('aim'); p.aimT = c ? .9 : .5; p.cd = c ? rnd(2.2, 3.6) : rnd(1.1, 2.2); p.mira = Math.atan2(y - p.y - 1.4, d); p.coice = 1; p.ciclo = c ? 1 : 0;
+    const G = this.G, c = p.arma === 2, W = ARMAS[p.arma], y = f.y + this.alto(), S = Math.sin(p.h), K = Math.cos(p.h), b = { x: p.x + S * W.boca, y: p.y + 1.42, z: p.z + K * W.boca }, som = clamp(1.15 - d / 45, .15, 1), sai = G.w.ray(p.x, p.z, b.x, b.z, p.y + 1.42) >= 1 && this.ve(p, f); p.setPose('aim'); p.aimT = c ? .9 : .5; p.cd = c ? rnd(2.2, 3.6) : rnd(1.1, 2.2); p.mira = Math.atan2(y - p.y - 1.4, d); p.coice = 1; p.ciclo = c ? 1 : 0;
     G.snd.sfx(W.som, som); G.glow.emit({ ...b, life: .06, s: c ? 1.1 : .7, r: 1, gg: .8, b: .42 }); G.smoke.emit({ ...b, life: .5, s: .12, grow: .6, a: .3, vy: .4, r: .75, gg: .75, b: .75 });
-    const acerta = Math.random() < clamp((c ? .72 : .5) - d * (c ? .02 : .009) - (f.speed || Math.hypot(f.vx || 0, f.vz || 0)) * .03 - (G.P.baixa || 0) * .1, .08, .7), ex = acerta ? 0 : rnd(-1.3, 1.3), ey = acerta ? 0 : rnd(-.3, .8); for (let i = 1; i < 9; i++) { const t = i / 9; G.glow.emit({ x: lerp(b.x, f.x + ex, t), y: lerp(b.y, y + ey, t), z: lerp(b.z, f.z + ex, t), life: .08, s: c ? .1 : .16, r: 1, gg: .85, b: .5 }); }
+    const acerta = sai && Math.random() < clamp((c ? .72 : .5) - d * (c ? .02 : .009) - (f.speed || Math.hypot(f.vx || 0, f.vz || 0)) * .03 - (G.P.baixa || 0) * .1, .08, .7), ex = acerta ? 0 : rnd(-1.3, 1.3), ez = acerta ? 0 : rnd(-1.3, 1.3), ey = acerta ? 0 : rnd(-.3, .8), para = G.w.ray(p.x, p.z, f.x + ex, f.z + ez, p.y + 1.42, y + ey); for (let i = 1; i < 9; i++) { const t = i / 9; if (t > para) break;   // o risco da bala acaba na parede
+      G.glow.emit({ x: lerp(b.x, f.x + ex, t), y: lerp(b.y, y + ey, t), z: lerp(b.z, f.z + ez, t), life: .08, s: c ? .1 : .16, r: 1, gg: .85, b: .5 }); }
     if (acerta) { const n = c ? lerp(20, 6, clamp(d / 15, 0, 1)) : 7; if (G.dentro) this.noCarro(c ? 8 : 5, n * .4, p); else G.hurt(n, p); }
   }
   noCarro(chapa, n, p) { const G = this.G, v = G.dentro; if (!v) return; if (!v.rem) v.hp -= chapa; if (parteUm(v)) G.snd.sfx('vidro', .6); if (v.t.bike || v.t.open ? Math.random() < .7 : Math.random() < .35) G.hurt(n, p); }
@@ -174,7 +175,7 @@ export class Gangue {
   voam(dt) {
     const G = this.G, w = G.w, L = this.pedras, f = G.focus(); for (let i = L.length - 1; i >= 0; i--) { const c = L[i], X = c.x + c.vx * dt, Z = c.z + c.vz * dt, Y = c.y + c.vy * dt; c.t += dt; c.vy -= 9.8 * dt; c.r += c.vr * dt; if (c.t > 1.69) { L.splice(i, 1); continue; }
       if (w.ray(c.x, c.z, X, Z, c.y, Y) < 1) { c.vx *= -.25; c.vz *= -.25; c.bateu = 1; continue; } c.x = X; c.z = Z; c.y = Y; const h = w.H(X, Z, Y) + .04; if (Y < h) { c.y = h; c.vy = Math.abs(c.vy) * .3; c.vx *= .5; c.vz *= .5; c.vr *= .5; c.bateu = 1; }
-      if (c.bateu || G.morto) continue; const e = Math.hypot(X - f.x, Z - f.z); if (G.dentro ? e < 1.9 && Y < f.y + 1.7 : e < .5 && Y > f.y && Y < f.y + 1.85) { c.bateu = 1; c.vx *= -.2; c.vz *= -.2; if (G.dentro) { G.snd.sfx('crash', .25); this.noCarro(2, 3, c.de); } else G.hurt(5, c.de); } }
+      if (c.bateu || G.morto) continue; const e = Math.hypot(X - f.x, Z - f.z); if (G.dentro ? e < 1.9 && Y < f.y + 1.7 : e < .5 && Y > f.y && Y < f.y + 1.85 && w.ray(X, Z, f.x, f.z, Y) >= 1) { c.bateu = 1; c.vx *= -.2; c.vz *= -.2; if (G.dentro) { G.snd.sfx('crash', .25); this.noCarro(2, 3, c.de); } else G.hurt(5, c.de); } }
   }
 
   // ---------- fogueiras nos bidões e música na garagem

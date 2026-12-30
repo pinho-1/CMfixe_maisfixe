@@ -48,7 +48,7 @@ export function degrada(n, { K, rua, V, F, E, L, D, s, livreN, dentro }) {
 // ---------- garagem ao centro: metade fechada com dois portões, metade telheiro aberto, tudo debaixo do mesmo telhado de chapa castanha
 function garagem() {
   const [u0, u1, v0, vm, v1] = [43.7, 52.1, 5.9, 11, 16.6], K = lados(u0, u1, v0, vm), F = w.T0(...W(48, 9)) + .1, T = F + 2.65, um = (u0 + u1) / 2, C = T + .62, b = .45, Y = p => lerp(C, T, Math.min(1, Math.abs(uDe(p) - um) / ((u1 - u0) / 2))) + .08, teto = w.addTeto(ret(u0 - b, u1 + b, v0 - b, v1 + b), Y, T - .05), ed = f => { const e = w.addEdge(...f.p, ...f.q, T, .1); if (e) e.tel = teto; }, sujo = CREME.map(c => c * .9);
-  fachada(K.L, F - 1.2, T, [['p', 1, 3.6, 0, 2.2, { it: 'gar1', c: rgb(0x9d998e) }], ['p', 4.6, 7.2, 0, 2.2, { it: 'gar1', c: FERRUGEM }]], sujo, 15, { z: F, gy: F });
+  fachada(K.L, F - 1.2, T, [['p', 1, 3.6, 0, 2.2, { it: 'gar1', c: rgb(0x9d998e) }], ['p', 4.6, 7.2, 0, 2.2, { it: 'gar1', c: FERRUGEM }]], sujo, 15, { z: F, gy: F }); ed(K.L);
   for (const f of [K.N, K.S, K.P]) { f.wall(0, f.L, F - 1.2, F - 1.2, T, T, 0, sujo, f === K.S ? 15 : 1, { gy: F }); ed(f); } grafiti(K.S, K.S.L / 2, F + .45, 4.4, 'g_bairro');
   // telheiro: parede de bloco atrás e pilares de ferro
   const N = lados(u0, u0 + .2, vm, v1); for (const k of 'NS') N[k].wall(0, N[k].L, F - 1.2, F - 1.2, T, T, 0, BLOCO, BLOCOS, { gy: F }); N.P.wall(0, .2, F - 1.2, F - 1.2, T, T, 0, BLOCO, BLOCOS, { gy: F }); ed(N.N); grafiti(N.S, N.S.L / 2, F + .5, 3.6, 'g_7370');

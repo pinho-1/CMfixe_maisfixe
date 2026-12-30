@@ -2,6 +2,7 @@ import { w, BT, DT, FT, pb, beam, chao } from './places.js';
 import { rgb, lerp, hash } from './util.js';
 import { LISO } from './casco.js';
 import { arCond } from './fachada.js';
+import { POSTO, postoBairro, aoPosto } from './postobairro.js';
 import { degrada, cenario } from './sebastiaocenario.js';
 import { fac, laje, sala, fachada, movel, trava, quadroParede, televisao, mesa, garrafas, prateleiras, iuca } from './entrar.js';
 
@@ -23,7 +24,7 @@ const CASAS = {
   678: [8.2, 24.4, 2.7, 10.6, { E: 2.15 }], 497: [4.75, 15, 18.7, 10.9, { E: 2.35, R: 3.2, jn: 1 }], 677: [22.2, 37.2, 19.8, 11.2], 686: [74.1, 92.7, 2.7, 10.7, { n: TIJOLO, kn: 4, ac: 1 }], 687: [67.6, 82, 20, 11.4], 689: [90, 104.4, 20, 11.4], 690: [104.6, 114.6, 4.6, 10.8],
   498: [10.6, 25.2, 25, 33.4, { E: 2.5, R: 3.85, dentro: 1 }], 676: [33.5, 47.9, 25, 33.4], 674: [56.7, 71, 25.2, 33.4], 673: [78.7, 93.4, 25.6, 33.6], 688: [101.6, 111.7, 27, 34], 500: [2.35, 12.4, 40.6, 33.8, { E: 3.05, R: 3.95, rica: 1 }], 499: [22, 35.1, 42.2, 34], 501: [45, 58.3, 42.4, 34.2], 675: [68.2, 81.1, 42.8, 34.6], 672: [89.9, 103.1, 43.2, 35],
 };
-export const SEBASTIAO = Object.fromEntries([680, ...Object.keys(CASAS)].map(k => [k, { skip: 1, open: 1, nof: [0, 1, 2, 3] }]));
+export const SEBASTIAO = { ...POSTO, ...Object.fromEntries([680, ...Object.keys(CASAS)].map(k => [k, { skip: 1, open: 1, nof: [0, 1, 2, 3] }])) };
 
 // o bairro fica bem abaixo da estrada: a encosta desce logo a seguir à guarda
 export function relevoSebastiao(hh, N, x0, z0, cel) { const s = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); }; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const x = x0 + i * cel, z = z0 + j * cel; if (x < -240 || x > 90 || z < 595 || z > 870) continue; if (Math.abs(x + 93.75) < 7 && Math.abs(z - 606) < 7) hh[j * (N + 1) + i] += .45; hh[j * (N + 1) + i] -= 2.4 * s(603, 640, z) * s(-235, -150, x) * (1 - s(5, 80, x)) * (1 - s(765, 865, z)); } }
@@ -32,6 +33,9 @@ export function acabaSebastiao() {
   const n = Math.atan2(UZ, UX); for (const [u, v, r] of [[4.4, -2.75, 1], [37, -2.75, 1], [73, -2.75, 1], [106, -2.4, 1], [4.2, 11.6, 2], [6.5, 24.8, 0], [40.5, 24.75, 0], [76, 24.9, 0], [26, 47.1, 0], [62, 47.8, 0], [28, -19, 0], [66, -18.8, 0], [101, -18.6, 0]]) { const [x, z] = W(u, v); w.lamps.push([x, w.H(x, z), z, r === 2 ? n + Math.PI / 2 : n + r * Math.PI, 0]); trava([x - .05, z], [x + .05, z], w.H(x, z) + 6, .08); }
 }
 
+// portas fechadas e janelas (com vidro e grades) também travam gente e balas
+export function tapaVaos(f, V, topo, teto) { for (const [t, a, b] of V) if (t !== 'o') { const e = w.addEdge(f.x(a, -.11), f.z(a, -.11), f.x(b, -.11), f.z(b, -.11), topo, .13); if (e && teto) e.tel = teto; } }
+
 // ---------- casa de uma água
 const LISOE = { aF: [0, 0, 0, 14], aB: [0, 0, 0, .5] }, TELHAE = (u, v) => ({ aF: [u, v, 0, 5], aB: [0, 0, 0, .4] });
 function casa(id) {
@@ -39,7 +43,7 @@ function casa(id) {
   const k0 = sobe / D, teto = w.addTeto(ret(u0, u1, a, b), ([x, z]) => E + .07 + k0 * clamp(s * (-(x - O[0]) * UZ + (z - O[1]) * UX - vr), 0, D), E), parede = f => { const e = w.addEdge(...f.p, ...f.q, E, .1); if (e) e.tel = teto; };   // o telhado pisa-se, e sobe-se pelos beirais
   // frente para a rua: duas moradas por casa, cada uma com porta e janelas pequenas
   const V = [], M = L > 11 ? 2 : 1, dir = s > 0; for (let m = 0; m < M; m++) { const c = L * (m + .5) / M, cp = PORTAS[hash(n, m) * 6 | 0], cj = JANELAS[hash(n, m + 5) * 5 | 0], esp = m ? -1 : 1; V.push(o.dentro && m ? ['o', c - .5, c + .5, 0, 2.02, { c: PORTAS[0], folha: [-.85] }] : ['p', c - .45, c + .45, 0, 2, { c: cp, d: -.08 }]); for (const d of [esp * 1.7, -esp * 2.35]) if (c + d > .8 && c + d < L - .8) V.push(['j', c + d - .42, c + d + .42, 1.05, 1.9, { c: cj, n: 2, d: -.08, gr: hash(n, m + 9) < .4 ? PRETO : null, int: o.dentro ? 1 : 0, gp: .12 }]); }
-  const dentro = o.dentro ? { dentro: rgb(0xefe9da), y: F, teto: F + 2.4 } : {}; fachada(rua, y0, E, V, cor, kp, { z: F, gy: F, H: .5 + hash(n, 73) * .4, band: mix(cor, PO, .6), ...dentro });
+  const dentro = o.dentro ? { dentro: rgb(0xefe9da), y: F, teto: F + 2.4 } : {}; fachada(rua, y0, E, V, cor, kp, { z: F, gy: F, H: .5 + hash(n, 73) * .4, band: mix(cor, PO, .6), ...dentro }); tapaVaos(rua, V, E, teto);
   for (const m of [0, 1]) if (hash(n, m + 20) < .6) arCond(w, rua, lerp(.9, L - .9, hash(n, m + 22)), F + 1.72, 0); if (hash(n, 31) < .7) { const c = lerp(1, L - 1, hash(n, 32)); rua.cut(FT, 'dish', c - .32, c + .32, E - .25, E + .4, .34, [.9, .9, .9]); beam(FT, [rua.x(c, .02), E - .1, rua.z(c, .02)], [rua.x(c, .3), E + .06, rua.z(c, .3)], .02, PRETO); }
   // empenas inclinadas e parede alta a meio do quarteirão
   const mu = (f, y, q) => { parede(f); if (q) for (const [p, r, y2, h2, c] of q) { f.box(DT, p - .06, r + .06, y2 - .06, y2 + h2 + .06, 0, .035, c, 'ftblr'); f.box(DT, p, r, y2, y2 + h2, .03, .05, rgb(0x39434a), 'f'); f.box(DT, (p + r) / 2 - .025, (p + r) / 2 + .025, y2, y2 + h2, .05, .065, CAL, 'flr'); } };
@@ -54,9 +58,11 @@ function casa(id) {
 }
 
 // ---------- anexos: o branco de cobertura chata e o que ficou em tijolo e cimento (a garagem está em sebastiaocenario.js)
+// paredes a toda a volta e telhado que se pisa, para ninguém cair lá para dentro
+function cobre(K, P, y, beira) { const t = w.addTeto(P, y, beira); for (const f of Object.values(K)) { const e = w.addEdge(...f.p, ...f.q, beira, .1); if (e) e.tel = t; } }
 function anexos() {
-  { const F = w.T0(...W(4, 31)) + .1, T = F + 2.42, K = lados(2.35, 10.7, 26.2, 33.8), J = (c, d) => ({ c, n: 2, d: -.1, ...d }); fachada(K.N, F - 1, T, [['j', 2.35, 3.15, 1.0, 2.0, J(rgb(0x7a5a40), { est: [1, rgb(0x84654a)] })], ['j', 5, 5.75, 1, 2, J(rgb(0x2f4a44))]], CAL, LISO, { z: F, gy: F, H: .5, band: rgb(0xc9c5b8) }); K.L.wall(0, K.L.L, F - 1, F - 1, T, T, 0, CAL, LISO, { gy: F }); trava(K.L.p, K.L.q, T, .1); K.P.wall(0, K.P.L, F - 1, F - 1, T, T, 0, CAL, LISO, { gy: F }); trava(K.P.p, K.P.q, T, .1); laje(ret(2.35, 10.7, 26.2, 33.8), T, rgb(0xd8d2c2), 10); for (const f of [K.N, K.L]) f.box(BT, -.1, f.L + .1, T - .03, T + .1, -.3, .12, rgb(0xddd8ca), 'ftblr'); }
-  { const F = w.T0(...W(5, 6)), K = lados(4.8, 8.2, 2.9, 10.6), m = K.N.L; for (const [p, q, c, k] of [[0, .7, CAL, LISO], [.7, 4.1, TIJOLO, 4], [4.1, m, CIMENTO, 14]]) K.N.wall(p, q, F - 1, F - 1, F + lerp(1.55, 2.1, p / m), F + lerp(1.55, 2.1, q / m), 0, c, k, { gy: F }); trava(K.N.p, K.N.q, F + 1.8, .1); for (const f of [K.L, K.P]) { const e = f === K.L ? 1.55 : 2.1; f.wall(0, f.L, F - 1, F - 1, F + e, F + e, 0, f === K.L ? CAL : CIMENTO, 14, { gy: F }); trava(f.p, f.q, F + e, .1); } const A = (u, v, y) => { const [x, z] = W(u, v); return [x, y, z]; }; BT.at(...W(6, 6)).quad(A(8.2, 2.9, F + 1.57), A(4.8, 2.9, F + 1.57), A(4.8, 10.6, F + 2.12), A(8.2, 10.6, F + 2.12), rgb(0xa8a69f), LISOE, LISOE, LISOE, LISOE, [0, 1, 0]); K.N.box(BT, -.05, m + .05, F + 1.5, F + 1.62, -.05, .05, CIMENTO, 'ftb'); }
+  { const F = w.T0(...W(4, 31)) + .1, T = F + 2.42, K = lados(2.35, 10.7, 26.2, 33.8), J = (c, d) => ({ c, n: 2, d: -.1, ...d }); fachada(K.N, F - 1, T, [['j', 2.35, 3.15, 1.0, 2.0, J(rgb(0x7a5a40), { est: [1, rgb(0x84654a)] })], ['j', 5, 5.75, 1, 2, J(rgb(0x2f4a44))]], CAL, LISO, { z: F, gy: F, H: .5, band: rgb(0xc9c5b8) }); tapaVaos(K.N, [['j', 2.35, 3.15], ['j', 5, 5.75]], T); K.L.wall(0, K.L.L, F - 1, F - 1, T, T, 0, CAL, LISO, { gy: F }); K.P.wall(0, K.P.L, F - 1, F - 1, T, T, 0, CAL, LISO, { gy: F }); cobre(K, ret(2.35, 10.7, 26.2, 33.8), () => T, T); laje(ret(2.35, 10.7, 26.2, 33.8), T, rgb(0xd8d2c2), 10); for (const f of [K.N, K.L]) f.box(BT, -.1, f.L + .1, T - .03, T + .1, -.3, .12, rgb(0xddd8ca), 'ftblr'); }
+  { const F = w.T0(...W(5, 6)), K = lados(4.8, 8.2, 2.9, 10.6), m = K.N.L; for (const [p, q, c, k] of [[0, .7, CAL, LISO], [.7, 4.1, TIJOLO, 4], [4.1, m, CIMENTO, 14]]) K.N.wall(p, q, F - 1, F - 1, F + lerp(1.55, 2.1, p / m), F + lerp(1.55, 2.1, q / m), 0, c, k, { gy: F }); cobre(K, ret(4.8, 8.2, 2.9, 10.6), ([x, z]) => F + 1.57 + .55 * clamp((-(x - O[0]) * UZ + (z - O[1]) * UX - 2.9) / 7.7, 0, 1), F + 1.55); for (const f of [K.L, K.P]) { const e = f === K.L ? 1.55 : 2.1; f.wall(0, f.L, F - 1, F - 1, F + e, F + e, 0, f === K.L ? CAL : CIMENTO, 14, { gy: F }); } const A = (u, v, y) => { const [x, z] = W(u, v); return [x, y, z]; }; BT.at(...W(6, 6)).quad(A(8.2, 2.9, F + 1.57), A(4.8, 2.9, F + 1.57), A(4.8, 10.6, F + 2.12), A(8.2, 10.6, F + 2.12), rgb(0xa8a69f), LISOE, LISOE, LISOE, LISOE, [0, 1, 0]); K.N.box(BT, -.05, m + .05, F + 1.5, F + 1.62, -.05, .05, CIMENTO, 'ftb'); }
 }
 
 // ---------- uma casa por dentro (inventada): sala com cozinha, quarto e casa de banho
@@ -85,10 +91,11 @@ function interior({ F, K, u0, u1, a, b }) {
 // ---------- estrada: guarda de ferro ondulada no lado do bairro
 function guarda() {
   const r = w.roads.filter(q => q.pts.some(p => Math.hypot(p.x + 122.1, p.z - 573.3) < 1)).sort((p, q) => q.len - p.len)[0], off = r.w / 2 + 2.75, pt = s => { let i = 1; while (i < r.pts.length - 1 && r.pts[i].s < s) i++; const a = r.pts[i - 1], b = r.pts[i], k = clamp((s - a.s) / (b.s - a.s || 1), 0, 1); return [lerp(a.x, b.x, k), lerp(a.z, b.z, k)]; };
-  const at = s => { const a = pt(s - 3), b = pt(s + 3), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, [x, z] = pt(s), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, sd = nx * (-95 - x) + nz * (690 - z) > 0 ? 1 : -1; return [x + nx * sd * off, z + nz * sd * off, nx * sd, nz * sd]; };
-  const em = (s, d) => { const [x, z, nx, nz] = at(s); return [x + nx * (d - off), z + nz * (d - off)]; }, s0 = r.pts[0].z > 570 ? 15 : r.len - 118, s1 = s0 + 103, n = 52, PF = [[.42, 0], [.47, .07], [.53, .07], [.575, .005], [.62, .07], [.68, .07], [.73, 0]], base = q => w.T0(q[0], q[1]) + .05; let a = at(s0);
+  const eixo = s => { const a = pt(s - 3), b = pt(s + 3), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, [x, z] = pt(s), nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, sd = nx * (-95 - x) + nz * (690 - z) > 0 ? 1 : -1; return [x, z, nx * sd, nz * sd]; }, folga = s => { const [x, z, a, b] = eixo(s); let d = r.w / 2 + .2; while (d < off && aoPosto(x + a * (d + .1), z + b * (d + .1)) > .3) d += .1; return Math.min(d, off); }, perto = s => { let m = off; for (let k = -5; k <= 5; k++) m = Math.min(m, folga(s + k)); return m; };
+  const at = s => { const [x, z, a, b] = eixo(s), d = (perto(s - 3) + perto(s) + perto(s + 3)) / 3; return [x + a * d, z + b * d, a, b, d]; };   // em frente ao posto a guarda chega-se à estrada
+  const em = (s, d) => { const [x, z, a, b] = eixo(s); return [x + a * d, z + b * d]; }, s0 = r.pts[0].z > 570 ? 8 : r.len - 118, s1 = s0 + 110, n = 55, PF = [[.42, 0], [.47, .07], [.53, .07], [.575, .005], [.62, .07], [.68, .07], [.73, 0]], base = q => w.T0(q[0], q[1]) + .05; let a = at(s0);
   // berma alcatroada até à guarda, com uma faixa de erva verde entre as duas
-  { const m = 26, e = r.w / 2, larg = i => e - .3 + 2.35 * Math.min(1, Math.min(i, m - i) / 4), I = Array.from({ length: m + 1 }, (_, i) => i), S = i => lerp(s0 - 4, s1 + 4, i / m), f = Q => Q.reduce((t, p, i) => { const q = Q[(i + 1) % Q.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? Q.reverse() : Q; chao(f([...I.map(i => em(S(i), e - .5)), ...[...I].reverse().map(i => em(S(i), larg(i)))]), 5, rgb(0x827f7b), .078); chao(f([...I.map(i => em(S(i), larg(i))), ...[...I].reverse().map(i => em(S(i), larg(i) + .75))]), 17, VERDE, .04); }
+  { const m = 26, e = r.w / 2, larg = i => e - .3 + 2.35 * Math.min(1, Math.min(i, m - i) / 4), I = Array.from({ length: m + 1 }, (_, i) => i), S = i => lerp(s0 - 4, s1 + 4, i / m), f = Q => Q.reduce((t, p, i) => { const q = Q[(i + 1) % Q.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? Q.reverse() : Q; chao(f([...I.map(i => em(S(i), e - .5)), ...[...I].reverse().map(i => em(S(i), Math.min(larg(i), at(S(i))[4])))]), 5, rgb(0x827f7b), .078); chao(f([...I.map(i => em(S(i), larg(i))), ...[...I].reverse().map(i => em(S(i), larg(i) + .75))]), 17, VERDE, .04); }
   for (let i = 0; i < n; i++) { const b = at(lerp(s0, s1, (i + 1) / n)), g = DT.at(a[0], a[1]), ya = base(a), yb = base(b), P = (q, y, [h, d]) => [q[0] - q[2] * d, y + h, q[1] - q[3] * d]; for (let j = 0; j + 1 < PF.length; j++) { const dh = PF[j + 1][0] - PF[j][0], dd = PF[j + 1][1] - PF[j][1], l = Math.hypot(dh, dd), N = [-a[2] * dh / l, -dd / l, -a[3] * dh / l], M = N.map(v => -v), Q = [P(a, ya, PF[j]), P(b, yb, PF[j]), P(b, yb, PF[j + 1]), P(a, ya, PF[j + 1])], c = FERRO.map(v => v * [.72, .95, .8, .78, .98, 1.08][j]); g.quad(...Q, c, pb, pb, pb, pb, N); g.quad(...[...Q].reverse(), c.map(v => v * .8), pb, pb, pb, pb, M); }
     if (i % 2 === 0) DT.at(a[0], a[1]).box(a[0] + a[2] * .09, ya - .5, a[1] + a[3] * .09, .07, 1.2, .13, FERRO.map(v => v * .85), pb, Math.atan2(-a[3], a[2])); trava([a[0], a[1]], [b[0], b[1]], Math.max(ya, yb) + .75, .1); a = b; }
 }
@@ -111,4 +118,4 @@ function encosta() {
   const n = Math.atan2(-UZ, UX); for (const [u, v, h, p] of [[.95, 30.6, n, 1], [43.5, 1.35, Math.atan2(UX, UZ), 1], [60, 1.35, Math.atan2(UX, UZ), .9], [96, 1.4, Math.atan2(UX, UZ), .8], [40.5, 24.2, Math.atan2(UX, UZ), .8]]) { const [x, z] = W(u, v), t = { 0.95: ['carrinha', 1], 43.5: ['punto', 1], 60: ['falcao'], 96: ['raposa', 1], 40.5: ['serie3'] }[u]; w.vagas.push([x, z, h, 2, { type: t[0], gasto: t[1] }]); }
 }
 
-export function saoSebastiao() { let c; const feitas = {}; for (const id in CASAS) { const k = feitas[id] = casa(id); if (CASAS[id][4]?.dentro) c = k; } interior(c); anexos(); guarda(); encosta(); cenario(feitas); const p = c.rua.L * .75; w.sebastiao = { x: c.rua.x(p, 2), z: c.rua.z(p, 2) }; }
+export function saoSebastiao() { let c; const feitas = {}; for (const id in CASAS) { const k = feitas[id] = casa(id); if (CASAS[id][4]?.dentro) c = k; } interior(c); anexos(); guarda(); postoBairro(); encosta(); cenario(feitas); const p = c.rua.L * .75; w.sebastiao = { x: c.rua.x(p, 2), z: c.rua.z(p, 2) }; }

@@ -7,6 +7,7 @@ import { THREE, hash } from './util.js';
 import { U } from './mats.js';
 import { junta } from './ricochete.js';
 import { PUNHO } from './motas.js';
+import { fatoCabare } from './cabare.js';
 import {
   TOP_CORPO, BOT_CORPO, CAB_REAL, BARBA_ID, PELE_CAB,
   texPelo, limpaMascaraM4, divideCorpo, calcoesMasc, saiaMasc, extraiCabelo, cabecaLimpaLidia, cabecaCareca, coqueGeo, barbaGeoReal
@@ -239,6 +240,7 @@ export class Reais {
     if (!v || v.key !== buildKey) {
       if (v) this.larga(v);
       this.vivos.set(p.id, v = this.nasce(d, c, b, k, bMod, cabCfg, hsSrc, h10, buildKey));
+      if (p.fato) for (const q of fatoCabare(this, c, k, p.fato)) { const o = new THREE.SkinnedMesh(q.geo[0], q.mat); o.bindMode = 'detached'; o.skeleton = v.s; o.matrixAutoUpdate = false; o.boundingSphere = v.bola; o.castShadow = o.receiveShadow = true; o.geos = q.geo; this.cena.add(o); v.m.push(o); }
     }
     v.d = d;
     v.cabCfg = cabCfg;
@@ -324,7 +326,7 @@ export class Reais {
     const E = v.E, Q = v.Q, B = Q.B, X = v.X, R = this.R ||= M(), S = this.S ||= M(), W = this.W ||= M(), poe = (i, m) => m.toArray(E, i * 16), osso = (i, m, b) => poe(i, R.multiplyMatrices(m, b)), mist = (a, b, t) => { const x = a.elements, y = b.elements, z = S.elements; for (let i = 0; i < 16; i++) z[i] = x[i] + (y[i] - x[i]) * t; return S; }, A = X[0], C = X[7];
     osso(ANCA, A, B[ANCA]); osso(MEIO, mist(A, C, .6), B[MEIO]); osso(PEITO, C, B[PEITO]);
     for (let i = 0; i < 2; i++) { const a = COXA + i * 3; osso(a, X[1 + i * 3], B[a]); osso(a + 1, X[2 + i * 3], B[a + 1]); osso(a + 2, X[3 + i * 3], B[a + 2]); }   // a primeira perna é a esquerda
-    for (let i = 0; i < 2; i++) { const l = 1 - i, b = BRACO + l * 3, o = X[8 + i * 2], f = X[9 + i * 2]; W.multiplyMatrices(o, B[b]); poe(b, W); R.multiplyMatrices(C, B[PEITO]); poe(CLAV + l, mist(R, W, .3)); osso(b + 1, f, B[b + 1]); W.copy(f).multiply(R.makeTranslation(0, -Q.v, 0)); if (v.mao[i]) W.copy(v.mao[i]); osso(b + 2, W, B[b + 2]); const Z = Q['dedos' + l][+v.pega[i]]; for (let k = 0; k < 10; k++) osso(DEDOS + l * 10 + k, W, v.lod > 1 ? B[b + 2] : Z[k]); }   // e o primeiro braço é o direito
+    for (let i = 0; i < 2; i++) { const l = 1 - i, b = BRACO + l * 3, o = X[8 + i * 2], f = X[9 + i * 2]; W.multiplyMatrices(o, B[b]); poe(b, W); R.multiplyMatrices(C, B[PEITO]); poe(CLAV + l, mist(R, W, .3)); osso(b + 1, f, B[b + 1]); W.copy(f).multiply(R.makeTranslation(0, -Q.v, 0)); if (v.mao[i]) W.copy(v.mao[i]); osso(b + 2, W, B[b + 2]); const Z = Q['dedos' + l][p.fato ? 1 : +v.pega[i]]; for (let k = 0; k < 10; k++) osso(DEDOS + l * 10 + k, W, v.lod > 1 ? B[b + 2] : Z[k]); }   // e o primeiro braço é o direito
     const H = X[14].multiplyMatrices(D, B[CABECA]); poe(CABECA, H); poe(PESCOCO, mist(R.multiplyMatrices(C, B[PEITO]), H, .5));
     const L = p.look, d = v.d, t = 40 * 16, t2 = 41 * 16;
     const cor = (base, o, c, w) => { E[base + o] = c.r; E[base + o + 1] = c.g; E[base + o + 2] = c.b; E[base + o + 3] = w; };

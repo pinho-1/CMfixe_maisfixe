@@ -214,5 +214,7 @@ function igreja(w, B, eave, rise) {
 // números de porta em azulejo, por ordem ao longo da rua: ímpares de um lado, pares do outro
 function numeros(w) {
   const by = new Map(), A = w.A.r; for (const d of w.doors) { const k = d.nm + '/' + d.side; let a = by.get(k); if (!a) by.set(k, a = []); a.push(d); } const av = w.names.indexOf('Avenida Calouste Gulbenkian');
-  for (const a of by.values()) { a.sort((p, q) => p.s - q.s); let n = a[0].side ? 1 : 2; for (const d of a) { if (d.nm === av) n = Math.max(n, d.side ? 2 * Math.round(d.s / 28.8) + 1 : 2 * Math.round(d.s / 19.5)); d.n = n; const t = String(n), W = .115, g = d.f.g(w.FT); [...t].forEach((q, i) => d.f.cut(w.FT, 'n' + q, d.u + i * W, d.u + (i + 1) * W, d.y - .16, d.y, .04, COR.bco)); n += 2; } }
+  // em Degolados os números são os verdadeiros; as portas de que não se sabe o número ficam sem ele
+  const certo = new Map(), fora = w.T.foraB ?? 1e9; for (let i = fora; i < w.T.b.length; i++) { const c = w.T.b[i][4], K = c.length / 2, N = [...w.T.nums?.[i] || []]; for (let j = 0; j < K; j++) certo.set([c[2 * j] / 10, c[2 * j + 1] / 10, c[(2 * j + 2) % (2 * K)] / 10, c[(2 * j + 3) % (2 * K)] / 10].join(), N); }
+  for (const a of by.values()) { a.sort((p, q) => p.s - q.s); let n = a[0].side ? 1 : 2; for (const d of a) { if (d.nm === av) n = Math.max(n, d.side ? 2 * Math.round(d.s / 28.8) + 1 : 2 * Math.round(d.s / 19.5)); const nc = certo.get([...d.f.p, ...d.f.q].join()); if (nc) { if (!nc.length) { d.n = 0; continue; } d.n = nc.shift(); } else d.n = n; const t = String(d.n), W = .115, g = d.f.g(w.FT); [...t].forEach((q, i) => d.f.cut(w.FT, 'n' + q, d.u + i * W, d.u + (i + 1) * W, d.y - .16, d.y, .04, COR.bco)); if (!nc) n += 2; } }
 }

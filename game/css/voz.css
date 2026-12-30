@@ -1,0 +1,243 @@
+/* Chat de voz por proximidade (computador e telemóvel) */
+#voz {
+  position: absolute;
+  left: 24px;
+  bottom: 256px;
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+
+#voz-quem {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+#voz-quem:empty { display: none; }
+
+.voz-fala-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 99px;
+  background: #14171ae0;
+  border: 1px solid #33d17a66;
+  color: #f4f1ea;
+  font: 600 15px/1.1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: .02em;
+  text-shadow: none;
+  box-shadow: 0 4px 14px #00000066;
+}
+.voz-fala-item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  box-shadow: 0 0 8px currentColor;
+  animation: vozPulso .85s ease-in-out infinite;
+}
+
+/* Indicador / botão Push-to-Talk no computador */
+#voz-pill {
+  --niv: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 7px 10px 7px 9px;
+  border: 1px solid #ffffff2b;
+  border-radius: 10px;
+  background: #14171ad9;
+  color: var(--cal);
+  font: 700 16px/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  pointer-events: auto;
+  cursor: pointer;
+  opacity: .84;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 6px 18px #0000005c;
+  transition: background .15s, border-color .15s, opacity .15s, box-shadow .15s, transform .12s;
+}
+#voz-pill:hover { opacity: 1; background: #1e2328eb; }
+#voz-pill .voz-ic { display: grid; place-items: center; width: 18px; height: 18px; flex: none; }
+#voz-pill .voz-ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#voz-pill .voz-k {
+  font: 700 13px/1 "Barlow Condensed", sans-serif;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: #ffffff20;
+  color: #f4f1ea;
+}
+#voz-pill .voz-bar {
+  width: 26px;
+  height: 5px;
+  border-radius: 99px;
+  background: #ffffff22;
+  overflow: hidden;
+  display: none;
+}
+#voz-pill .voz-bar i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--niv, 0));
+  transition: transform .06s linear;
+}
+#voz-pill.fala {
+  opacity: 1;
+  background: linear-gradient(135deg, #21853a, #33d17a);
+  border-color: #8df0b2;
+  color: #0b160e;
+  box-shadow: 0 0 calc(12px + var(--niv, 0) * 16px) #33d17a80, 0 6px 18px #00000073;
+  transform: scale(1.03);
+}
+#voz-pill.fala .voz-bar { display: block; background: #0b160e38; }
+#voz-pill.fala .voz-bar i { background: #0b160e; }
+#voz-pill.fala .voz-k { background: #0b160e26; color: #0b160e; }
+#voz-pill.pede {
+  opacity: 1;
+  border-color: var(--ocre);
+  color: var(--ocre);
+}
+#voz-pill.erro {
+  opacity: .72;
+  border-color: #d95b5280;
+  color: #f0a49e;
+}
+#voz-pill.off { opacity: .55; }
+
+/* Botão tátil Push-to-Talk para telemóvel / tablet */
+#voz-tc {
+  --niv: 0;
+  display: none;
+  position: absolute;
+  left: 174px;
+  bottom: 26px;
+  width: 60px;
+  height: 60px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #ffffff47;
+  background: #14171ad9;
+  color: var(--cal);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 8px 22px #00000073;
+  transition: background .14s, border-color .14s, transform .12s, box-shadow .14s;
+}
+body.touch.voz-sala #voz-tc { display: flex; }
+#voz-tc .voz-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid #33d17a;
+  opacity: 0;
+  transform: scale(.9);
+  pointer-events: none;
+  transition: opacity .12s, transform .07s linear;
+}
+#voz-tc .voz-ic { display: grid; place-items: center; width: 22px; height: 22px; pointer-events: none; }
+#voz-tc .voz-ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+#voz-tc .voz-lbl {
+  font: 700 11px/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+#voz-tc.fala {
+  background: linear-gradient(135deg, #21853a, #33d17a);
+  border-color: #a9f7c4;
+  color: #0b160e;
+  transform: scale(1.08);
+  box-shadow: 0 0 22px #33d17a99, 0 8px 22px #00000080;
+}
+#voz-tc.fala .voz-ring {
+  opacity: calc(.35 + var(--niv, 0) * .65);
+  transform: scale(calc(1.02 + var(--niv, 0) * .26));
+}
+#voz-tc.pede {
+  border-color: var(--ocre);
+  color: var(--ocre);
+}
+#voz-tc.erro {
+  border-color: #d95b5280;
+  color: #f0a49e;
+  opacity: .78;
+}
+#voz-tc.off { opacity: .55; }
+
+/* Adaptações em ecrãs táteis (telemóvel em horizontal e vertical) */
+.touch #voz {
+  left: 20px;
+  bottom: auto;
+  top: 232px;
+}
+.touch #voz-pill { display: none; }
+.touch.pass #voz-tc { left: 22px; bottom: 26px; }
+
+@media (max-width: 780px) {
+  .touch #voz-tc { left: 170px; bottom: 22px; width: 56px; height: 56px; }
+  .touch.pass #voz-tc { left: 22px; bottom: 22px; }
+}
+@media (max-width: 600px) {
+  .touch #voz-tc { left: 18px; bottom: 276px; width: 60px; height: 60px; }
+  .touch.inv #voz-tc { left: 22px; bottom: 176px; }
+  .touch.pass #voz-tc { left: 22px; bottom: 26px; }
+}
+@media (max-width: 700px) {
+  body:not(.touch) #voz { bottom: 206px; }
+}
+@media (max-height: 480px) {
+  .touch #voz { top: auto; left: 170px; bottom: 98px; }
+  .touch.pass #voz { left: 22px; bottom: 98px; }
+}
+
+/* Ocultar nos estados sem jogabilidade normal */
+.morto #voz, .maca #voz, .morto #voz-tc, .maca #voz-tc, .compra #voz-tc, .tel-on #voz-tc {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Indicador de voz na etiqueta 3D por cima da cabeça de quem está a falar perto */
+#bubs div.falando {
+  border-left: 3px solid #33d17a;
+  box-shadow: 0 0 14px #33d17a59;
+  padding-left: 23px;
+}
+#bubs div.falando::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: #33d17a;
+  box-shadow: 0 0 8px #33d17a;
+  animation: vozPulso .85s ease-in-out infinite;
+}
+
+@keyframes vozPulso {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .45; transform: scale(.8); }
+}

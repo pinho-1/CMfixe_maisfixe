@@ -101,3 +101,6 @@ Regra: nada dentro da faixa. As ruas partem-se em bocados e cada um leva a largu
 
 ## Peões e movimento (0.62)
 - `game/js/peoes.js`: carreiros a pé por cada lado de cada rua (passeio ou berma, sem paredes, carros estacionados nem faixa de rodagem, e só onde há casas) e quantidade de gente e carros por sítio e por hora (`GENTE`, `CARROS`, `quantos`).
+
+## Versões no menu (0.63)
+- `game/js/atualizacao.js`: mostra a versão do jogador e a da main (lida do GitHub). Se a dele for mais antiga, abre uma janela e não deixa jogar sem atualizar. **Por isso o número em `versao.js` tem de subir sempre que se junta algo à main.**

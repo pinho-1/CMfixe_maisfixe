@@ -81,6 +81,10 @@ function ponte(p, q, v) {
   w.addTeto(ret(a, b, v - .52, v + .52), k => Y(uDe(k)), Math.min(y0, y1) - .05);
 }
 
+// bidões a arder onde a malta se junta, e a coluna de som na garagem (gangue.js)
+export const FOGOS = Object.assign([[30.4, -14.6], [52.4, 31.4], [86, 60.2]], { som: [50.6, 15.6] });
+function convivio() { for (const [u, v] of FOGOS) bidao(u, v); const [u, v] = FOGOS.som, y = alt(u, v); cx(u, v, y, .5, 1.05, .42, PRETO); for (const [r, h] of [[.17, .3], [.17, .68], [.07, .94]]) { cx(u, v - .215, y + h - r, r * 2, r * 2, .012, rgb(0x4a4d52)); cx(u, v - .223, y + h - r * .6, r * 1.2, r * 1.2, .012, PRETO); } barra(u, v, .55, .45, 0, y + 1.05); }
+
 // ---------- pátios entre as casas
 function patios() {
   const TER = rgb(0x8f8168); for (const [a, b, p, q] of [[15.9, 22.6, -10.4, -3.4], [36.4, 45.6, -10.4, -3.4], [59.2, 68, -10.4, -3.2], [81.6, 91, -10.4, -3], [26.3, 33.6, -19, -11.1], [47.4, 58.8, -19, -11.1], [73.1, 80.7, -18.8, -11.1], [96.1, 104.8, -17.4, -11.1], [53.5, 73.9, 3, 10.5], [24.6, 43, 3, 10.5], [92.9, 104.4, 3, 10.5], [25.4, 33.3, 25.4, 33.2], [48.1, 56.5, 25.4, 33.2], [71.2, 78.5, 25.6, 33.2], [93.6, 101.4, 27, 33.4], [12.6, 21.8, 34.2, 40.8], [35.3, 44.8, 34.2, 42], [58.5, 68, 34.4, 42.2], [81.3, 89.7, 34.8, 42.8]]) { const k = hash(a, p); chao(ret(a, b, p, q), k < .5 ? 2 : 14, k < .5 ? TERRA : TER, .082); lixo(a, b, p, q, 42); if (k > .35) mato(ret(a + .3, b - .3, p, q), 12, a, .55); }
@@ -106,6 +110,6 @@ const CARROS = [[41, 7.6, HV + .2, 'uno', 2], [31.6, 6.6, HU + .15, 'corsa', 2],
   [52, 29.4, HV, 'classec'], [63.2, 37.4, HV + .1, 'carrinha', 1], [17.6, 38, HV, 'lebre'], [96.8, 28.6, HU + .2, 'p206', 1], [78.4, 54.6, HU + .3, 'golf4', 2], [84.4, 53.8, HV - .2, 'uno', 2, 0x5a3a28], [90.4, 57.8, HU - .5, 'raposa', 2], [79.6, 60.6, HV + .5, 'carrinha', 2, 0x6a5a4a], [94, 57.4, HV, 'corsa', 1]];
 
 export function cenario(C) {
-  garagem(); patios(); sucata(); for (const id of [681, 685, 692, 687, 689, 676, 501, 672]) escada(C[id]); ponte(C[694], C[692], -15); ponte(C[498], C[676], 30.6); ponte(C[674], C[673], 30.4);
+  garagem(); convivio(); patios(); sucata(); for (const id of [681, 685, 692, 687, 689, 676, 501, 672]) escada(C[id]); ponte(C[694], C[692], -15); ponte(C[498], C[676], 30.6); ponte(C[674], C[673], 30.4);
   for (const [u, v, h, type, gasto, cor] of CARROS) { const [x, z] = W(u, v); w.vagas.push([x, z, h, 2, { type, gasto, ...(cor === undefined ? {} : { cor }) }]); }
 }

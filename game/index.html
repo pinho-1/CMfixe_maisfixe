@@ -58,6 +58,9 @@ select{min-height:44px;border:1px solid var(--lin);border-radius:4px;background:
 @media(prefers-reduced-motion:reduce){#banner,.toast,#street{animation-timing-function:steps(1)}}
 @media(max-width:900px){#dlg{bottom:16px;width:calc(100vw - 32px)}}
 @media(max-width:480px){.tm{gap:4px}.tm button{padding:6px 7px;font-size:14px}.touch #tr{top:66px}.touch #street{top:232px;left:auto;right:16px;bottom:auto}}
+#vers span+span{margin-left:16px}#vers b{color:var(--cal);font-weight:700}#vers.nova b{color:inherit}
+#velha{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:26px 28px;border:0;border-top:3px solid var(--ocre);border-radius:4px;background:#16191c;color:var(--cal)}#velha::backdrop{background:#0b0d0ed9}#velha h2{font-size:32px;line-height:1.05}#velha dl{display:flex;gap:36px;margin:18px 0}#velha dt{font-size:17px;opacity:.75}#velha dd{margin:2px 0 0;font:700 46px/1 "Barlow Condensed","Arial Narrow",sans-serif}#velha .n dd{color:var(--ocre)}#velha p{margin:0 0 18px;font-size:19px}#velha .nota{margin:12px 0 0}#velha .nota:empty{display:none}#velha button{width:100%}#velha button:disabled{opacity:.6}
+@media(max-height:430px){#velha{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 16px);padding:14px 24px}#velha h2{font-size:26px}#velha dl{margin:8px 0}#velha dd{font-size:32px}#velha p{margin-bottom:10px;font-size:17px}}
 </style>
 <link rel="stylesheet" href="css/telemovel.css">
 <link rel="stylesheet" href="css/fabrica.css">
@@ -106,6 +109,7 @@ select{min-height:44px;border:1px solid var(--lin);border-radius:4px;background:
   <p id="ipnota" class="nota" hidden>Nas salas, os jogadores ligam-se diretamente uns aos outros, por isso o endereço IP de cada um fica visível para os outros. Usa uma alcunha em vez do teu nome completo.</p>
   <p class="cred">História e personagens inventadas. Os nomes de ruas, lojas e serviços servem só para situar a vila e não têm ligação ao jogo. Ruas e edifícios: © contribuidores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, Microsoft e <a href="https://overturemaps.org">Overture Maps Foundation</a>. Relevo: SRTM e Copernicus DEM, © DLR e.V. 2010-2014 e © Airbus Defence and Space GmbH 2014-2018, fornecido no âmbito do COPERNICUS pela União Europeia e pela ESA; todos os direitos reservados. Albufeira: contém dados Copernicus Sentinel modificados de 2026.</p>
 </div><button id="vers" type="button"></button></div>
+<dialog id="velha" aria-labelledby="vtit"><h2 id="vtit">Há uma versão nova do jogo</h2><dl><div><dt>A tua</dt><dd id="vtem"></dd></div><div class="n"><dt>A mais recente</dt><dd id="vha"></dd></div></dl><p>Para jogares tens de atualizar. Assim ficam todos na mesma versão. O teu dinheiro e as tuas coisas não se perdem.</p><button id="vatual" class="p" type="button">Atualizar agora</button><p id="vnota" class="nota" role="status"></p></dialog>
 <div id="pause" hidden><div><h2>Pausa</h2><div id="pstat"></div><div id="psala" hidden></div><button id="convida" hidden></button><button id="resume" class="p">Voltar ao jogo</button>
   <label class="opt">Volume <input id="vol" type="range" min="0" max="1" step=".05" value=".8"></label><label class="opt">Volume da voz <input id="vvol" type="range" min="0" max="1.5" step=".05" value="1"></label><label class="opt">Sensibilidade <input id="sens" type="range" min=".3" max="2.5" step=".1" value="1"></label>
   <div class="row"><button id="omus">Música</button><button id="ogra">Gráficos</button></div>

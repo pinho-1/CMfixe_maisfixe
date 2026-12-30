@@ -8,7 +8,7 @@ import { COR, balcony, guarda, unit, lateral, zonaDe } from './houses.js';
 export const tom = c => Array.isArray(c) ? c : COR[c] || (COR[c] = c[0] === '#' ? rgb(parseInt(c.slice(1), 16)) : COR.branco);
 const luz = R => R() < .42 ? .55 + R() * .45 : 0, vezes = (c, m) => [c[0] * m, c[1] * m, c[2] * m];
 const LARG = { w: 1.05, W: 1.75, s: .62, a: 1.05, A: 1.7, d: 1, D: 1.55, G: 2.55, G2: 3.2, V: 2.3, l: 1, o: 1.7, P: 2.3, b: 1.08, ac: .8, az: .5, g: 1.05, ad: 1.1, n: .85, m: .5, '.': 1 };
-const AZU = { verde: [0xdde5d6, 0x3f7d5a], verdeX: [0xdad9c2, 0x8c9c6c], ocre: [0xe7cc90, 0xb8862e], castanho: [0xcfab6c, 0x8a5a2c], losango: [0xeadfc6, 0xc9a860], creme: [0xf1e8d0, 0x9fb0bd] };
+const AZU = { verde: [0xdde5d6, 0x3f7d5a], verdeX: [0xdad9c2, 0x8c9c6c], ocre: [0xe7cc90, 0xb8862e], castanho: [0xcfab6c, 0x8a5a2c], losango: [0xeadfc6, 0xc9a860], creme: [0xf1e8d0, 0x9fb0bd], azul: [0xeef0f2, 0x3c5ba0], mel: [0xc98a3a, 0x96591c], rede: [0xd9dad6, 0x5e6266], xadrez: [0x7f958a, 0x2f4a42], marinho: [0x98a1bc, 0x2f3a62], tijolo: [0xc89884, 0x8d4434], azulD: [0xa6b6da, 0x2c4c98], pontos: [0xd3b98f, 0x8d6a3a] };
 const PEDRA = { marm: 1, marmB: 1, marmC: 1, gran: 2, pedraE: 3, mosaico: 3, tijoleira: 3 };
 export const faixa = b => PEDRA[b] || 0;
 export const linha = s => { const o = []; let g = 0, k = ''; for (const t of s.match(/[[\]{}]|[^\s[\]{}]+/g) || []) { if (t === '[' || t === '{') { g++; k = t; } else if (t === ']' || t === '}') k = ''; else o.push({ t, k, g: k ? g : 0 }); } return o; };
@@ -61,7 +61,7 @@ export function vista(w, F, V, o) {
   // tijoleira à volta das garagens, do chão à varanda
   const TJ = []; if (V.tg && f === 2 && txt != null) for (const i of rows[0] || []) if (i.t === 'G') { const p = i.c - i.v / 2 - .1, q = i.c + i.v / 2 + .1, u = TJ.at(-1); if (u && p < u[1] + .3) u[1] = q; else TJ.push([Math.max(.02, p), Math.min(L - .02, q)]); }
   // paredes
-  const k0 = az ? 11 : V.old ? 15 : V.velha ? 1 : 0, bH = !az && V.b && f ? V.b[1] : 0, ob = { u0: 0, seed: o.seed, H: bH, band: az ? az[1] : bH ? tom(V.b[0]) : null, bk }, cor1 = !f ? C.branco : az ? az[0] : W1, cor2 = !f ? C.branco : az && !V.w2 ? az[0] : W2;
+  const k0 = az ? 11 : V.rv && f ? V.rv : V.old ? 15 : V.velha ? 1 : 0, bH = !az && V.b && f ? V.b[1] : 0, ob = { u0: 0, seed: o.seed, H: bH, band: az ? az[1] : bH ? tom(V.b[0]) : null, bk }, cor1 = !f ? C.branco : az ? az[0] : W1, cor2 = !f ? C.branco : az && !V.w2 ? az[0] : W2;
   const pinta = (p, q, m0, m1, t0, t1) => { if (TJ.length && m0 < yS - .2 && TJ.some(([x, y]) => (p + q) / 2 > x && (p + q) / 2 < y)) { const y = yS - .14; F.wall(p, q, m0, m1, Math.min(t0, y), Math.min(t1, y), 0, tom(V.b[0]), 4, { u0: 0, seed: o.seed }); if (Math.min(t0, t1) <= y + .01) return; m0 = m1 = y; } if (cor1 === cor2 || t0 <= yS && t1 <= yS) return F.wall(p, q, m0, m1, t0, t1, 0, cor1, k0, ob); if (m0 >= yS - .01) return F.wall(p, q, m0, m1, t0, t1, 0, cor2, k0, ob); F.wall(p, q, m0, m1, yS, yS, 0, cor1, k0, ob); F.wall(p, q, yS, yS, t0, t1, 0, cor2, k0, ob); };
   const FU = o.used.flatMap(u => u[2] || []); // vãos abertos dos cafés
   const cs = TJ.length ? [...o.cs, ...TJ.flat()].sort((p, q) => p - q) : o.cs; for (let k = 0; k + 1 < cs.length; k++) { const p = cs[k], q = cs[k + 1]; if (q - p > .02) pano(p, q, o.mn - 1.2, o.top(p), o.top(q), FU.length ? B.concat(FU) : B, pinta); }
@@ -116,7 +116,7 @@ const troca = { '[': ']', ']': '[', '{': '}', '}': '{' }, espelho = t => (t.matc
 export function parecidas(w) {
   const { T } = w, todas = [], idx = new Map(), poe = (k, d) => { if (!idx.has(k)) idx.set(k, []); idx.get(k).push(d); };
   for (const [id, v] of Object.entries(T.vis || {})) {
-    const b = T.b[id]; if (!b || w.hero?.has(+id)) continue; const c = b[4], K = c.length / 2, fs = []; let e = 0, rua = '', mx = 0, X = 0, Z = 0;
+    const b = T.b[id]; if (!b || +id >= (w.T.foraB ?? 1e9) || w.hero?.has(+id)) continue; const c = b[4], K = c.length / 2, fs = []; let e = 0, rua = '', mx = 0, X = 0, Z = 0;
     for (let i = 0; i < K; i++) { const x = c[2 * i] / 10, z = c[2 * i + 1] / 10, L = Math.hypot(c[(2 * i + 2) % (2 * K)] / 10 - x, c[(2 * i + 3) % (2 * K)] / 10 - z); X += x / K; Z += z / K; if (b[3][i] !== '2') continue; const nm = b[5][4 * e++]; if (nm >= 0 && L > mx) { mx = L; rua = w.names[nm]; } const s = v.E?.[i]; if (s && L > 3.6) { const t = limpa(s); if (t.length >= v.n && t[0]) fs.push({ L, t: t.slice(0, v.n) }); } }
     const d = { v, fs, zona: zonaDe(w, rua, X, Z) }; todas.push(d); poe('r' + rua, d); poe('z' + d.zona, d);
   }

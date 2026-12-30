@@ -98,3 +98,9 @@ Regra: nada dentro da faixa. As ruas partem-se em bocados e cada um leva a largu
 - Casa 368 do mapa: feita à mão em `game/js/damas.js` (por fora, segundo a fotografia) e `game/js/damas_dentro.js` (por dentro, inventado: balcão, palco com dança, pista, som). As bailarinas dançam vestidas. O desenho da placa verdadeira não foi copiado.
 - Ilha do largo: calçada branca miúda, lancil cinzento, tanque redondo azul claro, dois bancos de ripas, duas ameixoeiras de folha roxa, pedra ao alto, duas grelhas.
 - Cabaré (0.56): fatos em `game/js/cabare.js` (corpete, luvas, plumas e leques presos ao esqueleto; saia de folhos pelo joelho). Coreografia em `LUGAR` de `damas_dentro.js`. O bar abre das 18h às 6h do jogo; há porteiro à porta.
+
+## Peões e movimento (0.62)
+- `game/js/peoes.js`: carreiros a pé por cada lado de cada rua (passeio ou berma, sem paredes, carros estacionados nem faixa de rodagem, e só onde há casas) e quantidade de gente e carros por sítio e por hora (`GENTE`, `CARROS`, `quantos`).
+
+## Versões no menu (0.63)
+- `game/js/atualizacao.js`: mostra a versão do jogador e a da main (lida do GitHub). Se a dele for mais antiga, abre uma janela e não deixa jogar sem atualizar. **Por isso o número em `versao.js` tem de subir sempre que se junta algo à main.**

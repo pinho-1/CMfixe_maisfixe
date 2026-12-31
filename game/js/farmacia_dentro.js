@@ -17,7 +17,7 @@ const CARTA = [{ id: 'analgesicos', d: 'Mais 50 de vida. Só um de 30 em 30 segu
 
 // porta de correr automática: duas folhas de vidro que se afastam quando alguém se aproxima
 class PortaCorrer {
-  constructor(a, c, z, folhas) { Object.assign(this, { a, c, z, folhas, ab: 0, trava: 99 }); }
+  constructor(a, c, z, folhas) { Object.assign(this, { a, c, z, m: (a + c) / 2, folhas, ab: 0, trava: 99 }); }
   passo(dt, gente, som) { const perto = gente.some(q => q.x > this.a - .7 && q.x < this.c + .7 && Math.abs(q.z - this.z) < 1.7); if (perto !== !!this.perto) { this.perto = perto; som('door', .3); } this.ab = damp(this.ab, perto ? 1 : 0, perto ? 7 : 3.5, dt); if (this.ab < .002) this.ab = 0; const l = (this.c - this.a) / 2 - .06; for (const f of this.folhas) f.position.x = f.x0 + f.s * -l * this.ab; }
 }
 

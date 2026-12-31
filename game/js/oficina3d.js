@@ -102,19 +102,29 @@ export class Box {
     const p=this.root.parent;this.scene.add(this.root);try{return fn();}finally{if(p)p.add(this.root);else this.root.removeFromParent();}
   }
   async prepara(G){
-    const r=G.ren,old=r.getRenderTarget(),target=new T.WebGLRenderTarget(160,90);
-    const car=new Vehicle('skyline',0,0,0,{H:()=>0,T0:()=>0},0x9ca8b8);Object.assign(car,{driver:true,jante:8,spoiler:3,skirts:3,led:1});
-    const bike=new Vehicle('mt07',3,0,0,{H:()=>0,T0:()=>0},0x404040);bike.driver=true;
+    const r=G.ren,old=r.getRenderTarget(),target=new T.WebGLRenderTarget(160,90),worldTarget=new T.WebGLRenderTarget(160,90,{samples:4});
+    worldTarget.isXRRenderTarget=true;worldTarget.texture.colorSpace=T.SRGBColorSpace;worldTarget.texture.internalFormat='RGBA8';
+    const solo={H:()=>0,T0:()=>0},car=new Vehicle('skyline',0,0,0,solo,0x9ca8b8),bike=new Vehicle('mt07',3,0,0,solo,0x404040),evo=new Vehicle('evo',-3,0,0,solo,0x8e2222),sub=new Vehicle('impreza',0,3,0,solo,0x244eb3);
+    Object.assign(car,{driver:true,jante:8,spoiler:3,skirts:3,led:1,addon:2,livery:1});bike.driver=evo.driver=sub.driver=true;
     const c=this.camera;c.aspect=16/9;c.updateProjectionMatrix();c.position.set(6,3,7);c.lookAt(0,.8,0);
-    const p=this.root.parent;this.scene.add(this.root);
-    try{this.garage.olho=c.position;this.garage.draw([car,bike]);if(r.compileAsync)await r.compileAsync(this.scene,c);else r.compile(this.scene,c);r.setRenderTarget(target);r.clear();r.render(this.scene,c);}
-    catch(err){console.warn('Pré-compilação da oficina',err);}
-    finally{r.setRenderTarget(old);target.dispose();if(p)p.add(this.root);else this.root.removeFromParent();}
+    const p=this.root.parent,olho=this.garage.olho,sh=r.shadowMap,auto=sh.autoUpdate,needs=sh.needsUpdate,enabled=sh.enabled;
+    const mundo=new T.Scene();mundo.fog=G.fog.clone();const sol=G.sun.clone(),hemi=G.hemi.clone();sol.position.set(6,9,7);sol.target.position.set(0,0,0);
+    sol.shadow.mapSize.set(128,128);Object.assign(sol.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.1,far:30});sol.shadow.camera.updateProjectionMatrix();mundo.add(sol,sol.target,hemi);
+    const warm=async(scene,dst)=>{r.setRenderTarget(dst);if(r.compileAsync)await r.compileAsync(scene,c);else r.compile(scene,c);sh.needsUpdate=true;r.clear();r.render(scene,c);};
+    try{
+      this.garage.aquece(['skyline','mt07','evo','impreza']);this.garage.olho=c.position;sh.autoUpdate=true;
+      this.scene.add(this.root);this.garage.draw([car,bike]);await warm(this.scene,target);await warm(this.scene,null);
+      mundo.add(this.root);car.porta={s:1,a:.6,to:1};evo.porta={s:-1,a:.6,to:1};this.garage.draw([car,evo,sub,bike]);
+      // O render do mundo usa variantes distintas das da oficina: sombras e saída SRGB.
+      sh.enabled=true;sol.castShadow=true;await warm(mundo,worldTarget);await warm(mundo,null);
+      sol.castShadow=false;sh.enabled=false;await warm(mundo,worldTarget);await warm(mundo,null);
+    }catch(err){console.warn('Pré-compilação de veículos/oficina',err);}
+    finally{this.garage.draw([]);this.garage.olho=olho;sh.autoUpdate=auto;sh.needsUpdate=needs;sh.enabled=enabled;r.setRenderTarget(old);target.dispose();worldTarget.dispose();sol.shadow.map?.dispose();if(p)p.add(this.root);else this.root.removeFromParent();}
   }
   miniatura(G,q,vReal){
     const W=256,H=144,r=G.ren,c=this.miniCam||=new T.PerspectiveCamera(36,W/H,.07,60);
     const v=new Vehicle(q.t,0,0,0,{H:()=>0,T0:()=>0},vReal?vReal.col.getHex():q.c);
-    equipa(v,q.kit);if(vReal)for(const k of ['jante','cor2','acabamento','livery','spoiler','skirts','led','rebaixar','offsetRoda'])v[k]=vReal[k];
+    equipa(v,q.kit);if(vReal)for(const k of ['jante','cor2','acabamento','livery','spoiler','skirts','led','rebaixar','offsetRoda','addon'])v[k]=vReal[k];
     v.driver=true;const d=Math.max(3.2,(v.t.m?.L||v.t.half*2+1)*1.25);
     c.position.set(d*.78,d*.38,d*.68);c.lookAt(0,v.t.bike?.65:.65,0);this.garage.olho=c.position;
     this.garage.draw([v]);this.sombra.position.set(0,.025,0);this.sombra.scale.set(v.t.w*1.95,v.t.half*5.2,1);this.portao.position.y=6;

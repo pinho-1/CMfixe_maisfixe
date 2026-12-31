@@ -3966,7 +3966,7 @@ export class Telemovel {
     for (const q of G.garagem) {
       const v=naRua(G,q), e=estadoGaragem(G,q), card=el('div','tel-card tel-gar-card'), rc=el('div','tel-row-c'),acts=el('div','tel-acts'),img=el('img','tel-gar-img');
       img.alt=TYPES[q.t].name;img.style.background='linear-gradient(145deg,#34424b,#111820)';
-      const cache=G.garImagens||=new Map(),chave=JSON.stringify([q.t,v?v.col.getHex():q.c, v?[v.jante,v.acabamento,v.cor2,v.spoiler,v.skirts,v.rebaixar,v.offsetRoda,v.livery,v.led]:q.kit]);
+      const cache=G.garImagens||=new Map(),chave=JSON.stringify([q.t,v?v.col.getHex():q.c, v?[v.jante,v.acabamento,v.cor2,v.spoiler,v.skirts,v.rebaixar,v.offsetRoda,v.livery,v.led,v.addon]:q.kit]);
       if(cache.has(chave))img.src=cache.get(chave);else setTimeout(()=>{if(!img.isConnected||!G.box||G.oficinaSessao)return;try{const url=G.box.miniatura(G,q,v);if(cache.size>40)cache.clear();cache.set(chave,url);img.src=url;}catch(err){console.warn('Miniatura',err);}},60+G.garagem.indexOf(q)*100);
       const b=(t,cls,fn)=>{const a=el('button',cls,t);a.type='button';a.onclick=fn;acts.append(a);return a;};
       rc.append(el('b','',TYPES[q.t].name),el('small','',q.p+' · '+(q.av?'Destruído':v?v===G.dentro?'Vais nele':'Na rua · '+Math.round(dist(v,G.focus()))+' m':'Na garagem')));

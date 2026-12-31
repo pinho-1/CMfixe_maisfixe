@@ -111,7 +111,9 @@ export async function loadWorld(scene, onp, small = false) {
       const dx=bx-ax,dz=bz-az,len=dx*dx+dz*dz;if(len>.001)faixaLivre.push({ax,az,dx,dz,len,raio:Math.max(1.25,r[3]/20-.8)});
     }
   }
-  const faixaSuper=(x,z)=>Math.abs(x+366)<43&&Math.abs(z+306)<43&&faixaLivre.some(e=>{const t=clamp(((x-e.ax)*e.dx+(z-e.az)*e.dz)/e.len,0,1);return Math.hypot(x-e.ax-t*e.dx,z-e.az-t*e.dz)<e.raio;});
+  // A ilha desta rotunda fica atravessável por opção de jogo.
+  const zonaRotunda=(x,z)=>Math.hypot(x+366,z+306)<22.5;
+  const faixaSuper=(x,z)=>zonaRotunda(x,z)||Math.abs(x+366)<43&&Math.abs(z+306)<43&&faixaLivre.some(e=>{const t=clamp(((x-e.ax)*e.dx+(z-e.az)*e.dz)/e.len,0,1);return Math.hypot(x-e.ax-t*e.dx,z-e.az-t*e.dz)<e.raio;});
 
   w.addEdge = (ax, az, bx, bz, top, th = 0) => {
     const L = Math.hypot(bx - ax, bz - az); if (L < .05) return;
@@ -123,11 +125,11 @@ export async function loadWorld(scene, onp, small = false) {
   // Empurra um círculo para fora das paredes. Devolve a normal do último contacto.
   const hit = { n: 0, x: 0, z: 0, px: 0, pz: 0 };
   w.push = (x, z, r, y = -1e9) => {
-    hit.n = 0; hit.px = x; hit.pz = z; const a = grid.get(key(ids(x), ids(z))); if (!a) return hit;
+    hit.n = 0; hit.px = x; hit.pz = z; if(zonaRotunda(x,z))return hit; const a = grid.get(key(ids(x), ids(z))); if (!a) return hit;
     for (const e of a) {
       if (y > e.top && !e.tel || y < e.bot || r < e.largo) continue;   // bot: paredes que só existem num andar de cima; largo: portas por onde passa gente mas não carros
       const rx = hit.px - e.ax, rz = hit.pz - e.az, t = clamp(rx * e.dx + rz * e.dz, 0, e.L), qx = rx - e.dx * t, qz = rz - e.dz * t, d2 = qx * qx + qz * qz, R = r + e.th; if (e.tel && y > e.tel.beira - .1 && y > cimo(e, t) - .1) continue;   // só passa por cima da parede quem já está à altura do telhado nesse sítio
-      // Só remove os contactos cujo ponto real está na faixa de rodagem; ilha, passeios e muros exteriores ficam sólidos.
+      // Ignora a faixa e a ilha desta rotunda, sem alterar os restantes muros.
       if(faixaSuper(e.ax+e.dx*t,e.az+e.dz*t))continue;
       const side = rx * -e.dz + rz * e.dx;
       if (!e.th && side < 0) { // por dentro de um edifício: só corrige se acabou de atravessar
@@ -142,12 +144,12 @@ export async function loadWorld(scene, onp, small = false) {
   const cume = (e, t) => e.ta === undefined ? e.top : lerp(e.ta, e.tb, t / e.L);
   // o que se pisa em (x, z) para quem está à altura y: o chão, o cimo de um muro ou um telhado
   w.chao = (x, z, y) => {
-    let h = w.H(x, z, y); const k = key(ids(x), ids(z)); for (const e of grid.get(k) || []) { if (!e.th || e.bot || e.largo || e.top > y + .6 || e.top < h) continue; const rx = x - e.ax, rz = z - e.az, t = clamp(rx * e.dx + rz * e.dz, 0, e.L); if (Math.hypot(rx - e.dx * t, rz - e.dz * t) > Math.max(e.th, .1) + .2) continue; const c = cume(e, t); if (c > h && c <= y + .3) h = c; }
+    let h = w.H(x, z, y); if(zonaRotunda(x,z))return h; const k = key(ids(x), ids(z)); for (const e of grid.get(k) || []) { if (!e.th || e.bot || e.largo || e.top > y + .6 || e.top < h) continue; const rx = x - e.ax, rz = z - e.az, t = clamp(rx * e.dx + rz * e.dz, 0, e.L); if (Math.hypot(rx - e.dx * t, rz - e.dz * t) > Math.max(e.th, .1) + .2) continue; const c = cume(e, t); if (c > h && c <= y + .3) h = c; }
     for (const t of tetos.get(k) || []) { if (t.beira > y + .6 || !w.inPoly(x, z, t.P)) continue; const c = t.y([x, z]); if (c > h && c <= y + .5) h = c; } return h;
   };
   // o muro ou beiral que está à frente de (x, z) no rumo a, com o cimo entre y + min e y + max; g é a meia grossura e (lx, ly, lz) onde se fica depois de subir
   w.beira = (x, z, a, y, max, min) => {
-    const S = Math.sin(a), C = Math.cos(a); let b = null, bd = .72; for (const e of grid.get(key(ids(x), ids(z))) || []) {
+    if(zonaRotunda(x,z))return null; const S = Math.sin(a), C = Math.cos(a); let b = null, bd = .72; for (const e of grid.get(key(ids(x), ids(z))) || []) {
       if (e.bot || e.largo || e.L < .35 || !e.th && !e.tel) continue; const rx = x - e.ax, rz = z - e.az, t = clamp(rx * e.dx + rz * e.dz, 0, e.L), qx = e.ax + e.dx * t, qz = e.az + e.dz * t, vx = qx - x, vz = qz - z, d = Math.hypot(vx, vz) || .001, dist = d - e.th; if (e.tel && rx * -e.dz + rz * e.dx < 0) continue; if (dist > bd || dist < -.2 || (vx * S + vz * C) / d < .55) continue;
       let nx = vx / d, nz = vz / d; if (t > .02 && t < e.L - .02) { const s = Math.sign(nx * -e.dz + nz * e.dx) || 1; nx = -e.dz * s; nz = e.dx * s; } const top = e.tel ? e.tel.y([qx, qz]) + e.tel.par : cume(e, t); if (top - y < min || top - y > max) continue;
       const fino = !e.tel && e.th < .09, l = e.tel ? .42 : fino ? .5 : 0, lx = qx + nx * l, lz = qz + nz * l; let ly = e.tel ? Math.max(w.H(lx, lz, y), e.tel.y([lx, lz])) : Math.max(top, w.H(lx, lz, top)); if (ly > top + .9) continue; const p = w.push(lx, lz, .2, ly + .3); if (p.n) continue;
@@ -164,7 +166,7 @@ export async function loadWorld(scene, onp, small = false) {
         if (e.q === stamp || e.largo) continue; e.q = stamp;
         const ex = e.bx - e.ax, ez = e.bz - e.az, den = dx * ez - dz * ex; if (Math.abs(den) < 1e-9) continue;
         const t = ((e.ax - x) * ez - (e.az - z) * ex) / den, u = ((e.ax - x) * dz - (e.az - z) * dx) / den;
-        if (t > 0 && t < best && u > -.02 && u < 1.02 && lerp(y0, y1, t) < (e.tel ? Math.max(cimo(e, u * e.L), y0 > e.tel.beira ? 0 : e.top) : e.top) && !(lerp(y0, y1, t) < e.bot)) best = t;
+        if (t > 0 && t < best && !zonaRotunda(x+dx*t,z+dz*t) && u > -.02 && u < 1.02 && lerp(y0, y1, t) < (e.tel ? Math.max(cimo(e, u * e.L), y0 > e.tel.beira ? 0 : e.top) : e.top) && !(lerp(y0, y1, t) < e.bot)) best = t;
       }
     }
     return best;

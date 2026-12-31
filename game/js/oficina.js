@@ -8,8 +8,8 @@ import { BUZINAS,buzina } from './habitaculo.js';
 import { naCor,indice } from './matriculas.js';
 
 const tintas=[['Bordô',0x771b32],['Pérola',0xf3eddd],['Petróleo',0x126766],['Grafite',0x282e36],['Azul',0x164dac],['Âmbar',0xff970b],['Verde inglês',0x0b382b],['Prata',0xaaaeb5],['Carmim',0xbf1420],['Preto',0x101215]];
-const chaves=['tune','jante','buzina','acabamento','cor2','spoiler','skirts','led','rebaixar','offsetRoda','livery'];
-const avancado={spoiler:'Spoiler',skirts:'Body kit',led:'LED inferior',rebaixar:'Altura da suspensão',offsetRoda:'Camber das rodas',livery:'Grafismo'};
+const chaves=['tune','jante','buzina','acabamento','cor2','spoiler','skirts','led','rebaixar','offsetRoda','livery','addon'];
+const avancado={spoiler:'Spoiler',skirts:'Body kit',led:'LED inferior',rebaixar:'Altura da suspensão',offsetRoda:'Camber das rodas',livery:'Grafismo',addon:'Cor das peças'};
 const euros=n=>n.toLocaleString('pt-PT')+' €';
 export function desempenho(v) {
   const d=v.t.trator||v.t.pe?{motor:1,ponta:1}:dinamica(v);
@@ -20,7 +20,7 @@ export function orcamento(v,estrelas) {
   const base={cor:v.col.getHex(),reparar:false};
   for(const k of chaves) base[k]=v[k]||0;
   const atual={...base};
-  const precos={spoiler:125,skirts:145,led:90,rebaixar:120,offsetRoda:85,livery:110,acabamento:70,cor2:45,cor:45,jante:85,buzina:35,reparar:estrelas?150:60,tune:150};
+  const precos={spoiler:125,skirts:145,led:90,rebaixar:120,offsetRoda:85,livery:110,addon:65,acabamento:70,cor2:45,cor:45,jante:85,buzina:35,reparar:estrelas?150:60,tune:150};
   const custo=k=>atual[k]===base[k]?0:k==='tune'?150*atual[k]:chaves.includes(k)&&!atual[k]?0:precos[k];
   function aplicar(alvo) {
     for(const k of chaves) alvo[k]=atual[k];
@@ -52,6 +52,7 @@ export function oficina(G,v,nome) {
     jante:['Origem','Estrela','GTI','F40','Multirraios','Malha 20','Rally dourada','Preta Racing','Six Spoke','Prata Luxury','Bronze','Navalha','Disco cromado','Moeda $','Neon','Hypermesh'].map((n,i)=>[i,n]),
     buzina:BUZINAS.map((n,i)=>[i,i===0&&moto?'De origem (mota)':n]),
     led:['Desligado','Azul elétrico','Verde','Roxo','Vermelho','Âmbar','Branco gelo'].map((n,i)=>[i,n]),
+    addon:[[0,'Cor primária'],[1,'Cor secundária'],[2,'Grafismo do carro'],[3,'Carbono escuro']],
     ...catalogo(v)
   };
   if(moto)opcoes.jante=['Origem','Liga polida','Preta Racing','Bronze','Raios cromados','Malha desportiva','Três braços'].map((n,i)=>[i,n]);

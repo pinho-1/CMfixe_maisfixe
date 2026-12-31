@@ -5,14 +5,14 @@ const inteiro = (n, max) => Number.isInteger(n) && n >= 0 && n <= max ? n : 0;
 const estacao = n => inteiro(n, EMISSORAS.length);
 const volume = n => Number.isFinite(n) ? clamp(n,0,1.4) : .8;
 export function equipamento(v) {
-  return v.tune || v.jante || v.buzina || v.chapa || v.fechado || v.ensaio || v.acabamento || v.cor2 || v.spoiler || v.skirts || v.led || v.rebaixar || v.offsetRoda || v.livery ?
-    [v.tune||0,v.jante||0,v.buzina||0,v.chapa||0,+!!v.fechado,+!!v.ensaio,v.acabamento||0,v.cor2??0,v.spoiler||0,v.skirts||0,v.led||0,v.rebaixar||0,v.offsetRoda||0,v.livery||0] : 0;
+  return v.tune || v.jante || v.buzina || v.chapa || v.fechado || v.ensaio || v.acabamento || v.cor2 || v.spoiler || v.skirts || v.led || v.rebaixar || v.offsetRoda || v.livery || v.addon ?
+    [v.tune||0,v.jante||0,v.buzina||0,v.chapa||0,+!!v.fechado,+!!v.ensaio,v.acabamento||0,v.cor2??0,v.spoiler||0,v.skirts||0,v.led||0,v.rebaixar||0,v.offsetRoda||0,v.livery||0,v.addon||0] : 0;
 }
 export function equipa(v, data) {
-  const [m,j,b,p,f,t,ac,cor2,sp,sk,led,re,off,liv] = Array.isArray(data) ? data : [];
+  const [m,j,b,p,f,t,ac,cor2,sp,sk,led,re,off,liv,addon] = Array.isArray(data) ? data : [];
   v.tune = inteiro(m,3); v.jante = inteiro(j,15); v.buzina = inteiro(b,BUZINAS.length-1);
   v.chapa = Array.isArray(p) && p.length === 4 ? p.map(x=>inteiro(x,100)) : null;
-  v.acabamento=inteiro(ac,5); v.cor2=inteiro(cor2,0xffffff); v.spoiler=v.t.m?inteiro(sp,3):0;v.skirts=v.t.m?inteiro(sk,3):0;v.led=v.t.m||v.t.bike&&!v.t.pe?inteiro(led,6):0;v.rebaixar=v.t.m?inteiro(re,3):0;v.offsetRoda=v.t.m?inteiro(off,3):0;v.livery=v.t.m?inteiro(liv,2):0; v.fechado = f === 1; v.ensaio = t === 1;
+  v.acabamento=inteiro(ac,5); v.cor2=inteiro(cor2,0xffffff); v.spoiler=v.t.m?inteiro(sp,3):0;v.skirts=v.t.m?inteiro(sk,3):0;v.led=v.t.m||v.t.bike&&!v.t.pe?inteiro(led,6):0;v.rebaixar=v.t.m?inteiro(re,3):0;v.offsetRoda=v.t.m?inteiro(off,3):0;v.livery=v.t.m?inteiro(liv,2):0; v.addon=v.t.m?inteiro(addon,3):0; v.fechado = f === 1; v.ensaio = t === 1;
 }
 // Buzinas eletromecânicas e efeitos originais de borracha/trompete, sem ficheiros de outros jogos.
 export const BUZINAS=['De origem','Dupla grave','Desportiva','Clássica','Compacta','Camioneta','Dupla aguda','Vintage','Mota','Palhaço','Melodia urbana','Melodia festiva'];

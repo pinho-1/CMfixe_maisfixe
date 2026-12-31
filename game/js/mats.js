@@ -128,7 +128,7 @@ export const roadMaterial = off => {
       varying vec4 vA; flat varying float vK; varying vec2 vP; uniform highp sampler2DArray uT,uFA,uFN; uniform float uVc; vec2 fM=vec2(0.),fU=vec2(0.); ${NOISE} ${RELEVO} ${REALCE_F}
       vec3 fotoN(vec3 n,vec3 p,vec2 uv,vec2 m){ vec3 q0=dFdx(p),q1=dFdy(p); vec2 s0=dFdx(uv),s1=dFdy(uv); vec3 a=cross(q1,n),b=cross(n,q0),T=a*s0.x+b*s1.x,B=a*s0.y+b*s1.y; float d=max(dot(T,T),dot(B,B)); float k=d==0.?0.:inversesqrt(d); return normalize(T*(m.x*k)+B*(m.y*k)+n); }
       float ln(float d,float t,float w){return 1.-smoothstep(t,t+w,abs(d));}
-      float rct(vec2 p,vec2 h,float t,float w){vec2 q=abs(p)-h;return ln(max(q.x,q.y),t,w);}`), 'color_fragment', `
+      float rct(vec2 p,vec2 h,float t,float w){vec2 q=abs(p)-h;return ln(max(q.x,q.y),t,w);}`), 'color_fragment', COVA + `
       vec3 c=vColor.rgb; float w=max(length(fwidth(vP)),.001), kk=floor(vK+.5), sp=floor(kk/32.), k=kk-sp*32.; float fd=1.-smoothstep(.03,.14,w), fm=1.-smoothstep(.1,.5,w);
       float ax=abs(vA.x), e=vA.z-ax, L=8.; vec2 uv=mat2(.92,.39,-.39,.92)*vP;
       if(k==1.||k==21.||k==23.||k==27.) L=0.; else if(k==3.||k==13.) L=1.; else if(k==18.||k==25.) L=2.; else if(k==7.||k==16.||k==24.) L=3.; else if(k==22.){ L=4.; uv=vA.xy; } else if(k==19.||k==26.){ L=5.; uv=vA.xy; }
@@ -185,11 +185,13 @@ export const roadMaterial = off => {
   return m;
 };
 
+// buraco no relevo por baixo da casa do quartel (quartel_casa.js), onde o chão de dentro fica mais fundo do que o terreno: origem e direção da frente do edifício 225, e o retângulo ao longo dela e para dentro
+const COVA = 'vec2 cv=vP-vec2(-229.3,259.6); float cu=dot(cv,vec2(.86083,.50890)), cd=dot(cv,vec2(-.50890,.86083)); if(cu>15.5&&cu<19.06&&cd>-4.6&&cd<.0) discard;\n';
 export const groundMaterial = tex => {
   const m = new THREE.MeshLambertMaterial({ map: tex });
   m.onBeforeCompile = s => { s.uniforms.uFA = U.fA; s.uniforms.uVc = U.vCh;
     s.vertexShader = swap(swap(s.vertexShader, 'common', '#include <common>\nvarying vec2 vP;'), 'begin_vertex', '#include <begin_vertex>\nvP=position.xz;');
-    s.fragmentShader = swap(swap(s.fragmentShader, 'common', '#include <common>\nvarying vec2 vP; uniform highp sampler2DArray uFA; uniform float uVc;' + NOISE), 'map_fragment', `#include <map_fragment>
+    s.fragmentShader = swap(swap(s.fragmentShader, 'common', '#include <common>\nvarying vec2 vP; uniform highp sampler2DArray uFA; uniform float uVc;' + NOISE), 'map_fragment', COVA + `#include <map_fragment>
       if(uVc>.5){ float A=dot(texture(uFA,vec3(vP/2.4,2.)).rgb,vec3(.6667)); diffuseColor.rgb*=mix(1.,A,.85); }
       float gw=length(fwidth(vP)), fd=1.-smoothstep(.1,.6,gw), f2=1.-smoothstep(.02,.12,gw); diffuseColor.rgb*=mix(1.,.74+.30*vn(vP*1.1)+.22*vn(vP*5.),fd); diffuseColor.rgb*=1.+f2*(.5*vn(vP*vec2(34.,9.))+.5*vn(vP*vec2(11.,37.))-.5)*.5; diffuseColor.rgb*=.9+.2*vn(vP*.06);
       #ifdef P_VAR

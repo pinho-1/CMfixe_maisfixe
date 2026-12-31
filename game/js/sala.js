@@ -65,7 +65,7 @@ export class Sala {
   // ---------- paredes que travam: [x, z, x, z, topo, base, grossura]
   paredes() {
     const { w, FL } = this, A = (x0, z0, x1, z1, topo = 7, base = -9, th = .05) => { const e = w.addEdge(...this.mundo(x0, z0), ...this.mundo(x1, z1), FL + topo, th); if (e) e.bot = FL + base; return e || {}; }, R = 2.98; this.A = A;
-    for (const e of w.ocas || []) e.top = -Infinity;   // as paredes maciças com que a casa nasceu
+    for (const e of w.ocas || []) w.abate(e);   // as paredes maciças com que a casa nasceu
     let u = 0; for (const [a, b] of PORTAS) { A(u ? u + .1 : 0, -.1, a - .1, -.1, 7, -9, .1); u = b; } A(u + .1, -.1, 9.95, -.1, 7, -9, .1); A(PORTAS[0][0] - .1, -.1, PORTAS[1][1] + .1, -.1, 7, 2.75, .1);   // parede da rua, com as portas abertas só em baixo
     for (const [a, b] of PORTAS) A(a, -.05, b, -.05, 2.6).largo = .325;
     A(9.95, -.05, 9.27, -7.4); A(9.27, -7.44, -.52, -5.12); A(-.5, -5.1, .03, -.05); A(X0, 0, X0, ZF, R); A(X0, ZF, 8.2, ZF, R); A(X1, 0, X1, PZ);

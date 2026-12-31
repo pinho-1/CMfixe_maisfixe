@@ -16,7 +16,7 @@ import { empacotaVisual } from './visual.js';
 // O trânsito, os vizinhos e a Guarda são os mesmos para todos: cada computador trata dos que nasceram lá e mostra-os aos outros, e a conta de quantos há na rua inclui os de toda a gente.
 // Os carros parados nascem iguais em todo o lado (ver populate em game.js) e só passam pela rede quando alguém lhes mexe. As missões, as bolas e quem está dentro das casas são de cada um.
 // Quem manda em cada coisa é o computador do dono: um tiro ou um murro é um recado para ele (ev), e é ele que desconta a vida.
-export const MAX_SALA = 12;
+export const MAX_SALA = 50;
 const CORES = ['#33d17a', '#4b9fff', '#ff6fae', '#b98cff', '#5fe3e0', '#ff5a4d', '#c8f06a', '#ffffff'], POSES = ['dance', 'aim', 'down', 'bench', 'swim', 'hands', 'talk', 'trepa', 'puxado', 'galga', 'cai', 'ergue', 'maca'], ZONAS = ['cabeca', 'corpo', 'pernas', 'murro'], DANO = [100, 50, 34, 12], CARROS = Object.keys(TYPES), VIVO = 2, MORTO = 4, num = v => typeof v === 'number' && isFinite(v), r2 = v => Math.round(v * 100) / 100;
 export class Online {
   constructor(G) { this.G = G; this.list = []; this.cars = []; this.map = new Map(); this.t = 0; this.n = null; this.ti = 0; this.sala = null; this.nome = 'Jogador'; this.agentes = []; this.ev = []; this.evN = 0; this.nid = 0; this.mu = 0; this.de = 0; this.wt = 0; this.vagas = new Map(); }
@@ -137,7 +137,7 @@ export class Online {
   }
   sync(L) {
     const G = this.G, seen = new Set(), agora = performance.now(), entraram = [], sairam = []; let mudouNome = false; for (const { id, s } of L) {
-      if (!s || !num(s.x) || !num(s.z) || !num(s.h) || seen.size >= 30) continue; seen.add(id); const x = clamp(s.x, -7800, 3400), z = clamp(s.z, -4800, 2300); let o = this.map.get(id); if (o && o.bruto === s) continue;
+      if (!s || !num(s.x) || !num(s.z) || !num(s.h) || seen.size >= 60) continue; seen.add(id); const x = clamp(s.x, -7800, 3400), z = clamp(s.z, -4800, 2300); let o = this.map.get(id); if (o && o.bruto === s) continue;
       if (!o) { o = new Person(x, z, G.aspeto('nelo', 0, -1), { scale: 1 }); o.y = num(s.y) ? s.y : G.w.H(x, z); o.cor = CORES[Math.floor(hash(id.charCodeAt(0) + id.charCodeAt(1) * 7.3, id.charCodeAt(2) + id.charCodeAt(3) * 3.1) * CORES.length)]; o.novo = 1; o.jog = 1; o.sl = []; o.idR = id; o.fc = new Map(); o.fp = new Map(); o.ign = new Map(); this.map.set(id, o); } o.bruto = s;
       const nome = texto(s.n, 16) || 'Jogador'; if (o.tag !== nome) { o.tag = nome; if (o.novo) { o.novo = 0; o.ti = s.ti; G.hud.toast(nome + ' está na vila', 'good'); entraram.push(o); const v = num(s.ve) ? s.ve : 0; o.versao = v; if (v !== VERSAO) G.hud.toast(v > VERSAO ? `${nome} tem uma versão mais nova. Recarrega a página para jogarem os dois na mesma.` : `${nome} tem uma versão antiga e precisa de recarregar a página.`, 'bad'); } else mudouNome = true; }
       const lk = [s.he, s.of, s.cb, Array.isArray(s.ap) ? s.ap.join('.') : ''].join(); if (lk !== o.lk) { o.lk = lk; o.look = G.aspeto(s.he, num(s.of) ? s.of | 0 : 0, num(s.cb) ? s.cb | 0 : -1, s.ap); }

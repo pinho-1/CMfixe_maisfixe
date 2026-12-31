@@ -1,3 +1,4 @@
+import { letras } from './letras.js';
 import { THREE, Geo, rgb, lerp, hash, TAU } from './util.js';
 import { E, roadMaterial } from './mats.js';
 import { COR as C, Fac, balcony } from './houses.js';
@@ -42,6 +43,7 @@ const W = C.branco, W1 = [1, 1, 1], DK = rgb(0x24282b), STEEL = rgb(0x9aa0a2), I
 // Como o construtor de casas trata cada edifício de referência (chave do mapa ou número do edifício).
 export const SPEC = {
   ...PREDIOS, ...SAUDE, ...LARGOS, ...ENSINO, ...MISERICORDIA, ...FIDALGO, ...CACA, ...BARBEARIA, ...PRACALIB, ...ZONAB5, ...FABRICAS, ...GARRANCHO, ...JULIUS, ...AVENIDA, ...IBERICA, ...CAFETARIAJ, ...CAMELO, ...CIDADAO, ...SCASA, ...CORACAO, ...CULTURAL, ...PARQUE, ...MIRANDA, ...SEBASTIAO, ...ZECA, ...MUSEUS, ...PORTAVILA, ...CONVENTO, ...CANTOS,
+  2387: { bare:1, loja:1, h:4.2, wall:rgb(0xf1f0eb), wk:0, roof:'flat', par:.14 },
   1676: { skip: 1 },
   casita: { bare: 1, one: 1, open: 1, rid: 2, h: 6.15, wall: W, bh: .3, band: C.cinzaE, bk: 2, roof: 'gable', sl: .27, nof: [2], over: .3 },
   continente: { bare: 1, h: 5, wall: rgb(0xd3d0c8), wk: 3, roof: 'flat', par: .8, rc: GREY, rk: 10 },
@@ -301,9 +303,26 @@ function centro() {
   w.castelo = { x: -236, z: 214 };
 }
 
+function lusitania(){
+ const b=w.B[2387],f=b?.F[1];if(!f)return;
+ const L=f.L,y=Math.max(f.gy(.4),f.gy(L-.4)),blue=rgb(0x254d82),white=rgb(0xf4f3ed),dark=rgb(0x171b1e),red=rgb(0x903d3b);
+ const a=L*.59,c=L*.91,u=(a+c)/2,top=b.eave-.13;
+ f.plain(DT,0,L,y,top,.025,white);
+ for(const [x0,x1,y0,y1] of [[0,L,y,y+.26],[0,L,top-.12,top],[.05,.17,y,top],[L-.17,L-.05,y,top],[L*.12,L*.30,y+1.05,y+2.35],[a-.13,c+.13,y,y+3.26]])f.plain(DT,x0,x1,y0,y1,.045,blue);
+ f.plain(DT,L*.12+.10,L*.30-.10,y+1.17,y+2.23,.061,red);
+ for(let i=1;i<12;i++){const x=L*.12+.10+(L*.18-.20)*i/12;f.plain(DT,x,x+.018,y+1.17,y+2.23,.075,rgb(0xb1706a));}
+ f.plain(DT,a,c,y,y+3.10,.065,dark);
+ f.plain(DT,a+.06,c-.06,y+2.90,y+3.08,.079,rgb(0x67696b));
+ f.box(DT,L*.34,L*.57,y+2.63,y+3.39,.035,.09,rgb(0xdedfdc));
+ letras(DT,f,'LUSITÂNIA',L*.35,L*.56,y+3.02,.16,.10,blue,.11);
+ letras(DT,f,'CAR',L*.40,L*.51,y+2.79,.15,.10,red,.11);
+ const q=w.shopAt.find(s=>s.i===102);
+ const p={i:102,text:'Lusitânia Car',type:'o',f,u,a,b:c,x:f.x(u,1.1),z:f.z(u,1.1),h:Math.atan2(-f.nx,-f.nz),y};
+ if(q)Object.assign(q,p);else w.shopAt.push(p);
+}
 export function places(world) {
   w = world; ({ BT, DT, FT, GT, LT, pb } = w); H = w.T0; A = w.A.r; S = w.S.r; X = new Geo({ aA: 4, aK: 1 }); w.extraTrees = []; w.vagas = [];
-  for (const f of [() => fidalgo(w), () => caca(w), () => barbearia(w), casita, amarelos, coviran, delta, continente, intermarche, galp, gnr, cultural, bombeiros, comunitario, inicioAvenida, escolas, ensino, misericordia, industria, hotel, outros, estadio, piscinas, recantos, jardim, liberdade, zonaB5, fabricas, garrancho, julius, avenida, iberica, cafetariaJ, camelo, cidadao, lar, coracao, mirandacar, saoSebastiao, zecaAfonso, alameda, centro, largos, castelos, bairros, cantos, saude, museus, portaDaVila, convento]) f();
+  for (const f of [() => fidalgo(w), () => caca(w), () => barbearia(w), casita, amarelos, coviran, delta, continente, intermarche, galp, gnr, cultural, bombeiros, comunitario, inicioAvenida, escolas, ensino, misericordia, industria, hotel, outros, estadio, piscinas, recantos, jardim, liberdade, zonaB5, fabricas, lusitania, garrancho, julius, avenida, iberica, cafetariaJ, camelo, cidadao, lar, coracao, mirandacar, saoSebastiao, zecaAfonso, alameda, centro, largos, castelos, bairros, cantos, saude, museus, portaDaVila, convento]) f();
   // cubo escuro no passeio em frente aos portões e a algumas portas, onde o passeio é de calçada ou de pedra irregular
   for (const [f, a, b, g] of w.soleiras) { const m = (a + b) / 2, k = w.pisoEm(f.x(m, .5), f.z(m, .5)), x = f.x(m), z = f.z(m); if (k !== 3 && k !== 25 || hash(x, z) > (g ? .8 : .28)) continue; let D = .5; while (D < 2.8 && w.pisoEm(f.x(m, D + .2), f.z(m, D + .2)) === k) D += .2; const o = g ? .18 : 0, d = g ? D - .12 : .62; if (d < .3) continue; chao([[a - o, .02], [b + o, .02], [b + o, d], [a - o, d]].map(([u, v]) => [f.x(u, v), f.z(u, v)]), 23, rgb(0x7c7a72), .188); }
   // relva artificial nas esplanadas cobertas e lajeta em frente aos cafés que ficam recuados do passeio

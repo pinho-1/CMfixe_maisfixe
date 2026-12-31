@@ -1,5 +1,6 @@
 import { direcaoCarro, rodaDianteira, curvaMota, dinamica, amolga, contacto, comprimento } from './conducao.js';
-import { TuningVisual,rebaixo,larguraExtra } from './tuningVisual.js';
+import { TuningVisual,rebaixo,larguraExtra,camber } from './tuningVisual.js';
+import { pintura } from './tuningCatalog.js';
 import { Matriculas, chapaAoCalhas, naCor } from './matriculas.js';
 import { THREE, Geo, rgb, clamp, lerp, damp, rnd, pick, TAU, wrap, hash } from './util.js';
 import { U, ESPELHO, poeEspelho } from './mats.js';
@@ -191,7 +192,7 @@ const postura = (v, M) => { M.makeRotationY(v.h).setPosition(v.x, v.y, v.z).mult
 export class Garage {
   constructor(scene) {
     // so: material de uma só peça, com a cor em u.uCor; vao: abre um buraco no sítio da porta
-    const faz = (so, vao, ml) => { const u = { uZa: { value: new THREE.Vector4() }, uZb: { value: new THREE.Vector4() }, uCor: { value: new THREE.Color() }, uPaint: { value: new THREE.Vector4() }, uP: { value: new THREE.Vector4() }, uQ: { value: new THREE.Vector4() } }, mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 112, specular: 0x747981, side: THREE.DoubleSide }); mat.u = u; if (so) mat.defines = { SO: '' }; if (vao) mat.defines.VAO = vao; if (ml) mat.defines.MALA = ml; mat.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.uniforms.uCeu = U.top; s.uniforms.uHor = U.hor; s.uniforms.uNight = U.night; poeEspelho(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iDano; attribute vec4 iPaint; attribute float aP; varying float vAP; varying vec3 vL; varying vec4 vPaint; uniform vec3 uCor; uniform vec4 uPaint;').replace('#include <color_vertex>', 'vColor=color; vAP=aP; vL=position; vPaint=uPaint;\n#ifdef USE_INSTANCING\nvPaint=iPaint;\n#endif\n#ifdef SO\nvColor.rgb*=mix(vec3(1.),uCor,max(aP,0.));\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb*=mix(vec3(1.),instanceColor.rgb,max(aP,0.));\n#endif');
+    const faz = (so, vao, ml) => { const u = { uZa: { value: new THREE.Vector4() }, uZb: { value: new THREE.Vector4() }, uCor: { value: new THREE.Color() }, uPaint: { value: new THREE.Vector4() }, uP: { value: new THREE.Vector4() }, uQ: { value: new THREE.Vector4() } }, mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 112, specular: 0x747981, side: THREE.DoubleSide }); mat.u = u; if (so) mat.defines = { SO: '' }; if (vao) mat.defines.VAO = vao; if (ml) mat.defines.MALA = ml; mat.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.uniforms.uCeu = U.top; s.uniforms.uHor = U.hor; s.uniforms.uNight = U.night; poeEspelho(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iDano; attribute vec4 iPaint; attribute float aP; varying float vAP; varying float vWing; varying vec3 vL; varying vec4 vPaint; uniform vec3 uCor; uniform vec4 uPaint;').replace('#include <color_vertex>', 'vColor=color; vWing=step(1.9,aP); vAP=aP-2.*vWing; vL=position; vPaint=uPaint;\n#ifdef USE_INSTANCING\nvPaint=iPaint;\n#endif\n#ifdef SO\nvColor.rgb*=mix(vec3(1.),uCor,max(aP-2.*step(1.9,aP),0.));\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb*=mix(vec3(1.),instanceColor.rgb,max(aP-2.*step(1.9,aP),0.));\n#endif');
       // A chapa de cada instância dobra só na zona atingida, sem clonar malhas.
       s.vertexShader=s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
@@ -209,7 +210,7 @@ export class Garage {
           if(aP>.5) vColor.rgb=mix(vColor.rgb,vec3(.19,.18,.17),smoothstep(.52,.98,desgaste)*smoothstep(.15,.83,vinco));
         #endif`);
       // reflexo simples do céu, do horizonte e da rua, sem textura
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAP; varying vec3 vL; varying vec4 vPaint; uniform vec3 uCeu,uHor; uniform vec4 uP,uQ,uFx,uZa,uZb; uniform float uNight; float dentro=0.;' + ESPELHO).replace('#include <color_fragment>', `#include <color_fragment>
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAP; varying float vWing; varying vec3 vL; varying vec4 vPaint; uniform vec3 uCeu,uHor; uniform vec4 uP,uQ,uFx,uZa,uZb; uniform float uNight; float dentro=0.;' + ESPELHO).replace('#include <color_fragment>', `#include <color_fragment>
         #ifdef VAO
         { float W=abs(uQ.w), X=vL.x*sign(uQ.w), y=vL.y, zf=y<uP.w?uP.x:mix(uQ.x,uQ.y,(y-uP.w)/(uQ.z-uP.w)); bool na=vAP>-.1||vAP<-.5; na=na&&(X>W*.55&&X<W+.035&&y>uP.z&&y<uQ.z&&vL.z>uP.y&&vL.z<zf||X>W*.8&&y>uP.w-.12&&y<uQ.z&&vL.z>uP.y&&vL.z<uP.x+.12&&X>W+.035);
           if(VAO==1?na:!na) discard; }
@@ -218,22 +219,37 @@ export class Garage {
         { float q=clamp((vL.y-uZb.z)/max(.01,uZa.w-uZb.z),0.,1.), X=abs(vL.x), z=vL.z; bool na=X<mix(uZa.x,uZa.y,q)&&vL.y>uZa.z&&vL.y<uZa.w&&z<mix(uZb.x,uZb.y,q); if(uZb.w>.5&&vL.y>uZa.w-.005&&z<uZb.x-.35) na=true;
           if(MALA==1?na:!na) discard; }
         #endif
-        if(vAP>.5 && vPaint.w>4.5 && vPaint.w<5.5) diffuseColor.rgb=mix(diffuseColor.rgb,vPaint.rgb,smoothstep(.35,1.5,vL.y));
-        // Grafismo original prata e azul: dois cortes diagonais e uma faixa central no capô.
-        if(vAP>.5 && vPaint.w>5.5){
-          vec3 prata=vec3(.56,.60,.65), azul=vec3(.024,.135,.65), marinho=vec3(.018,.038,.12);
-          float z=vL.z, y=vL.y, x=abs(vL.x), a=y+.20*z;
-          float faixa=smoothstep(.40,.425,a)*(1.-smoothstep(.59,.62,a))*smoothstep(.53,.59,x);
-          float detalhe=smoothstep(.65,.665,a)*(1.-smoothstep(.697,.71,a))*smoothstep(.56,.61,x);
-          float cap=smoothstep(.09,.105,x)*(1.-smoothstep(.23,.245,x))*smoothstep(.82,.87,z);
-          diffuseColor.rgb=mix(mix(prata,azul,max(faixa,cap)),marinho,detalhe);
+        if(vWing>.5 && vPaint.w>=32.) discard;
+        if(vAP>.5 && mod(vPaint.w,32.)>4.5 && mod(vPaint.w,32.)<5.5) diffuseColor.rgb=mix(diffuseColor.rgb,vPaint.rgb,smoothstep(.35,1.5,vL.y));
+        // Grafismos próprios, calculados nas coordenadas da carroçaria.
+        float art=mod(vPaint.w,32.);
+        if(vAP>.5 && art>5.5){
+          float z=vL.z,y=vL.y,x=abs(vL.x),side=smoothstep(.57,.72,x);
+          float a=y+.13*z, band=step(.43,a)*step(a,.59)*side;
+          float edge=step(.63,a)*step(a,.665)*side;
+          float twin=step(.08,x)*step(x,.19);
+          float slash=step(.05,fract(.46*z+.86*y))*step(fract(.46*z+.86*y),.27)*side;
+          vec3 base=diffuseColor.rgb, ink=vec3(.85,.87,.9);float mask=band;
+          if(art<6.5){base=vec3(.61,.65,.70);ink=vec3(.018,.105,.63); mask=max(band*step(-1.85,z),twin*step(.70,z));mask=max(mask,slash*step(-1.25,z)*step(z,-.35));base=mix(base,vec3(.025,.045,.12),edge);}
+          else if(art<7.5){base=vec3(.065,.04,.125);ink=vec3(.62,.10,.95);mask=max(slash,edge);}
+          else if(art<8.5){base=vec3(.78,.20,.035);ink=vec3(.07,.08,.105);mask=max(slash,step(x,.19));}
+          else if(art<9.5){base=vec3(.67,.70,.73);ink=vec3(.06,.12,.19);mask=max(edge,step(x,.12));}
+          else if(art<10.5){base=vec3(.7,.12,.035);ink=vec3(.98,.62,.06);mask=max(band,slash);}
+          else if(art<11.5){base=vec3(.035,.045,.06);ink=vec3(.65,.12,.17);mask=max(edge,step(x,.055));}
+          else if(art<12.5){base=vec3(.67,.025,.035);ink=vec3(.88,.9,.91);mask=max(slash,step(x,.09));}
+          else if(art<13.5){base=vec3(.14,.16,.19);ink=vec3(.78,.025,.035);mask=max(band,edge);}
+          else if(art<14.5){base=vec3(.025,.085,.42);ink=vec3(.98,.63,.03);mask=max(slash,edge);}
+          else if(art<15.5){base=vec3(.78,.80,.83);ink=vec3(.04,.19,.54);mask=max(slash,step(x,.12));base=mix(base,vec3(.72,.04,.05),step(.12,x)*step(x,.17));}
+          else if(art<16.5){mask=max(twin,edge);ink=vec3(.85,.86,.88);}
+          else{ink=mix(vec3(.08,.11,.14),vPaint.rgb,.35);mask=max(edge,band*.85);}
+          diffuseColor.rgb=mix(base,ink,mask);
         }
         if(!gl_FrontFacing&&dot(vNormal,vViewPosition)<0.&&vAP>-.1){ dentro=1.; diffuseColor.rgb=vec3(.05,.05,.053); }`).replace('#include <opaque_fragment>', `{ vec3 V=normalize(vViewPosition), Nn=normalize(normal), Rr=reflect(-V,Nn); float up=dot(Rr,viewMatrix[1].xyz), fr=pow(1.-clamp(dot(V,Nn),0.,1.),4.);
         vec3 env=mix(uHor*.95,mix(uCeu,vec3(dot(uCeu,vec3(.33))),.55),smoothstep(.12,.7,up)); env=mix(vec3(.13,.12,.11)*(1.-uNight*.8),env,smoothstep(-.02,.1,up+.025*sin(atan(Rr.x,Rr.z)*7.)));
         // Reflexo rasante da cintura da carroçaria e do vidro.
         float verniz=smoothstep(.86,1.,1.-abs(up-.19));
         if(vAP>.5) env=mix(vec3(dot(env,vec3(.3,.5,.2))),env,.15); float g=vAP<-.5?.05+.13*smoothstep(-.1,.9,up)+.6*fr:vAP>.5?.058+.46*fr:.02*fr; if(vAP<-.5) outgoingLight-=reflectedLight.directSpecular*.85; outgoingLight=mix(outgoingLight,env,g*(1.-dentro)*(1.-uFx.y)); if(uFx.y>0.&&vAP>-.1||uFx.y>0.&&vAP<-.5){ vec3 rw=inverseTransformDirection(Rr,viewMatrix); float q=vAP<-.5?.12+.75*fr:vAP>.5?.06+.51*fr:.03*fr; vec3 es=espelho(rw,.8); if(vAP>.5) es=mix(vec3(dot(es,vec3(.3,.5,.2))),es,.15); outgoingLight=mix(outgoingLight*(vAP>.5?1.06:1.),es,q*(1.-dentro)*uFx.y); }
-        if(vAP>.5 && dentro<.5){ float modo=vPaint.w; if(modo>.5&&modo<1.5) outgoingLight=max(vec3(0.),outgoingLight-reflectedLight.directSpecular*.8); else if(modo>1.5&&modo<2.5) outgoingLight+=vec3(.11)*fr+reflectedLight.directSpecular*.28; else if(modo>2.5&&modo<3.5) outgoingLight=mix(outgoingLight,outgoingLight*vec3(.75,1.04,1.25)+vec3(.025,.01,.04),fr*.75); else if(modo>3.5&&modo<4.5) outgoingLight=mix(outgoingLight,env,.57+.25*fr); }
+        if(vAP>.5 && dentro<.5){ float modo=mod(vPaint.w,32.); if(modo>.5&&modo<1.5) outgoingLight=max(vec3(0.),outgoingLight-reflectedLight.directSpecular*.8); else if(modo>1.5&&modo<2.5) outgoingLight+=vec3(.11)*fr+reflectedLight.directSpecular*.28; else if(modo>2.5&&modo<3.5) outgoingLight=mix(outgoingLight,outgoingLight*vec3(.75,1.04,1.25)+vec3(.025,.01,.04),fr*.75); else if(modo>3.5&&modo<4.5) outgoingLight=mix(outgoingLight,env,.57+.25*fr); }
         if(vAP>.5||vAP<-.5) outgoingLight+=vec3(.93,.97,1.)*verniz*verniz*(.028+.07*fr)*(1.-dentro)*(1.-uNight*.9); }
         #include <opaque_fragment>`); }; return mat; }, mat = faz();
     // dois carros podem ter a porta aberta ao mesmo tempo
@@ -259,13 +275,13 @@ export class Garage {
   }
   aberto(a, v) {
     const t = v.t, p = t.porta, s = v.porta.s, G = this.geo, k = v.type, c = cc.copy(v.col).multiplyScalar(v.hp <= 0 ? v.sucata || .15 : 1), e = v.porta.a, q = e * e * (3 - 2 * e) * 1.12; G[k] ||= { 1: portaGeo(p, 1), '-1': portaGeo(p, -1) }; a.c.geometry = a.p.geometry = this.m[k].geometry; a.t.geometry = G[k][s];
-    a.c.matrix.copy(MV); a.p.matrix.copy(MV).multiply(T.makeTranslation(s * p.X, 0, p.zf)).multiply(R.makeRotationY(-s * q)); a.t.matrix.copy(a.p.matrix); a.p.matrix.multiply(T.makeTranslation(-s * p.X, 0, -p.zf)); for (const m of [a.c, a.p, a.t]) { m.visible = true; m.matrixWorldNeedsUpdate = true; m.material.u.uCor.value.copy(c); const p=new THREE.Color(v.cor2||0);m.material.u.uPaint.value.set(p.r,p.g,p.b,v.livery?6:v.acabamento||0); } for (const { material: { u } } of [a.c, a.p]) { u.uP.value.set(p.zf, p.zr, p.yb, p.ym); u.uQ.value.set(p.zm, p.zt, p.yt, s * p.X); }
+    a.c.matrix.copy(MV); a.p.matrix.copy(MV).multiply(T.makeTranslation(s * p.X, 0, p.zf)).multiply(R.makeRotationY(-s * q)); a.t.matrix.copy(a.p.matrix); a.p.matrix.multiply(T.makeTranslation(-s * p.X, 0, -p.zf)); for (const m of [a.c, a.p, a.t]) { m.visible = true; m.matrixWorldNeedsUpdate = true; m.material.u.uCor.value.copy(c); const p=new THREE.Color(v.cor2||0);m.material.u.uPaint.value.set(p.r,p.g,p.b,pintura(v)); } for (const { material: { u } } of [a.c, a.p]) { u.uP.value.set(p.zf, p.zr, p.yb, p.ym); u.uQ.value.set(p.zm, p.zt, p.yt, s * p.X); }
     this.vidro(v, a.p.matrix, 2 * s);
   }
   // a mala aberta: o carro sem a tampa, a tampa rodada e o interior. Só dois de cada vez
   malaAberta(a, v) {
     const t = v.t, m = medeMala(t), k = v.type, c = cc.copy(v.col).multiplyScalar(v.hp <= 0 ? v.sucata || .15 : 1), G = this.geo, z = m.zona; a.c.geometry = a.p.geometry = this.m[k].geometry; const e = m.ang * m.curva(v.mala.a); a.c.matrix.copy(MV); a.p.matrix.copy(MV).multiply(T.makeTranslation(0, m.eixo[0], m.eixo[1])).multiply(R.makeRotationX(e)).multiply(T.makeTranslation(0, -m.eixo[0], -m.eixo[1])); if (t.chMala) this.ma.poe(v, a.p.matrix, 1); const L = [a.c, a.p]; if (m.tipo !== 'taipal') { a.f.geometry = G['m' + k] ||= malaGeo(t); a.f.matrix.copy(MV); L.push(a.f); }
-    for (const q of L) { q.visible = true; q.matrixWorldNeedsUpdate = true; const u = q.material.u; u.uCor.value.copy(c); const p=new THREE.Color(v.cor2||0);u.uPaint.value.set(p.r,p.g,p.b,v.livery?6:v.acabamento||0); u.uZa.value.set(z[0], z[1], z[2], z[3]); u.uZb.value.set(z[4], z[5], z[6], z[7]); } if (m.tipo === 'porta') { this.vidro(v, MV, 3); this.vidro(v, a.p.matrix, 4); } else this.vidro(v, MV, 0);
+    for (const q of L) { q.visible = true; q.matrixWorldNeedsUpdate = true; const u = q.material.u; u.uCor.value.copy(c); const p=new THREE.Color(v.cor2||0);u.uPaint.value.set(p.r,p.g,p.b,pintura(v)); u.uZa.value.set(z[0], z[1], z[2], z[3]); u.uZb.value.set(z[4], z[5], z[6], z[7]); } if (m.tipo === 'porta') { this.vidro(v, MV, 3); this.vidro(v, a.p.matrix, 4); } else this.vidro(v, MV, 0);
   }
   // as coisas lá dentro, uma caixa por lugar ocupado; na caixa das pick-ups veem-se sempre
   // faz já os modelos que vão aparecer de certeza, para não prender a imagem a meio do jogo
@@ -295,11 +311,11 @@ export class Garage {
     let novas = 0; for (const v of list) { if (this.falta.has(v.type) && novas++ > 1) continue; const m = this.m[v.type], t = v.t; if (m.count >= MAX) continue; if (t.bike) { if (v.driver) v.caida = 0; v.cd = damp(v.cd || 0, v.caida || 0, 7, 1 / 60); if (Math.abs(v.cd) < .01) v.cd = 0; } if (t.bike) v.desc = damp(v.desc || 0, !v.driver && v.speed < .4 && v.hp > 0 ? 1 : 0, 6, 1 / 60); MV.copy(this.poe(v)); this.tuningVisual.draw(v,MV); const ml = v.mala?.a > 0 && !v.porta && am < 2 && medeMala(t); if (t.ch && !t.bike && (!this.olho || (v.x - this.olho.x) ** 2 + (v.z - this.olho.z) ** 2 < 2500)) { this.ma.poe(v, MV, 0); if (!ml || !t.chMala) this.ma.poe(v, MV, 1); } if (v.capo && v.dead) this.capo(v); if (v.ml && (ml || t.mala?.tipo === 'taipal')) this.coisas(v); if (ml) this.malaAberta(this.am[am++], v); else if (t.porta) this.vidro(v, MV, v.porta && ab < 2 ? v.porta.s : 0); if (ml) ; else if (v.porta && ab < 2) this.aberto(this.ab[ab++], v); else { const q = t.bike ? null : this.lo[v.type] && this.olho && (v.x - this.olho.x) ** 2 + (v.z - this.olho.z) ** 2 > 700 ? this.lo[v.type] : m; if (q && q.count >= MAX) continue; if (q) {
           const dano=q.geometry.getAttribute('iDano'), p=v.chapa;
           if (dano) { dano.setXYZW(q.count,(p?.[0]||0)/100,(p?.[1]||0)/100,(p?.[2]||0)/100,(p?.[3]||0)/100); if (!q.count) dano.needsUpdate=true; }
-          const paint=q.geometry.getAttribute('iPaint');if(paint){const cp=new THREE.Color(v.cor2||0);paint.setXYZW(q.count,cp.r,cp.g,cp.b,v.livery?6:v.acabamento||0);if(!q.count)paint.needsUpdate=true;}
+          const paint=q.geometry.getAttribute('iPaint');if(paint){const cp=new THREE.Color(v.cor2||0);paint.setXYZW(q.count,cp.r,cp.g,cp.b,pintura(v));if(!q.count)paint.needsUpdate=true;}
           q.setMatrixAt(q.count, MV);
         } if (q) q.setColorAt(q.count++, cc.copy(v.col).multiplyScalar(v.hp <= 0 ? v.sucata || .15 : .65 + .35 * Math.min(1,v.hp/t.hp))); }
       if (t.bike) { const lo = this.olho && (v.x - this.olho.x) ** 2 + (v.z - this.olho.z) ** 2 > 484 ? 1 : 0, L = (this.mt[v.type] || this.fazMota(v.type))[lo], ch = t.mota.chapa && !lo, c = cc.copy(v.col).multiplyScalar(v.hp <= 0 ? v.sucata || .15 : 1), D = MD.copy(v.dir); if (L[0].count >= MAX) continue; const põe = (m, M) => { m.setMatrixAt(m.count, M); m.setColorAt(m.count++, c); }; põe(L[0], MV); põe(L[1], D); if (ch) { t.ch ||= [t.mota.chapa]; this.mb.poe(v, MV, 0); } t.wh.forEach(([, z, r], i) => põe(L[2 + i], MW.copy(i ? MV : D).multiply(T.makeTranslation(0, r, z)).multiply(R.makeRotationX(v.spin / r)))); continue; }
-      const lo = this.olho && (v.x - this.olho.x) ** 2 + (v.z - this.olho.z) ** 2 > 700; for (let i = 0; i < t.wh.length; i++) { const [, z, r] = t.wh[i]; for (const s of [-1, 1]) { if (n >= 400 || nj > 58) break; if (t.m) { const vz = v.fu >> i * 2 + (s > 0 ? 1 : 0) & 1 ? 1 - v.pr[i * 2 + (s > 0 ? 1 : 0)] : 0, la = t.m.pneu || .105; MW.copy(MV).multiply(T.makeTranslation(s * (t.w / 2 - la - (t.m.recuo ?? .022) + larguraExtra(v)), r+(!v.cp?rebaixo(v):0), z)); if (!i) MW.multiply(R.makeRotationY(rodaDianteira(v,s))); if (s < 0) MW.multiply(R.makeRotationY(Math.PI)); MW.multiply(R.makeRotationX(s * v.spin / r)).multiply(Sc.makeScale(la * (1 + .2 * vz), r, r)); if (v.ja >> i * 2 + (s > 0 ? 1 : 0) & 1) { MW.multiply(Sc.makeScale(1.7, 1, 1)); this.j.setMatrixAt(nj++, MW); } else { const m = this.rd[[t.m.roda,'estrela','gti','f40','multi','dez','sti','preta','skyline','luxo','bronze','navalha','disco','moeda','neon','bugatti'][v.jante||0]||t.m.roda][lo ? 1 : 0]; if (m.count < 200) m.setMatrixAt(m.count++, MW); } continue; } const wd = t.trator ? (i ? .42 : .24) : .22; MW.copy(MV).multiply(T.makeTranslation(s * (t.trator ? .72 : t.w / 2 - .09), r, z)); if (!i) MW.multiply(R.makeRotationY(rodaDianteira(v,s))); const k = i * 2 + (s > 0 ? 1 : 0), vz = v.fu >> k & 1 ? 1 - v.pr[k] : 0; MW.multiply(R.makeRotationX(v.spin / r)).multiply(Sc.makeScale(wd * (1 + .2 * vz), r, r)); if (v.ja >> k & 1) this.j.setMatrixAt(nj++, MW); else this.w.setMatrixAt(n++, MW); } } }
+      const lo = this.olho && (v.x - this.olho.x) ** 2 + (v.z - this.olho.z) ** 2 > 700; for (let i = 0; i < t.wh.length; i++) { const [, z, r] = t.wh[i]; for (const s of [-1, 1]) { if (n >= 400 || nj > 58) break; if (t.m) { const vz = v.fu >> i * 2 + (s > 0 ? 1 : 0) & 1 ? 1 - v.pr[i * 2 + (s > 0 ? 1 : 0)] : 0, la = t.m.pneu || .105; MW.copy(MV).multiply(T.makeTranslation(s * (t.w / 2 - la - (t.m.recuo ?? .022) + larguraExtra(v)), r+(!v.cp?rebaixo(v):0)+la*Math.sin(camber(v))-r*(1-Math.cos(camber(v))), z)); if (!i) MW.multiply(R.makeRotationY(rodaDianteira(v,s))); MW.multiply(R.makeRotationZ(s*camber(v))); if (s < 0) MW.multiply(R.makeRotationY(Math.PI)); MW.multiply(R.makeRotationX(s * v.spin / r)).multiply(Sc.makeScale(la * (1 + .2 * vz), r, r)); if (v.ja >> i * 2 + (s > 0 ? 1 : 0) & 1) { MW.multiply(Sc.makeScale(1.7, 1, 1)); this.j.setMatrixAt(nj++, MW); } else { const m = this.rd[[t.m.roda,'estrela','gti','f40','multi','dez','sti','preta','skyline','luxo','bronze','navalha','disco','moeda','neon','bugatti'][v.jante||0]||t.m.roda][lo ? 1 : 0]; if (m.count < 200) m.setMatrixAt(m.count++, MW); } continue; } const wd = t.trator ? (i ? .42 : .24) : .22; MW.copy(MV).multiply(T.makeTranslation(s * (t.trator ? .72 : t.w / 2 - .09), r, z)); if (!i) MW.multiply(R.makeRotationY(rodaDianteira(v,s))); const k = i * 2 + (s > 0 ? 1 : 0), vz = v.fu >> k & 1 ? 1 - v.pr[k] : 0; MW.multiply(R.makeRotationX(v.spin / r)).multiply(Sc.makeScale(wd * (1 + .2 * vz), r, r)); if (v.ja >> k & 1) this.j.setMatrixAt(nj++, MW); else this.w.setMatrixAt(n++, MW); } } }
     this.tuningVisual.end(); this.ma.acaba(); this.mb.acaba(); for (const k in this.v) this.v[k].instanceMatrix.needsUpdate = true; for (const L of [this.m, this.lo]) for (const k in L) if (L[k].count) L[k].instanceMatrix.needsUpdate = L[k].instanceColor.needsUpdate = true; for (const m of this.motas) { m.visible = m.count > 0; if (m.count) m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true; } for (const L of [this.m, this.lo, this.v]) for (const k in L) L[k].visible = L[k].count > 0; this.cx.visible = this.cx.count > 0; if (this.cx.count) this.cx.instanceMatrix.needsUpdate = this.cx.instanceColor.needsUpdate = true; this.w.count = n; this.w.visible = n > 0; this.w.instanceMatrix.needsUpdate = true; for (const k in this.rd) for (const m of this.rd[k]) { m.visible = m.count > 0; if (m.count) m.instanceMatrix.needsUpdate = true; } this.j.count = nj; this.j.visible = nj > 0; this.j.instanceMatrix.needsUpdate = true;
   }
 }

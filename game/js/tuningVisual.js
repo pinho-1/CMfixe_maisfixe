@@ -1,7 +1,9 @@
+import { permiteAsa } from './tuningCatalog.js';
 import { THREE } from './util.js';
 
 export const rebaixo = v => v.t.m ? [0,.035,.065,.095][v.rebaixar||0]||0 : 0;
-export const larguraExtra = v => v.t.m ? [0,.025,.05,.08][v.offsetRoda||0]||0 : 0;
+export const larguraExtra = v => v.t.m ? [0,.02,.042,.065][v.offsetRoda||0]||0 : 0;
+export const camber=v=>v.t.m?[0,.05236,.12217,.20944][v.offsetRoda||0]||0:0;
 const coresLED=[0,0x297fff,0x26ff79,0xef39ff,0xff293a,0xffb025,0xe5f7ff];
 
 function halo(){
@@ -34,8 +36,8 @@ export class TuningVisual{
     if(!v.t.m || v.hp<=0)return;
     const W=v.t.m.W,L=v.t.m.L, drop=rebaixo(v), part=(...args)=>this.add(this.parts,M,...args);
     const carbon=0x202327, base=v.col.getHex();
-    if(v.spoiler){
-      const z=-L*.38, top=v.t.painel?.(z,0), y=Number.isFinite(top)?top:.83;
+    if(v.spoiler&&permiteAsa(v)){
+      const z=-L*(v.type==='skyline'?.43:.38), top=v.t.painel?.(z,0), y=Number.isFinite(top)?top:.83;
       const alto=[0,.09,.24,.39][v.spoiler], w=W*[0,.78,.91,.98][v.spoiler], depth=[0,.17,.22,.28][v.spoiler];
       for(const sign of [-1,1]){
         part(sign*w*.29,y+alto*.5,z,.055,alto,.13,carbon,0,0,-sign*.12);
@@ -45,7 +47,7 @@ export class TuningVisual{
       if(v.spoiler===3)part(0,y+alto-.105,z-.03,w*.88,.04,.16,carbon,-.09);
     }
     if(v.skirts){
-      const ext=[0,.035,.06,.085][v.skirts], h=[0,.07,.095,.12][v.skirts];
+      const jdm=['skyline','supra','rx7','z350','evo','impreza'].includes(v.type), ext=[0,.035,.06,jdm?.12:.085][v.skirts], h=[0,.07,.095,.12][v.skirts];
       for(const sign of [-1,1]){
         part(sign*(W/2-.025+ext/2),.20,-.025,ext+.08,h,L*.44,base);
         part(sign*(W/2-.025+ext/2),.155,-.025,ext+.1,.032,L*.46,carbon);

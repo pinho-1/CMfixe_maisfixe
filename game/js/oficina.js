@@ -1,3 +1,5 @@
+import { terminaOficina } from './oficinaTransicao.js';
+import { catalogo } from './tuningCatalog.js';
 import { Box } from './oficina3d.js';
 import { Vehicle,arranja } from './vehicles.js';
 import { dinamica,perfil } from './conducao.js';
@@ -7,7 +9,7 @@ import { naCor,indice } from './matriculas.js';
 
 const tintas=[['Bordô',0x771b32],['Pérola',0xf3eddd],['Petróleo',0x126766],['Grafite',0x282e36],['Azul',0x164dac],['Âmbar',0xff970b],['Verde inglês',0x0b382b],['Prata',0xaaaeb5],['Carmim',0xbf1420],['Preto',0x101215]];
 const chaves=['tune','jante','buzina','acabamento','cor2','spoiler','skirts','led','rebaixar','offsetRoda','livery'];
-const avancado={spoiler:'Spoiler',skirts:'Body kit',led:'LED inferior',rebaixar:'Altura da suspensão',offsetRoda:'Posição das rodas',livery:'Grafismo'};
+const avancado={spoiler:'Spoiler',skirts:'Body kit',led:'LED inferior',rebaixar:'Altura da suspensão',offsetRoda:'Camber das rodas',livery:'Grafismo'};
 const euros=n=>n.toLocaleString('pt-PT')+' €';
 export function desempenho(v) {
   const d=v.t.bike||v.t.trator?{motor:1,ponta:1}:dinamica(v);
@@ -49,12 +51,8 @@ export function oficina(G,v,nome) {
     cor2:[[o.base.cor2,'Cor secundária atual'],...tintas.map(([n,c])=>[c,n])],
     jante:['Origem','Estrela','GTI','F40','Multirraios','Malha 20','Rally dourada','Preta Racing','Six Spoke','Prata Luxury','Bronze','Navalha','Disco cromado','Moeda $','Neon','Hypermesh'].map((n,i)=>[i,n]),
     buzina:BUZINAS.map((n,i)=>[i,n]),
-    spoiler:['Origem','Lip discreto','GT médio','Asa dupla Track'].map((n,i)=>[i,n]),
-    skirts:['Origem','Street · saias','Sport · saias + splitter','Track · kit completo'].map((n,i)=>[i,n]),
     led:['Desligado','Azul elétrico','Verde','Roxo','Vermelho','Âmbar','Branco gelo'].map((n,i)=>[i,n]),
-    rebaixar:['Origem','−35 mm','−65 mm','−95 mm'].map((n,i)=>[i,n]),
-    offsetRoda:['Origem','+25 mm','+50 mm','+80 mm'].map((n,i)=>[i,n]),
-    livery:[[0,'Sem grafismo'],[1,'Midnight Silver / Blue – edição Skyline']]
+    ...catalogo(v)
   };
   const d=G.oficina=document.createElement('dialog');
   v.cruise=0; G.keys.clear(); G.busy=true; document.exitPointerLock?.();
@@ -80,6 +78,8 @@ export function oficina(G,v,nome) {
   d.onclose=()=>{
     d.remove(); G.oficina=null; G.keys.clear(); G.pressed.clear();
     document.body.classList.remove('naBox');
+    if(!fim){Object.assign(o.atual,o.base);for(const k of ['hp','chapa','fu','ja','pr','vp','vq','vn'])car[k]=v[k];o.aplicar(car);}
+    if(terminaOficina(G,t=>box.desenha(G,car,t,2.7,1,true)))return;
     if(G.state==='play'&&!document.body.classList.contains('touch')) document.querySelector('#c').requestPointerLock?.()?.catch?.(()=>{});
   };
   $('aside button').onclick=()=>{Object.assign(o.atual,o.base);mostra();};
@@ -106,7 +106,7 @@ export function oficina(G,v,nome) {
     lista.replaceChildren();
     if(aba==='avancado'){
       const nav2=document.createElement('div');nav2.className='tuningSub';
-      for(const [k,n] of Object.entries(avancado)){if(k==='livery'&&v.type!=='skyline')continue;const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',String(k===sub));b.onclick=()=>{sub=k;lista.scrollTop=0;angulo=k==='spoiler'?2.5:k==='offsetRoda'||k==='rebaixar'?1.45:1.9;mostra();};nav2.append(b);} lista.append(nav2);
+      for(const [k,n] of Object.entries(avancado)){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',String(k===sub));b.onclick=()=>{sub=k;lista.scrollTop=0;angulo=k==='spoiler'?2.5:k==='offsetRoda'||k==='rebaixar'?1.45:1.9;mostra();};nav2.append(b);} lista.append(nav2);
     }
     const campo=aba==='avancado'?sub:aba;
     if(aba==='cor'||aba==='cor2'){

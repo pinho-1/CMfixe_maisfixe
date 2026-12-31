@@ -12,7 +12,7 @@ export function equipa(v, data) {
   const [m,j,b,p,f,t,ac,cor2,sp,sk,led,re,off,liv] = Array.isArray(data) ? data : [];
   v.tune = inteiro(m,3); v.jante = inteiro(j,15); v.buzina = inteiro(b,BUZINAS.length-1);
   v.chapa = Array.isArray(p) && p.length === 4 ? p.map(x=>inteiro(x,100)) : null;
-  v.acabamento=inteiro(ac,5); v.cor2=inteiro(cor2,0xffffff); v.spoiler=v.t.m?inteiro(sp,3):0;v.skirts=v.t.m?inteiro(sk,3):0;v.led=v.t.m?inteiro(led,6):0;v.rebaixar=v.t.m?inteiro(re,3):0;v.offsetRoda=v.t.m?inteiro(off,3):0;v.livery=v.type==='skyline'?inteiro(liv,1):0; v.fechado = f === 1; v.ensaio = t === 1;
+  v.acabamento=inteiro(ac,5); v.cor2=inteiro(cor2,0xffffff); v.spoiler=v.t.m?inteiro(sp,3):0;v.skirts=v.t.m?inteiro(sk,3):0;v.led=v.t.m?inteiro(led,6):0;v.rebaixar=v.t.m?inteiro(re,3):0;v.offsetRoda=v.t.m?inteiro(off,3):0;v.livery=v.t.m?inteiro(liv,2):0; v.fechado = f === 1; v.ensaio = t === 1;
 }
 // Frequências de buzinas eletromecânicas e de ar, sem melodias nem intervalos de silêncio.
 export const BUZINAS=['De origem','Dupla grave','Desportiva','Clássica','Compacta','Camioneta','Dupla aguda','Vintage','Mota'];

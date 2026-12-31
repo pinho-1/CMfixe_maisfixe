@@ -58,14 +58,14 @@ export class Box {
     this.sombra=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(tela),transparent:true,depthWrite:false}));
     this.sombra.rotation.x=-Math.PI/2; s.add(this.sombra);
   }
-  desenha(G,v,t,angulo,zoom) {
-    const c=this.camera, u=Math.min(1,t/1.85), e=1-(1-u)**2;
+  desenha(G,v,t,angulo,zoom,saida=false) {
+    const c=this.camera, u=Math.min(1,t/1.8), e=saida?1-u*u:1-(1-u)**2;
     v.z=-10*(1-e); v.spin=v.z;
     this.portao.position.y=2+Math.min(1,t*3)*4;
     this.sombra.scale.set(v.t.w*1.95,v.t.half*5.2,1);
     this.sombra.position.set(0,.025,v.z);
     const w=innerWidth,h=innerHeight,movel=w<=740;
-    const lado=movel?0:Math.min(455,w*.39), altura=movel?h*.45:0;
+    const lado=saida?0:movel?0:Math.min(455,w*.39), altura=saida?0:movel?h*.45:0;
     const alvo=angulo*e+.18*(1-e), comp=v.t.m?.L||v.t.half*2+1.6;
     const d=Math.max(4.5,comp*1.32,comp*2.12*h/(w-lado))*zoom;
     c.aspect=w/h;

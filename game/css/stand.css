@@ -94,3 +94,16 @@ body.cat #hud>:not(#catalogo):not(#toasts){visibility:hidden}
 #lugaresAuto .eu{fill:#ffc465}
 #lugaresAuto .livre{fill:none;stroke:#bdc5cc;stroke-width:1.35}
 @media(max-width:600px){#lugaresAuto:not([hidden]){bottom:8px;padding:5px}}
+
+/* Oficina: lista de categorias fixa, opções de compra e vista livre do carro. */
+#oficinaAuto section{width:min(39vw,455px);padding:20px;background:#14191ff5;border-right:2px solid #6b8286;box-shadow:8px 0 32px #0005}
+#oficinaAuto header small{color:#8fced0;letter-spacing:.16em}
+#oficinaAuto nav{gap:5px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-bottom:10px}
+#oficinaAuto nav button{border:0;border-bottom:2px solid #394b50;border-radius:0;text-align:left;background:#1f272c;min-height:38px}
+#oficinaAuto nav [aria-pressed=true]{background:#325457;color:#e3f6f2;border-bottom-color:#94d9d4}
+#oficinaAuto main button{margin:0 0 3px;border:0;border-left:3px solid transparent;border-radius:0;background:#20282f;font-size:19px;min-height:43px}
+#oficinaAuto main [aria-pressed=true]{border-left-color:#8fced0;background:#344d51;color:#f4fffe}
+#oficinaAuto aside button:last-child{background:#9cd8cd;color:#15272a}
+#oficinaAuto .pinturaLivre{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#25343b;margin-bottom:5px}
+#oficinaAuto .pinturaLivre input{height:34px;width:68px;cursor:pointer;background:transparent;border:0}
+@media(max-width:680px),(max-height:570px){#oficinaAuto section{width:100%;padding:10px}#oficinaAuto nav{grid-template-columns:repeat(4,minmax(0,1fr))}#oficinaAuto nav button{font-size:14px;padding:4px}#oficinaAuto main button{font-size:16px;min-height:34px;padding:6px}}

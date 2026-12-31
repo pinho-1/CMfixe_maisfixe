@@ -1,5 +1,5 @@
 export { oficina } from './oficina.js';
-import { buzina, mudaVolume } from './habitaculo.js';
+import { mudaVolume } from './habitaculo.js';
 import { lugares } from './vehicles.js';
 import { dist } from './util.js';
 
@@ -73,7 +73,7 @@ export function teclaAuto(G,k) {
   if (d && ['Equal','Plus','BracketRight','NumpadAdd','Minus','Slash','NumpadSubtract'].includes(k)) {
     mudaVolume(G,d,['Minus','Slash','NumpadSubtract'].includes(k)?-.1:.1); return true;
   }
-  if (v && k==='KeyH') { buzina(G.snd,v.buzina); v.toque=((v.toque||0)+1)&65535; for (const p of G.peds) if (dist(p,v)<11 && p.st==='walk') G.scare(p,v,1.6); return true; }
+  if (v && k==='KeyH') { for (const p of G.peds) if (dist(p,v)<11 && p.st==='walk') G.scare(p,v,1.6); return true; }
   return false;
 }
 export function saltaFora(G,v) {

@@ -45,7 +45,7 @@ export function manda(G, q) {
   if (G.dentro) return 'Sai primeiro do carro.'; if (G.stars) return 'Com a Guarda atrás de ti, ninguém te leva o carro.'; if (G.gen) return 'Acaba primeiro o que estás a fazer.'; if (G.time < (G.garT || 0)) return `Já vai outro a caminho. Espera ${Math.ceil(G.garT - G.time)} segundos.`;
   if (q.av) { if (!G.paga(arranjo(q))) return ''; q.av = 0; }
   const f = G.focus(), n = G.roadSpot(f.x, f.z); let s = n; for (const [a, b] of [[8, 0], [-8, 0], [13, 0], [-13, 0], [0, 0]]) { const X = n.x + Math.sin(n.h) * a, Z = n.z + Math.cos(n.h) * a, p = G.roadSpot(X, Z); if (!G.w.push(p.x, p.z, 1).n && dist(p, f) > 3.5 && ![...G.cars, ...G.online.cars].some(c => (c.dono || c.driver || c.keep) && c.meu !== q && dist(c, p) < 5)) { s = p; break; } }
-  poeNaRua(G, q, s); G.garT = G.time + 20; G.snd.sfx('horn'); G.save(); return `O teu ${TYPES[q.t].name} está ali na rua.`;
+  poeNaRua(G, q, s); G.garT = G.time + 20; G.snd.sfx('ok'); G.save(); return `O teu ${TYPES[q.t].name} está ali na rua.`;
 }
 
 // ---------- MirandaCar
@@ -53,6 +53,6 @@ export const nomeCor = (() => { const c = h => { const r = h >> 16 & 255, g = h 
 export const valor = q => Math.round(PRECOS[q.t] * (q.av ? .3 : .5));
 // s: onde se entrega
 export function compra(G, t, cor, s) {
-  if (G.garagem.length >= MAX_CARROS || !G.paga(PRECOS[t])) return false; const r = { t, c: cor, p: matricula(), av: 0 }; G.garagem.push(r); poeNaRua(G, r, s); G.way = { x: s.x, z: s.z }; G.gps = null; G.navigate(); G.snd.sfx('ok'); G.hud.banner(TYPES[t].name, `Matrícula ${r.p}, em nome de ${nome(G)}`, 'win'); G.hud.toast('Está lá fora, à saída do stand. No telemóvel, em Garagem, podes pedi-lo onde estiveres.', 'good'); G.save(); return true;
+  if (G.garagem.length >= MAX_CARROS || !G.paga(PRECOS[t])) return false; const r = { t, c: cor, p: matricula(), av: 0, kit:[0,0,0,0,1,0] }; G.garagem.push(r); poeNaRua(G, r, s); G.way = { x: s.x, z: s.z }; G.gps = null; G.navigate(); G.snd.sfx('ok'); G.hud.banner(TYPES[t].name, `Matrícula ${r.p}, em nome de ${nome(G)}`, 'win'); G.hud.toast('Está lá fora, à saída do stand. No telemóvel, em Garagem, podes pedi-lo onde estiveres.', 'good'); G.save(); return true;
 }
 export function vende(G, q) { const v = naRua(G, q); if (v && v === G.dentro) return; if ((v ? v.ml : q.ma)?.some?.(Boolean)) { G.hud.toast('Tira primeiro as coisas da mala.', 'bad'); return; } const p = valor(q); if (v) G.rm(v); G.garagem = G.garagem.filter(o => o !== q); G.addMoney(p); G.hud.toast(`Vendeste o ${TYPES[q.t].name} por ${p} €.`, 'good'); G.save(); }

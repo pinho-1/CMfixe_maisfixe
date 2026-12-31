@@ -14,7 +14,7 @@ export function amostra(c,nome) {
   return cache.get(nome);
 }
 export function familia(v,m) {
-  if(v.t.bike || m.el) return -1;
+  if(v.t.bike || m.el || v.type==='skyline') return -1; // evita o loop de seis cilindros que não corresponde ao Skyline
   if(m.d) return 1;
   if(m.c>=12) return 7;
   if(m.c===10) return 6;
@@ -39,6 +39,7 @@ export class Gravacao {
       g.gain.setTargetAtTime(0,t,.024); a.stop(t+.14);
     }
     this.fontes=[];
+    this.geracao=(this.geracao||0)+1;
   }
   toca(v,m,q,vol,dop) {
     const id=familia(v,m), c=this.c,t=c.currentTime;
@@ -46,8 +47,9 @@ export class Gravacao {
       this.para();
       if(id<0) return false;
       this.id=id;
+      const geracao=this.geracao;
       amostra(c,'motor'+id).then(buffer=>{
-        if(this.id!==id || this.fontes.length) return;
+        if(this.id!==id || this.geracao!==geracao || this.fontes.length) return;
         if(!buffer){this.falhou=true;return;}
         this.fontes=[0,1,2].map(i=>{
           const a=c.createBufferSource(),g=c.createGain();
@@ -67,6 +69,6 @@ export class Gravacao {
       const peso=Math.cos(Math.min(1,Math.abs(i-pos))*Math.PI/2);
       g.gain.setTargetAtTime(vol*peso*(.2+.115*x+.145*L)*(q.ct?.58:1),t,.045);
     });
-    return !this.falhou;
+    return !this.falhou && this.fontes.length>0;
   }
 }

@@ -6,7 +6,7 @@ import { BUZINAS,buzina } from './habitaculo.js';
 import { naCor,indice } from './matriculas.js';
 
 const tintas=[['Bordô',0x771b32],['Pérola',0xf3eddd],['Petróleo',0x126766],['Grafite',0x282e36],['Azul',0x164dac],['Âmbar',0xff970b],['Verde inglês',0x0b382b],['Prata',0xaaaeb5],['Carmim',0xbf1420],['Preto',0x101215]];
-const chaves=['tune','jante','buzina'];
+const chaves=['tune','jante','buzina','acabamento','cor2'];
 const euros=n=>n.toLocaleString('pt-PT')+' €';
 export function desempenho(v) {
   const d=v.t.bike||v.t.trator?{motor:1,ponta:1}:dinamica(v);
@@ -17,7 +17,7 @@ export function orcamento(v,estrelas) {
   const base={cor:v.col.getHex(),reparar:false};
   for(const k of chaves) base[k]=v[k]||0;
   const atual={...base};
-  const precos={cor:45,jante:85,buzina:35,reparar:estrelas?150:60,tune:150};
+  const precos={acabamento:70,cor2:45,cor:45,jante:85,buzina:35,reparar:estrelas?150:60,tune:150};
   const custo=k=>atual[k]===base[k]?0:k==='tune'?150*atual[k]:chaves.includes(k)&&!atual[k]?0:precos[k];
   function aplicar(alvo) {
     for(const k of chaves) alvo[k]=atual[k];
@@ -35,15 +35,18 @@ export function oficina(G,v,nome) {
   const box=G.box ||= new Box();
   const o=orcamento(v,G.stars), car=new Vehicle(v.type,0,0,0,{H:()=>0,T0:()=>0},o.base.cor);
   car.chI=indice(v);
-  const menus={reparar:'Reparação',tune:'Motor',cor:'Pintura',jante:'Jantes',buzina:'Buzina'};
+  const menus={reparar:'Reparação',tune:'Motor',cor:'Cor base',acabamento:'Acabamento',cor2:'Cor secundária',jante:'Jantes',buzina:'Buzina'};
   if(v.t.trator||v.t.bike) delete menus.tune;
+  if(!v.t.m){delete menus.acabamento;delete menus.cor2;}
   if(!v.t.m) delete menus.jante;
   const avaria=v.hp<v.t.hp||v.fu||v.vp||v.chapa||v.ja;
   const opcoes={
     reparar:[[false,'Manter estado'],[true,avaria?'Reparação completa':'Sem danos']],
     tune:[0,1,2,3].map(n=>[n,n?'Nível '+n+'   /   +'+n*12+'%':'De origem']),
-    cor:[[o.base.cor,'Pintura atual'],...tintas.map(([n,c])=>[naCor(c,car.chI),n])],
-    jante:['Origem','Estrela','GTI','F40'].map((n,i)=>[i,n]),
+    cor:[[o.base.cor,'Pintura atual'],...tintas.map(([n,c])=>[naCor(c,car.chI),n]),...[[0xefffff,'Branco gelo'],[0x35373f,'Antracite'],[0x6146aa,'Violeta'],[0xff76ad,'Rosa'],[0xf5c031,'Ouro'],[0x76a8e8,'Azul céu'],[0x4ca386,'Menta'],[0x9f4d24,'Cobre']].map(([c,n])=>[naCor(c,car.chI),n])],
+    acabamento:['De origem','Mate','Metálico','Perolado','Cromado','Gradiente'].map((n,i)=>[i,n]),
+    cor2:[[o.base.cor2,'Cor secundária atual'],...tintas.map(([n,c])=>[c,n])],
+    jante:['Origem','Estrela','GTI','F40','Multirraios','Malha 20','Rally dourada','Preta Racing','Six Spoke','Prata Luxury','Bronze','Navalha','Disco cromado','Moeda $','Neon','Hypermesh'].map((n,i)=>[i,n]),
     buzina:BUZINAS.map((n,i)=>[i,n])
   };
   const d=G.oficina=document.createElement('dialog');
@@ -94,16 +97,21 @@ export function oficina(G,v,nome) {
     }
     const scroll=lista.scrollTop;
     lista.replaceChildren();
+    if(aba==='cor'||aba==='cor2'){
+      const picker=document.createElement('label'),input=document.createElement('input');picker.className='pinturaLivre';picker.textContent='Cor personalizada';input.type='color';input.value='#'+o.atual[aba].toString(16).padStart(6,'0');picker.append(input);lista.append(picker);
+      input.onchange=()=>{const c=parseInt(input.value.slice(1),16);o.atual[aba]=aba==='cor'?naCor(c,car.chI):c;if(aba==='cor2')o.atual.acabamento=5;mostra();};
+    }
     for(const [valor,label] of opcoes[aba]){
       const b=document.createElement('button'),c=document.createElement('span');
       const antigo=o.atual[aba]; o.atual[aba]=valor;
       c.textContent=valor===o.base[aba]?'Instalado':euros(o.custo(aba));o.atual[aba]=antigo;
       b.textContent=(aba==='buzina'?'▷  ':'')+label;
       b.append(c); b.setAttribute('aria-pressed',String(valor===antigo));
-      if(aba==='cor') b.style.borderLeft='12px solid #'+valor.toString(16).padStart(6,'0');
+      if(aba==='cor'||aba==='cor2') b.style.borderLeft='12px solid #'+valor.toString(16).padStart(6,'0');
       if(aba==='reparar'&&valor&&!avaria) b.disabled=true;
       b.onclick=()=>{
         o.atual[aba]=valor;
+        if(aba==='cor2')o.atual.acabamento=5;
         if(aba==='buzina') buzina(G.snd,valor);
         mostra();
       };

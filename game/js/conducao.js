@@ -16,8 +16,8 @@ export function dinamica(v) {
   return {
     motor: (1 + (v.tune || 0) * .12) * (1 - .55 * dano),
     ponta: (1 + (v.tune || 0) * .055) * (1 - .38 * dano),
-    direcao: (solta ? 1.13 : rapido ? .92 : 1) * (1 - .23 * dano),
-    grip: (firme ? 1.28 : rapido ? 1.15 : solta ? .88 - .42 * fuga : 1) * (1 - .37 * dano),
+    direcao: (solta ? 1.10 : rapido ? 1.02 : 1.08) * (1 - .23 * dano),
+    grip: (firme ? 1.40 : rapido ? 1.28 : solta ? 1.02 - .25 * fuga : 1.18) * (1 - .37 * dano),
     travagem: (firme ? 1.09 : 1) * (1 - .28 * dano)
   };
 }
@@ -62,17 +62,17 @@ export function contacto(a, b) {
 // deriva desse mesmo raio, com Ackermann nas duas rodas da frente.
 export function direcaoCarro(v,speed,dt,d) {
   const s=Math.abs(speed), eixo=2*v.t.half;
-  const comando=v.st*(.62+.38*Math.abs(v.st));
-  const ang=comando*.59*d.direcao/(1+.027*s);
+  const comando=v.st*(.86+.14*Math.abs(v.st));
+  const ang=comando*.59*d.direcao/(1+.016*s);
   const tipo=perfil(v), drift=tipo==='Drift';
-  const aderencia=(tipo==='Aderência'?18.6:tipo==='Velocidade'?16.9:drift?15.7:14.1)
+  const aderencia=(tipo==='Aderência'?31:tipo==='Velocidade'?28:drift?25:tipo==='Pesado'?21:26)
     *(v.rough?.65:1)*(1-.22*Math.max(0,1-v.hp/v.t.hp));
-  const pedido=speed/eixo*Math.tan(ang), lim=aderencia/Math.max(3,s);
+  const pedido=speed/eixo*Math.tan(ang), lim=aderencia/Math.max(3,s*.85);
   const normal=lim*Math.tanh(pedido/lim);
   const solta=v.hand&&s>5;
   const deslize=solta?(drift?1.95:1.55):drift&&v.thr>.6?1.13:1;
   const alvo=normal*deslize;
-  const yaw=(v.yaw||0)+(alvo-(v.yaw||0))*(1-Math.exp(-(solta?12:19)*dt));
+  const yaw=(v.yaw||0)+(alvo-(v.yaw||0))*(1-Math.exp(-(solta?12:23)*dt));
   v.angulo=s<1?ang:limite(Math.atan(eixo*yaw/speed),-.64,.64);
   return yaw;
 }
@@ -83,14 +83,14 @@ export function rodaDianteira(v,lado) {
 }
 export function curvaMota(v,speed,dt) {
   const s=Math.abs(speed), leve=v.t.mass<.56, pista=v.type==='r1'||v.type==='panigale';
-  const peso=v.type==='gs1250', comando=v.st*(.68+.32*Math.abs(v.st));
-  const ang=comando*(leve?.6:peso?.48:.54)/(1+.036*s);
-  const maxLat=(pista?22:peso?17:leve?18.5:20)*(v.rough?.69:1);
+  const peso=v.type==='gs1250', comando=v.st*(.9+.1*Math.abs(v.st));
+  const ang=comando*(leve?.6:peso?.48:.54)/(1+.018*s);
+  const maxLat=(pista?34:peso?27:leve?30:32)*(v.rough?.69:1);
   const lim=Math.min(2.35,maxLat/Math.max(2,s));
   const alvo=lim*Math.tanh(speed*Math.tan(ang)/(2*v.t.half*lim))*(v.hand?1.13:1);
-  const yaw=(v.yaw||0)+(alvo-(v.yaw||0))*(1-Math.exp(-(peso?10:leve?18:15)*dt));
+  const yaw=(v.yaw||0)+(alvo-(v.yaw||0))*(1-Math.exp(-(peso?17:leve?24:21)*dt));
   // A inclinação segue a aceleração lateral, mesmo ao travar ou inverter a curva.
-  v.inclinacao=Math.atan(yaw*speed/16.8);
+  v.inclinacao=limite(Math.atan(yaw*speed/21),-.78,.78);
   return yaw;
 }
 export const limiarQueda = v => v.t.pe ? 6.5 : v.fu ? 8 : 9.5;

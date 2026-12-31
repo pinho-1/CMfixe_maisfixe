@@ -1,4 +1,3 @@
-import { amostra } from './gravacoes.js';
 import { EMISSORAS } from './emissoras.js';
 import { clamp, dist } from './util.js';
 
@@ -6,35 +5,57 @@ const inteiro = (n, max) => Number.isInteger(n) && n >= 0 && n <= max ? n : 0;
 const estacao = n => inteiro(n, EMISSORAS.length);
 const volume = n => Number.isFinite(n) ? clamp(n,0,1.4) : .8;
 export function equipamento(v) {
-  return v.tune || v.jante || v.buzina || v.chapa || v.fechado || v.ensaio ?
-    [v.tune||0,v.jante||0,v.buzina||0,v.chapa||0,+!!v.fechado,+!!v.ensaio] : 0;
+  return v.tune || v.jante || v.buzina || v.chapa || v.fechado || v.ensaio || v.acabamento || v.cor2 ?
+    [v.tune||0,v.jante||0,v.buzina||0,v.chapa||0,+!!v.fechado,+!!v.ensaio,v.acabamento||0,v.cor2??0] : 0;
 }
 export function equipa(v, data) {
-  const [m,j,b,p,f,t] = Array.isArray(data) ? data : [];
-  v.tune = inteiro(m,3); v.jante = inteiro(j,3); v.buzina = inteiro(b,BUZINAS.length-1);
+  const [m,j,b,p,f,t,ac,cor2] = Array.isArray(data) ? data : [];
+  v.tune = inteiro(m,3); v.jante = inteiro(j,15); v.buzina = inteiro(b,BUZINAS.length-1);
   v.chapa = Array.isArray(p) && p.length === 4 ? p.map(x=>inteiro(x,100)) : null;
-  v.fechado = f === 1; v.ensaio = t === 1;
+  v.acabamento=inteiro(ac,5); v.cor2=inteiro(cor2,0xffffff); v.fechado = f === 1; v.ensaio = t === 1;
 }
-export const BUZINAS=['De origem','Tyfon grave','Toque longo','WABCO E2','Nathan P5','Redhen','Tyfon A200','E2 curto','P5 curto'];
-export async function buzina(s,n,gain=1) {
-  if(!s.c) return;
-  const buffer=await amostra(s.c,'buzina'+inteiro(n,BUZINAS.length-1));
-  if(!buffer) return false;
-  const a=s.c.createBufferSource(),g=s.c.createGain();
-  a.buffer=buffer; g.gain.value=.42*gain;
-  a.connect(g); g.connect(s.out); a.start();
-  return true;
+// Frequências de buzinas eletromecânicas e de ar, sem melodias nem intervalos de silêncio.
+export const BUZINAS=['De origem','Dupla grave','Desportiva','Clássica','Compacta','Camioneta','Dupla aguda','Vintage','Mota'];
+const tons=[[410,510],[330,400],[440,550],[375,495],[490],[225,290],[480,600],[285,365],[610]];
+function vozBuzina(s,n,gain=1) {
+  if(!s.c) return null;
+  const c=s.c,t=c.currentTime, g=c.createGain(),f=c.createBiquadFilter();
+  g.gain.value=0;f.type='lowpass';f.frequency.value=2100;f.Q.value=.55;
+  f.connect(g);g.connect(s.out);
+  const L=tons[inteiro(n,tons.length-1)], osc=L.map(hz=>{
+    const o=c.createOscillator(),a=c.createGain();
+    o.type='sawtooth';o.frequency.value=hz;a.gain.value=1/L.length;
+    o.connect(a);a.connect(f);o.start(t);return o;
+  });
+  const volume=x=>g.gain.setTargetAtTime(.14*clamp(x,0,1),c.currentTime,.025);
+  volume(gain);
+  return {volume,stop(){const t=c.currentTime;g.gain.setTargetAtTime(0,t,.025);for(const o of osc)o.stop(t+.14);osc[0].onended=()=>{f.disconnect();g.disconnect();};}};
+}
+export function buzina(s,n,gain=1) { const voz=vozBuzina(s,n,gain); if(voz)setTimeout(()=>voz.stop(),440); }
+export function buzinasAtivas(G) {
+  const local=G.prova?.v||G.veh, ativo=!!local&&local.hp>0&&G.state==='play'&&!G.busy&&!G.tel?.aberto&&!G.roda?.aberta&&G.keys.has('KeyH');
+  if(G.buzinaLocal&&G.buzinaLocal!==local)G.buzinaLocal.hornHeld=false;
+  G.buzinaLocal=local;
+  if(local){if(ativo&&!local.hornHeld)local.toque=((local.toque||0)+1)&65535;local.hornHeld=ativo;}
+  const fontes=G.buzinasSom||=new Map(), quer=new Map();
+  if(ativo)quer.set(local,1);
+  if(G.state==='play')for(const v of G.online.cars){
+    if(!v.driver||!v.hornHeld||performance.now()-(v.hornPacket||0)>900)continue;
+    const d=dist(G.focus(),v);if(d<55)quer.set(v,(1-d/55)**2);
+  }
+  for(const [v,z] of fontes)if(!quer.has(v)){z.stop();fontes.delete(v);}
+  for(const [v,g] of quer){let z=fontes.get(v);if(!z){z=vozBuzina(G.snd,v.buzina|| (v.t.bike?8:0),g);if(z)fontes.set(v,z);}else z.volume(g);}
 }
 const ponto = p => p && Number.isFinite(p.x) && Number.isFinite(p.z) && Math.abs(p.x)<10000 && Math.abs(p.z)<10000 ? {x:p.x,z:p.z} : null;
 export function cabine(G) {
   const v=G.veh;
-  return v ? [estacao(G.snd.st), volume(v.volume), ponto(G.way), v.toque||0,inteiro(G.stars,5),v.t.bike?Math.round(v.roll*100):0,Math.round((v.angulo||0)*1000)] : null;
+  return v ? [estacao(G.snd.st), volume(v.volume), ponto(G.way), v.toque||0,inteiro(G.stars,5),v.t.bike?Math.round(v.roll*100):0,Math.round((v.angulo||0)*1000),+!!v.hornHeld] : null;
 }
 export function ouveCabine(G,v,data) {
   if (!Array.isArray(data)) return;
-  const [s,g,p,h,estrelas,roll,ang]=data; v.angulo=Number.isFinite(ang)?clamp(ang/1000,-.64,.64):0; v.curva=Number.isFinite(roll)?clamp(roll/100,-.9,.9):0; v.procurado=inteiro(estrelas,5);
+  const [s,g,p,h,estrelas,roll,ang,held]=data; v.hornHeld=held===1;v.hornPacket=performance.now(); v.angulo=Number.isFinite(ang)?clamp(ang/1000,-.64,.64):0; v.curva=Number.isFinite(roll)?clamp(roll/100,-.9,.9):0; v.procurado=inteiro(estrelas,5);
   v.estacao=estacao(s); v.volume=volume(g); v.rota=ponto(p);
-  if (v.toque!==undefined && v.toque!==h && Number.isInteger(h)) {
+  if (held===undefined && v.toque!==undefined && v.toque!==h && Number.isInteger(h)) {
     const d=dist(G.focus(),v);
     if (d<55) buzina(G.snd,v.buzina,1-d/55);
   }

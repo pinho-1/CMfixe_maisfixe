@@ -28,7 +28,7 @@ const PADRAO = MOTOR.sardinha, forca = m => clamp(Math.log2((m.f || m.cv) / 36) 
 export const topo = t => t.vmx ??= 1 / (1 / t.max + .12 / t.acc);
 export function caixa(v, m, dt) {
   const q = v.mo ||= { g: 1, x: 0, L: 0, ct: 0, tm: 0, b: 0, u: 0 }, s = Math.abs(v.v || v.speed || 0), eu = v.driver?.jog || v.thr, th = v.thr ? Math.abs(v.thr) : clamp((s - q.u) / Math.max(dt, .001) / v.t.acc * 1.4, 0, 1) * (eu ? 0 : 1); q.u = s; q.ct = Math.max(0, q.ct - dt); q.tm += dt;
-  const V = topo(v.t) * 1.03, fim = g => V * (g / m.m) ** .85, X = g => s / fim(g), cima = .60 + .35 * th, baixo = .27 + .13 * th; let x = X(q.g); if (q.ct <= 0 && q.tm > .3) { if (x > cima && q.g < m.m) { q.g++; q.ct = .2; q.tm = 0; } else if (x < baixo && q.g > 1 && X(q.g - 1) < cima - .06) { q.g--; q.ct = .13; q.tm = 0; } } x = Math.max(X(q.g), q.g === 1 ? th * .34 * (1 - Math.min(1, x)) : 0); if (v.air > .15) x = lerp(x, .92, th);
+  const V = topo(v.t) * 1.03, fim = g => V * (g / m.m) ** .85, X = g => s / fim(g), cima = .60 + .35 * th, baixo = .27 + .13 * th; let x = X(q.g); if (q.ct <= 0 && q.tm > .65) { if (x > cima && q.g < m.m) { q.g++; q.ct = .2; q.tm = 0; } else if (x < baixo && q.g > 1 && X(q.g - 1) < cima - .06) { q.g--; q.ct = .13; q.tm = 0; } } x = Math.max(X(q.g), q.g === 1 ? th * .34 * (1 - Math.min(1, x)) : 0); if (v.air > .15) x = lerp(x, .92, th);
   q.x = damp(q.x, clamp(x, 0, 1.04), q.ct ? 13 : 9, dt); q.L = damp(q.L, q.ct ? 0 : th, 14, dt); return q;
 }
 
@@ -58,9 +58,9 @@ class Voz {
     const f = forca(m), x = q.x, L = q.L, d = m.d, rpm = m.i + (m.r - m.i) * x + (x < .02 ? Math.sin(t * 7.3) * 12 + Math.sin(t * 17.1) * 9 : 0), fc = rpm / (m.s ? 60 : 120) * dop, fe = fc * m.c; S(this.o.frequency, fc); S(this.o2.frequency, fc); S(this.am.frequency, fe);
     S(this.pre.gain, .36 + .18 * L + .16 * f + .06 * x); S(this.corpo.frequency, 150 - 62 * f + 60 * x); S(this.voz.frequency, (d ? 520 : 620) + 700 * x * f); S(this.voz.gain, d ? 2 : 2 + 6 * f * x); S(this.lp.frequency, (d ? 300 : 340) + x * (d ? 700 : 900 + 2600 * f) + L * (d ? 650 + 900 * f : 750 + 2300 * f));
     const bt = d ? d * (.060 * (1 - .62 * x) + .035 * L) : .004 + .012 * L; S(this.bate.gain, bt * .5); S(this.amg.gain, bt * .8); S(this.bf.frequency, d ? 1150 + 750 * x : 2200); S(this.sopro.gain, (.010 + .05 * f) * L * (.3 + x) + .006 * x); S(this.sf.frequency, 380 + 900 * x);
-    const alvo = m.t * L * clamp(x * 1.5, 0, 1), an = this.b; this.b = damp(this.b, alvo, alvo > this.b ? 3.2 : 6, dt); S(this.tu.frequency, 1900 + 6800 * this.b); S(this.tg.gain, .020 * m.t * this.b * this.b);
+    const alvo = m.t * L * clamp(x * 1.5, 0, 1), an = this.b; this.b = damp(this.b, alvo, alvo > this.b ? 3.2 : 6, dt); S(this.tu.frequency, 850 + 1500 * this.b); S(this.tg.gain, .0035 * m.t * this.b * this.b);
     // ao largar o acelerador: o suspiro do turbo e, nos desportivos a gasolina, os estalos do escape
-    if (!gravado && vol > .3 && L < .25 && (this.La ?? 0) >= .25) { if (an > .42 && !d) this.som.noise(.26, 2700, .11 * m.t * an * vol, 'bandpass'); else if (an > .5) this.som.noise(.2, 1700, .045 * an * vol, 'bandpass'); if (!d && !m.s && m.cv > 250 && x > .5) for (let i = 0; i < 2 + f * 4; i++) this.som.noise(.045, 500 + Math.random() * 700, (.12 + .22 * f) * vol * (.5 + Math.random() * .5), 'lowpass', .05 + Math.random() * .5); } this.La = L;
+    if (!gravado && vol > .3 && !q.ct && L < .20 && (this.La ?? 0) >= .25 && t-(this.ultimoEscape||-10)>.65) { this.ultimoEscape=t; if (an > .42 && !d) this.som.noise(.26, 2700, .035 * m.t * an * vol, 'bandpass'); else if (an > .5) this.som.noise(.2, 1700, .045 * an * vol, 'bandpass'); if (!d && !m.s && m.cv > 250 && x > .5) for (let i = 0; i < 2 + f * 4; i++) this.som.noise(.045, 500 + Math.random() * 700, (.035 + .07 * f) * vol * (.5 + Math.random() * .5), 'lowpass', .05 + Math.random() * .5); } this.La = L;
     S(this.g.gain, (gravado ? 0 : 1) * vol * (m.cv < 20 ? 1.2 : 1) * (.15 + .10 * f + L * (.035 + .10 * f) + x * (.02 + .06 * f)), .05); if (this.pan.pan) S(this.pan.pan, pan, .06);
   }
 }
@@ -74,7 +74,7 @@ export class Motores {
     if (anterior && anterior!==q.g && !m.el && v.speed>3) {
       const sobe=q.g>anterior;
       this.som.noise(.045,1150,.085,'bandpass',0,this.caixaSom);
-      this.som.tone(sobe?122:92,.105,'sine',.17,sobe?60:145,.025,this.caixaSom);
+      this.som.tone(sobe?100:82,.075,'sine',.055,sobe?60:95,.025,this.caixaSom);
       this.som.noise(.05,580,.09,'lowpass',.066,this.caixaSom);
     }
     return q;

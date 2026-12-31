@@ -6,7 +6,8 @@ import { BUZINAS,buzina } from './habitaculo.js';
 import { naCor,indice } from './matriculas.js';
 
 const tintas=[['Bordô',0x771b32],['Pérola',0xf3eddd],['Petróleo',0x126766],['Grafite',0x282e36],['Azul',0x164dac],['Âmbar',0xff970b],['Verde inglês',0x0b382b],['Prata',0xaaaeb5],['Carmim',0xbf1420],['Preto',0x101215]];
-const chaves=['tune','jante','buzina','acabamento','cor2'];
+const chaves=['tune','jante','buzina','acabamento','cor2','spoiler','skirts','led','rebaixar','offsetRoda','livery'];
+const avancado={spoiler:'Spoiler',skirts:'Body kit',led:'LED inferior',rebaixar:'Altura da suspensão',offsetRoda:'Posição das rodas',livery:'Grafismo'};
 const euros=n=>n.toLocaleString('pt-PT')+' €';
 export function desempenho(v) {
   const d=v.t.bike||v.t.trator?{motor:1,ponta:1}:dinamica(v);
@@ -17,7 +18,7 @@ export function orcamento(v,estrelas) {
   const base={cor:v.col.getHex(),reparar:false};
   for(const k of chaves) base[k]=v[k]||0;
   const atual={...base};
-  const precos={acabamento:70,cor2:45,cor:45,jante:85,buzina:35,reparar:estrelas?150:60,tune:150};
+  const precos={spoiler:125,skirts:145,led:90,rebaixar:120,offsetRoda:85,livery:110,acabamento:70,cor2:45,cor:45,jante:85,buzina:35,reparar:estrelas?150:60,tune:150};
   const custo=k=>atual[k]===base[k]?0:k==='tune'?150*atual[k]:chaves.includes(k)&&!atual[k]?0:precos[k];
   function aplicar(alvo) {
     for(const k of chaves) alvo[k]=atual[k];
@@ -38,7 +39,7 @@ export function oficina(G,v,nome) {
   const menus={reparar:'Reparação',tune:'Motor',cor:'Cor base',acabamento:'Acabamento',cor2:'Cor secundária',jante:'Jantes',buzina:'Buzina'};
   if(v.t.trator||v.t.bike) delete menus.tune;
   if(!v.t.m){delete menus.acabamento;delete menus.cor2;}
-  if(!v.t.m) delete menus.jante;
+  if(!v.t.m) delete menus.jante; else menus.avancado='Tuning avançado';
   const avaria=v.hp<v.t.hp||v.fu||v.vp||v.chapa||v.ja;
   const opcoes={
     reparar:[[false,'Manter estado'],[true,avaria?'Reparação completa':'Sem danos']],
@@ -47,7 +48,13 @@ export function oficina(G,v,nome) {
     acabamento:['De origem','Mate','Metálico','Perolado','Cromado','Gradiente'].map((n,i)=>[i,n]),
     cor2:[[o.base.cor2,'Cor secundária atual'],...tintas.map(([n,c])=>[c,n])],
     jante:['Origem','Estrela','GTI','F40','Multirraios','Malha 20','Rally dourada','Preta Racing','Six Spoke','Prata Luxury','Bronze','Navalha','Disco cromado','Moeda $','Neon','Hypermesh'].map((n,i)=>[i,n]),
-    buzina:BUZINAS.map((n,i)=>[i,n])
+    buzina:BUZINAS.map((n,i)=>[i,n]),
+    spoiler:['Origem','Lip discreto','GT médio','Asa dupla Track'].map((n,i)=>[i,n]),
+    skirts:['Origem','Street · saias','Sport · saias + splitter','Track · kit completo'].map((n,i)=>[i,n]),
+    led:['Desligado','Azul elétrico','Verde','Roxo','Vermelho','Âmbar','Branco gelo'].map((n,i)=>[i,n]),
+    rebaixar:['Origem','−35 mm','−65 mm','−95 mm'].map((n,i)=>[i,n]),
+    offsetRoda:['Origem','+25 mm','+50 mm','+80 mm'].map((n,i)=>[i,n]),
+    livery:[[0,'Sem grafismo'],[1,'Midnight Silver / Blue – edição Skyline']]
   };
   const d=G.oficina=document.createElement('dialog');
   v.cruise=0; G.keys.clear(); G.busy=true; document.exitPointerLock?.();
@@ -61,7 +68,7 @@ export function oficina(G,v,nome) {
   $('header small').textContent=nome; $('h2').textContent=v.t.name;
   $('p').textContent=perfil(v)+'  /  '+MOTOR[v.type].n;
   const lista=$('main'),nav=$('nav'),pagar=$('aside button:last-child');
-  let tempo=0,angulo=.86,zoom=1,aba=menus.tune?'tune':'cor',fim=false;
+  let tempo=0,angulo=.86,zoom=1,aba=menus.tune?'tune':'cor',sub='spoiler',fim=false;
   d.pinta=dt=>{tempo+=dt;box.desenha(G,car,tempo,angulo,zoom);};
   $('article').onpointerdown=e=>{
     const a=angulo; e.currentTarget.setPointerCapture(e.pointerId);
@@ -90,27 +97,32 @@ export function oficina(G,v,nome) {
     nav.replaceChildren();
     for(const k of Object.keys(menus)){
       const b=document.createElement('button');
-      b.textContent=menus[k]+(o.mudancas.includes(k)?' •':'');
+      b.textContent=menus[k]+((o.mudancas.includes(k)||k==='avancado'&&o.mudancas.some(x=>x in avancado))?' •':'');
       b.setAttribute('aria-pressed',String(aba===k));
-      b.onclick=()=>{aba=k;lista.scrollTop=0;angulo=k==='jante'?1.26:.86;zoom=k==='jante'?.83:1;mostra();};
+      b.onclick=()=>{aba=k;lista.scrollTop=0;angulo=k==='jante'?1.26:k==='avancado'?2.15:.86;zoom=k==='jante'?.83:1;mostra();};
       nav.append(b);
     }
     const scroll=lista.scrollTop;
     lista.replaceChildren();
+    if(aba==='avancado'){
+      const nav2=document.createElement('div');nav2.className='tuningSub';
+      for(const [k,n] of Object.entries(avancado)){if(k==='livery'&&v.type!=='skyline')continue;const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',String(k===sub));b.onclick=()=>{sub=k;lista.scrollTop=0;angulo=k==='spoiler'?2.5:k==='offsetRoda'||k==='rebaixar'?1.45:1.9;mostra();};nav2.append(b);} lista.append(nav2);
+    }
+    const campo=aba==='avancado'?sub:aba;
     if(aba==='cor'||aba==='cor2'){
       const picker=document.createElement('label'),input=document.createElement('input');picker.className='pinturaLivre';picker.textContent='Cor personalizada';input.type='color';input.value='#'+o.atual[aba].toString(16).padStart(6,'0');picker.append(input);lista.append(picker);
       input.onchange=()=>{const c=parseInt(input.value.slice(1),16);o.atual[aba]=aba==='cor'?naCor(c,car.chI):c;if(aba==='cor2')o.atual.acabamento=5;mostra();};
     }
-    for(const [valor,label] of opcoes[aba]){
+    for(const [valor,label] of opcoes[campo]){
       const b=document.createElement('button'),c=document.createElement('span');
-      const antigo=o.atual[aba]; o.atual[aba]=valor;
-      c.textContent=valor===o.base[aba]?'Instalado':euros(o.custo(aba));o.atual[aba]=antigo;
+      const antigo=o.atual[campo]; o.atual[campo]=valor;
+      c.textContent=valor===o.base[campo]?'Instalado':euros(o.custo(campo));o.atual[campo]=antigo;
       b.textContent=(aba==='buzina'?'▷  ':'')+label;
       b.append(c); b.setAttribute('aria-pressed',String(valor===antigo));
       if(aba==='cor'||aba==='cor2') b.style.borderLeft='12px solid #'+valor.toString(16).padStart(6,'0');
       if(aba==='reparar'&&valor&&!avaria) b.disabled=true;
       b.onclick=()=>{
-        o.atual[aba]=valor;
+        o.atual[campo]=valor;
         if(aba==='cor2')o.atual.acabamento=5;
         if(aba==='buzina') buzina(G.snd,valor);
         mostra();
@@ -123,7 +135,7 @@ export function oficina(G,v,nome) {
       const dif=n-base[i];
       return '<div><small>'+['Velocidade estimada','Potência efetiva','Estado'][i]+'</small><strong>'+n+[' km/h',' cv','%'][i]+'</strong><em>'+ (dif?(dif>0?'+':'')+dif:'')+'</em></div>';
     }).join('');
-    $('footer div').textContent=o.mudancas.map(k=>menus[k]+' '+euros(o.custo(k))).join(' · ')||'Experimenta sem pagar';
+    $('footer div').textContent=o.mudancas.map(k=>(menus[k]||avancado[k])+' '+euros(o.custo(k))).join(' · ')||'Experimenta sem pagar';
     $('footer b').textContent='Total '+euros(o.total)+'   /   Saldo '+euros(G.money);
     pagar.textContent=o.total>G.money?'Faltam '+euros(o.total-G.money):'Confirmar · '+euros(o.total);
     pagar.disabled=!o.mudancas.length||o.total>G.money;

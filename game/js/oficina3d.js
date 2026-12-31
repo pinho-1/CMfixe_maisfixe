@@ -65,7 +65,7 @@ export class Box {
     this.sombra.scale.set(v.t.w*1.95,v.t.half*5.2,1);
     this.sombra.position.set(0,.025,v.z);
     const w=innerWidth,h=innerHeight,movel=w<=740;
-    const lado=movel?0:Math.min(395,w*.34), altura=movel?h*.45:0;
+    const lado=movel?0:Math.min(455,w*.39), altura=movel?h*.45:0;
     const alvo=angulo*e+.18*(1-e), comp=v.t.m?.L||v.t.half*2+1.6;
     const d=Math.max(4.5,comp*1.32,comp*2.12*h/(w-lado))*zoom;
     c.aspect=w/h;

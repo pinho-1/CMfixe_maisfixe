@@ -107,3 +107,7 @@ body.cat #hud>:not(#catalogo):not(#toasts){visibility:hidden}
 #oficinaAuto .pinturaLivre{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:#25343b;margin-bottom:5px}
 #oficinaAuto .pinturaLivre input{height:34px;width:68px;cursor:pointer;background:transparent;border:0}
 @media(max-width:680px),(max-height:570px){#oficinaAuto section{width:100%;padding:10px}#oficinaAuto nav{grid-template-columns:repeat(4,minmax(0,1fr))}#oficinaAuto nav button{font-size:14px;padding:4px}#oficinaAuto main button{font-size:16px;min-height:34px;padding:6px}}
+
+#oficinaAuto .tuningSub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px 0 12px;border-bottom:1px solid #53666b;margin-bottom:12px}
+#oficinaAuto .tuningSub button{font-size:15px;min-height:34px;padding:6px;justify-content:center;text-align:center;background:#26353b;border:1px solid #43555c}
+#oficinaAuto .tuningSub button[aria-pressed=true]{background:#426363;color:#e8fffc;border-color:#95d3cf}

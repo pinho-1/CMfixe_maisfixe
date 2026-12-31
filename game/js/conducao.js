@@ -1,7 +1,7 @@
 // Convenção do jogo: +z local é a frente, +x é o lado do condutor.
 const limite = (x, a, b) => Math.min(b, Math.max(a, x));
-const drift = new Set(['z350','nismo','rx7','supra','m4','mustang','falcao']);
-const pista = new Set(['gtr','impreza','evo','skyline','porsche','m4gts']);
+const drift = new Set(['z350','nismo','rx7','supra','m4','mustang','falcao','skyline']);
+const pista = new Set(['gtr','impreza','evo','porsche','m4gts']);
 export function perfil(v) {
   if (v.t.bike) return 'Duas rodas';
   if (drift.has(v.type)) return 'Drift';
@@ -93,6 +93,8 @@ export function curvaMota(v,speed,dt) {
   v.inclinacao=limite(Math.atan(yaw*speed/21),-.78,.78);
   return yaw;
 }
+// m/s; uma saída a passo ou a trote não se deve transformar numa queda.
+export const velocidadeSaida = v => v.t.bike ? 4.5 : 6.5;
 export const limiarQueda = v => v.t.pe ? 6.5 : v.fu ? 8 : 9.5;
 export function pedeSaida(G) {
   const v=G.dentro;

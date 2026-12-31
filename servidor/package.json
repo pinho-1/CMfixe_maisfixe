@@ -1,0 +1,7 @@
+{
+  "name": "cmfixe-servidor",
+  "private": true,
+  "type": "module",
+  "description": "Servidor do CMfixe: serve o jogo e liga os jogadores por WebSocket, sem P2P.",
+  "dependencies": { "ws": "^8.18.0" }
+}

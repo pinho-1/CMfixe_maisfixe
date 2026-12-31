@@ -1,14 +1,14 @@
-// Porta da Vila: a Rua Nova passa por cima e a Rua Direita entra na vila por baixo, num túnel de abóbada. Quartel comprido da Rua do Castelo.
+// Porta da Vila: a Rua Nova passa por cima e a Rua Direita entra na vila por baixo, num túnel de abóbada. O quartel da Rua do Castelo está em quartel.js.
 import { rgb, lerp, clamp, hash } from './util.js';
 import { w, X, BT, DT, FT, pb, chao } from './places.js';
 import { fac } from './entrar.js';
 import { arcoVao, arquivolta } from './expo.js';
 import { nicho, BARRO } from './castelo.js';
 
-const E14 = { aF: [0, 0, 0, 14], aB: [0, 0, 0, .5] }, CREME = rgb(0xe9dcc0), PED = rgb(0xd5c3a0), GRAN = rgb(0x9a9388), REB = rgb(0xe6d6bb), CAL = rgb(0xf6f3ec), ALV = rgb(0xb9a582), CAPA = rgb(0xdccbab), CUBO = rgb(0x9b978d), ESC = rgb(0x6f6b64), VAO = rgb(0x23262a), VERDE = rgb(0x24402f), PTO = rgb(0x222425);
+const E14 = { aF: [0, 0, 0, 14], aB: [0, 0, 0, .5] }, CREME = rgb(0xe9dcc0), PED = rgb(0xd5c3a0), GRAN = rgb(0x9a9388), REB = rgb(0xe6d6bb), CAL = rgb(0xf6f3ec), ALV = rgb(0xb9a582), CAPA = rgb(0xdccbab), CUBO = rgb(0x74777e), ESC = rgb(0x6f6b64), VAO = rgb(0x23262a), VERDE = rgb(0x24402f), PTO = rgb(0x222425);
 const uv = (u, v, k, sd = .5) => ({ aF: [u, v, 0, k], aB: [0, 0, 0, sd] }), UP = [0, 1, 0], BX = 44.9;
 
-export const PORTAVILA = { 225: { bare: 1, one: 1, h: 7.2, wall: CAL, wk: 1, roof: 'gable', rid: 0, over: .25 } };
+export const PORTAVILA = { 225: { bare: 1, one: 1, h: 6.6, wall: CAL, wk: 0, roof: 'gable', rid: 0, over: .25 } };
 
 // eixo do túnel: do meio da fachada ao portal do lado da vila
 const A = [-189, 347.8], B = [-174.4, 339], LT_ = Math.hypot(B[0] - A[0], B[1] - A[1]), ax = (B[0] - A[0]) / LT_, az = (B[1] - A[1]) / LT_, FIM = LT_ - 1.4, HW = 2.65;
@@ -123,18 +123,6 @@ function porCima() {
   nicho(...Q(20.2, 3.3), nx, nz, 3.25, w.H(...Q(20.2, 4.4)) + .02);
   for (const s of [3.6, 8.2, 12.8]) { const [x, z] = Q(s, 2.35), y = w.H(x, z), g = BT.at(x, z), R = 1.75, n = 10, P = (a, d) => [x + tx * Math.cos(a) * R + nx * d, y - .1 + Math.sin(a) * 1.5, z + tz * Math.cos(a) * R + nz * d]; for (let i = 0; i < n; i++) { const a = Math.PI * i / n, b = Math.PI * (i + 1) / n, m = (a + b) / 2, e = (u, d) => uv(u * R, d + 2, 0, .3); g.quad(P(a, -1.35), P(b, -1.35), P(b, 1.35), P(a, 1.35), BARRO, e(a, 0), e(b, 0), e(b, 2.7), e(a, 2.7), [tx * Math.cos(m), Math.sin(m), tz * Math.cos(m)]); for (const [d, k] of [[1.35, 1], [-1.35, -1]]) g.tri(P(a, d), P(b, d), [x + nx * d, y - .1, z + nz * d], BARRO, e(a, 1), e(b, 1), e(0, 0), [nx * k, 0, nz * k]); } for (const [a, b] of [[-1.35, 1.35]]) { const e = w.addEdge(x + nx * a, z + nz * a, x + nx * b, z + nz * b, y + 1.4, 1.6); if (e) e.bot = y - 1.6; } }
 }
-// quartel comprido: arcos fundos num muro encostado, janelas pequenas em cima
-function quartel() {
-  const b = w.B[225], f = b.F[0], n = 9, D = .85, y = Math.min(f.gy(1), f.gy(f.L - 1)), q = [f.gy(.5), f.gy(f.L - .5)], G = u => lerp(q[0], q[1], u / f.L), dz = f.L / n, g = f.g(BT), top = 3.5;
-  for (let i = 0; i < n; i++) {
-    const a = i * dz, c = a + dz, m = (a + c) / 2, y0 = G(m), r = 1.5, V = (u, h, d) => V3(f, u, y0 + h, d), wl = (u0, u1, h0, h1) => f.wall(u0, u1, y0 + h0, y0 + h0, y0 + h1, y0 + h1, D, CAL, 1, { gy: y0, seed: .4 });
-    wl(a, m - r, -1.2, top); wl(m + r, c, -1.2, top); wl(m - r, m + r, 2.95, top); arcoVao(f, m - r, m + r, y0 + 1.55, y0 + 2.95, D, D, CAL); for (const [u, s] of [[m - r, 1], [m + r, -1]]) g.quad(V(u, -.5, D), V(u, -.5, 0), V(u, 1.55, 0), V(u, 1.55, D), CAL, uv(0, 0, 1), uv(.85, 0, 1), uv(.85, 2, 1), uv(0, 2, 1), [f.dx * s, 0, f.dz * s]);
-    g.quad(V(a, top, D), V(c, top, D), V(c, top + 1.1, .02), V(a, top + 1.1, .02), CAL, uv(a, 3, 1), uv(c, 3, 1), uv(c, 4.3, 1), uv(a, 4.3, 1), [f.nx * .75, .65, f.nz * .75]);
-    if (i % 4 === 2) { f.plain(DT, m - .6, m + .6, y0 + 1, y0 + 2.1, .02, VAO); f.cut(FT, 'gril', m - .6, m + .6, y0 + 1, y0 + 2.1, .05, PTO); } else f.cut(DT, 'door1', m - .55, m + .55, y0 + .04, y0 + 2.25, .02, [VERDE, rgb(0x6b4a34), rgb(0x8d9296)][i % 3]);
-    f.box(DT, m - .36, m + .36, y0 + 5.15, y0 + 5.95, 0, .04, PED); f.plain(DT, m - .27, m + .27, y0 + 5.24, y0 + 5.86, .05, VAO); if (i % 3 === 1) f.box(DT, c - .06, c + .06, y0 + .1, b.eave - .1, D - .02, D + .1, rgb(0xd9d5ca));
-    for (const [u0, u1] of [[a, m - r], [m + r, c]]) w.addEdge(f.x(u0, D), f.z(u0, D), f.x(u1, D), f.z(u1, D), y0 + 4, .05); w.addEdge(f.x(a, .2), f.z(a, .2), f.x(a, D), f.z(a, D), y0 + 4, .6);
-  }
-}
-export function portaDaVila() { tabuleiro(); tunel(); porCima(); quartel(); }
+export function portaDaVila() { tabuleiro(); tunel(); porCima(); }
 // os candeeiros da rua de cima assentam no tabuleiro; os que ficavam no túnel saem
 export function acabaPorta() { w.lamps = w.lamps.filter(l => { if (longe(l[0], l[2])) return 1; const h = alt(l[0], l[2]); if (h === null) return 1; const [s, t] = to(l[0], l[2]); if (l[4] === 2 && l[5] < 50.5) return !(s > -1 && s < FIM - 1 && Math.abs(t) < 4); if (s > -3 && s < LT_ && Math.abs(t) < 4) return 0; l[1] = h; return 1; }); }

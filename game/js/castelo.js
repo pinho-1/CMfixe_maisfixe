@@ -20,14 +20,14 @@ const pano = (P, y, mer, th = 1.5) => P.forEach((q, i) => {
   const p = P[i - 1], n = P[i + 1]; if (!p) return; w.wallRun(...p, ...q, y, th, PEDRA, 6, { lvl: 0 }); if (mer) ameias(...p, ...q, y);
   if (n) { const g = H(...q) - 1; w.wbox(q[0], g, q[1], th, y - g - .02, th, -Math.atan2(n[1] - p[1], n[0] - p[0]), PEDRA, 6); }
 });
-const torre = (x, z, s, y, r) => {
+export const torre = (x, z, s, y, r, cega) => {
   const g = H(x, z) - 3, c = Math.cos(r), q = Math.sin(r), K = t => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [x + (a * c + b * q) * t, z + (-a * q + b * c) * t]), A = K(s / 2 - .27), B = K(s / 2); w.wbox(x, g, z, s, y - g, s, r, PEDRA, 6, { top: 6 });
-  for (let i = 0; i < 4; i++) { const p = A[i], n = A[(i + 1) % 4], a = r + i * Math.PI / 2; ameias(...p, ...n, y); w.addEdge(...B[(i + 1) % 4], ...B[i], y, .15); BT.at(x, z).box(x + Math.sin(a) * (s / 2 + .02), y - 5.2, z + Math.cos(a) * (s / 2 + .02), .95, 1.9, .1, VAO, E14, a); BT.at(x, z).box(x + Math.sin(a) * (s / 2 + .03), y - 5.45, z + Math.cos(a) * (s / 2 + .03), 1.25, .22, .16, CANT, E14, a); }
+  for (let i = 0; i < 4; i++) { const p = A[i], n = A[(i + 1) % 4], a = r + i * Math.PI / 2; ameias(...p, ...n, y); w.addEdge(...B[(i + 1) % 4], ...B[i], y, .15); if (cega) continue; BT.at(x, z).box(x + Math.sin(a) * (s / 2 + .02), y - 5.2, z + Math.cos(a) * (s / 2 + .02), .95, 1.9, .1, VAO, E14, a); BT.at(x, z).box(x + Math.sin(a) * (s / 2 + .03), y - 5.45, z + Math.cos(a) * (s / 2 + .03), 1.25, .22, .16, CANT, E14, a); }
 };
 
 // ---------- peças cor de barro
 // parapeito: [x, z, altura][], com o topo boleado; as pontas ficam fechadas
-const taipa = (P, th = .85) => {
+export const taipa = (P, th = .85) => {
   const n = P.length, D = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], q = (s, t) => { const l = Math.hypot(t[0] - s[0], t[1] - s[1]) || 1; return [-(t[1] - s[1]) / l, (t[0] - s[0]) / l]; }, u = i ? q(a, p) : q(p, b), v = i < n - 1 ? q(p, b) : u, m = [u[0] + v[0], u[1] + v[1]], l = Math.hypot(...m) || 1, k = Math.min(1.8, 2 / l); return [m[0] / l * k, m[1] / l * k]; });
   for (let i = 0; i + 1 < n; i++) {
     const p = P[i], q = P[i + 1], L = Math.hypot(q[0] - p[0], q[1] - p[1]), st = Math.max(1, Math.ceil(L / 4)), g = BT.at(p[0], p[1]), sd = hash(p[0], p[1]), dx = (q[0] - p[0]) / L, dz = (q[1] - p[1]) / L, nn = [-dz, 0, dx], mm = [dz, 0, -dx], h = th / 2, c = .17;
@@ -54,9 +54,9 @@ const arco = (ax, az, dx, dz, a = 3.35, b = 2.55, ext = 2.2, th = 1.15) => {
 };
 // nicho com empena, abóbada e uma fresta ao fundo; (nx, nz) aponta para dentro do terreiro
 export const nicho = (cx, cz, nx, nz, hw = 3.25, alt) => {
-  const l = Math.hypot(nx, nz); nx /= l; nz /= l; const tx = -nz, tz = nx, g = BT.at(cx, cz), y = alt ?? H(cx + nx, cz + nz) + .03, sd = hash(cx, cz), P = (u, d, h) => [cx + tx * u + nx * d, y + h, cz + tz * u + nz * d], aw = 1.7, sp = .95, hv = u => sp + 1.3 * Math.sqrt(Math.max(0, 1 - (u / aw) ** 2)), tp = u => lerp(3.55, 1.78, Math.min(1, Math.abs(u) / hw)), F = .45, B = -2.5, I = -2, e = (u, v) => uv(u + 9, v, 0, sd), N = [nx, 0, nz], M = [-nx, 0, -nz], SOMB = BARRO.map(c => c * .8), q = (a, b, c, d, n, col = BARRO, ea, eb, ec, ed) => g.quad(a, b, c, d, col, ea, eb, ec, ed, n);
+  const l = Math.hypot(nx, nz); nx /= l; nz /= l; const tx = -nz, tz = nx, g = BT.at(cx, cz), y = alt ?? H(cx + nx, cz + nz) + .03, sd = hash(cx, cz), P = (u, d, h) => [cx + tx * u + nx * d, y + h, cz + tz * u + nz * d], aw = 1.7, sp = .95, hv = u => sp + 1.3 * Math.sqrt(Math.max(0, 1 - (u / aw) ** 2)), tp = u => 1.78 + 1.62 * Math.min(1, .5 + .62 * Math.cos(Math.PI * Math.min(1, Math.abs(u) / hw))) * (Math.abs(u) < hw ? 1 : 0), F = .45, B = -2.5, I = -2, e = (u, v) => uv(u + 9, v, 0, sd), N = [nx, 0, nz], M = [-nx, 0, -nz], SOMB = BARRO.map(c => c * .8), q = (a, b, c, d, n, col = BARRO, ea, eb, ec, ed) => g.quad(a, b, c, d, col, ea, eb, ec, ed, n);
   const fr = (u, v, lo0, lo1, d, n, col, top = tp) => q(P(u, d, lo0), P(v, d, lo1), P(v, d, top(v)), P(u, d, top(u)), n, col, e(u, Math.max(.8, lo0)), e(v, Math.max(.8, lo1)), e(v, top(v)), e(u, top(u)));
-  fr(-hw, -aw, -1, -1, F, N); fr(aw, hw, -1, -1, F, N); for (const [a, b] of [[-hw, 0], [0, hw]]) { fr(a, b, -5, -5, B, M); q(P(a, B, tp(a)), P(b, B, tp(b)), P(b, F, tp(b)), P(a, F, tp(a)), [0, 1, 0], BARRO, e(a, 1), e(b, 1), e(b, 4), e(a, 4)); }
+  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const a = lerp(aw, hw, i / 5) * s, b = lerp(aw, hw, (i + 1) / 5) * s; fr(Math.min(a, b), Math.max(a, b), -1, -1, F, N); } for (let i = 0; i < 16; i++) { const a = -hw + hw * i / 8, b = a + hw / 8; fr(a, b, -5, -5, B, M); q(P(a, B, tp(a)), P(b, B, tp(b)), P(b, F, tp(b)), P(a, F, tp(a)), [0, 1, 0], BARRO, e(a, 1), e(b, 1), e(b, 4), e(a, 4)); }
   for (const s of [-1, 1]) { q(P(s * hw, B, -5), P(s * hw, F, -1), P(s * hw, F, tp(hw)), P(s * hw, B, tp(hw)), [tx * s, 0, tz * s], BARRO, e(0, .8), e(3, .8), e(3, 2), e(0, 2)); q(P(s * aw, I, -.1), P(s * aw, F, -.1), P(s * aw, F, sp), P(s * aw, I, sp), [-tx * s, 0, -tz * s], SOMB, e(0, .9), e(2, .9), e(2, 2), e(0, 2)); }
   const n = 12; for (let i = 0; i < n; i++) { const u = -aw * Math.cos(i / n * Math.PI), v = -aw * Math.cos((i + 1) / n * Math.PI), a = Math.PI * (i + .5) / n; fr(u, v, hv(u), hv(v), F, N); q(P(u, I, hv(u)), P(v, I, hv(v)), P(v, F, hv(v)), P(u, F, hv(u)), [tx * Math.cos(a), -Math.sin(a), tz * Math.cos(a)], SOMB, e(u, 1), e(v, 1), e(v, 3), e(u, 3)); }
   const bk = (u0, u1, lo, hi) => q(P(u0, I, lo), P(u1, I, lo), P(u1, I, hi), P(u0, I, hi), N, SOMB, e(u0, 1), e(u1, 1), e(u1, 2), e(u0, 2)); bk(-aw, -.22, -.1, 2.3); bk(.22, aw, -.1, 2.3); bk(-.22, .22, -.1, 1); bk(-.22, .22, 1.62, 2.3); q(P(-.22, I + .01, 1), P(.22, I + .01, 1), P(.22, I + .01, 1.62), P(-.22, I + .01, 1.62), N, rgb(0xdfe9f2), E14, E14, E14, E14);
@@ -118,7 +118,7 @@ function pracaVelha() {
 function castelo() {
   // panos vistos da Praça Velha, da Rua do Castelo e de dentro
   pano([[-250.9, 147.9], [-243.1, 143.1], [-239.2, 141.8], [-211.9, 149.5]], 60.5); pano([[-211.9, 149.5], [-211.2, 144], [-205.9, 145], [-208.7, 154.7], [-211.9, 149.5]], 63); pano([[-208.7, 154.7], [-186.1, 159.9], [-183.4, 153.9], [-179.6, 153.1], [-179, 157.4], [-181, 161.6], [-171.4, 167.4], [-161.8, 175.1]], 60.5);
-  pano([[-256.5, 144.8], [-265.1, 148.4], [-275.3, 165.3]], 63, true); pano([[-276.6, 172.6], [-273.7, 191], [-248.7, 227.1], [-237.8, 243.8], [-234.5, 250.2], [-235.9, 253.5]], 64.4);
+  pano([[-256.5, 144.8], [-265.1, 148.4], [-275.3, 165.3]], 63, true); pano([[-276.6, 172.6], [-273.7, 191], [-248.7, 227.1], [-237.8, 243.8], [-234.9, 249.6]], 64.4);
   pano([[-253.4, 147.6], [-229.5, 176.3], [-240.2, 192.5], [-275, 169.6]], 66.8, true, 1.3); pano([[-273.7, 191], [-241.6, 206.6], [-237.1, 198.5], [-234.8, 199.5], [-226.4, 184.8], [-206.8, 196.5]], 60);
   torre(-279.6, 169, 7.2, 67.8, .4); torre(-254.6, 142.4, 6.8, 71, .25); torre(-233.6, 184.5, 6.2, 68.5, .6);
   // muro de fora do terreiro, alto do lado do campo

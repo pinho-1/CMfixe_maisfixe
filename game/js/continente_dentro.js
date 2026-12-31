@@ -11,7 +11,7 @@
 import { THREE, Geo, rgb, lerp, clamp, damp, pick, hash, TAU } from './util.js';
 import { Sala } from './sala.js';
 import { Person, LOOK } from './actors.js';
-import { guarda, cabe, cheio } from './inventario.js';
+import { ITENS, guarda, cabe, cheio } from './inventario.js';
 import {
   Z_FUNDO, Z_FRENTE, Z_CAFE, X_ESPL, PORTA_MAIN, PORTA_DIR, PORTA_CAFE,
   H_PALA, H_TETO, ALT_PORTA, nivelContinente, texCanvas, desenhaAzulejo
@@ -66,6 +66,38 @@ const CARTA_WELLS = [
 const MAX_CESTO = 12;
 const MAX_CASA_DESPENSA = 12;
 const CARTAO_KEY = 'cmfixe_cartao_continente';
+
+const icCor = d => `<svg class="cor" viewBox="0 0 64 64" aria-hidden="true">${d}</svg>`;
+const IC = {
+  casa: icCor('<path d="M13 22h38l3 34H10z" fill="#dc1e1a" stroke="#0b0e12" stroke-width="2" stroke-linejoin="round"/><path d="M22 22v-5a10 10 0 0 1 20 0v5" fill="none" stroke="#f0d8a8" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="39" r="9" fill="#fff"/><path d="M36 35a5.5 5.5 0 1 0 0 8" fill="none" stroke="#dc1e1a" stroke-width="3.5" stroke-linecap="round"/>'),
+  peixe: icCor('<path d="M12 32c8-13 25-15 37-4l8-8v24l-8-8c-12 11-29 9-37-4z" fill="#7aa6c4" stroke="#0b0e12" stroke-width="2" stroke-linejoin="round"/><path d="M18 32c7-6 18-7 27-2" fill="none" stroke="#d4eaf6" stroke-width="2.5" stroke-linecap="round"/><circle cx="22" cy="29" r="2.4" fill="#14171a"/>'),
+  carne: icCor('<path d="M12 36c0-13 13-22 27-20 11 1 16 10 14 20-2 11-12 16-24 15-10-1-17-6-17-15z" fill="#b82824" stroke="#0b0e12" stroke-width="2"/><path d="M17 36c1-9 10-15 21-14 7 1 11 7 10 14-1 7-8 10-17 9-8-1-15-4-14-9z" fill="#d94e42"/><circle cx="36" cy="33" r="4.5" fill="#f4eee0" stroke="#0b0e12" stroke-width="1.5"/>'),
+  legumes: icCor('<rect x="11" y="28" width="42" height="24" rx="3" fill="#2a8842" stroke="#0b0e12" stroke-width="2"/><circle cx="23" cy="24" r="9" fill="#52b240" stroke="#0b0e12" stroke-width="1.8"/><circle cx="35" cy="22" r="9" fill="#e6761e" stroke="#0b0e12" stroke-width="1.8"/><circle cx="44" cy="25" r="7" fill="#d82a24" stroke="#0b0e12" stroke-width="1.8"/><path d="M15 36h34M15 44h34" stroke="#185428" stroke-width="2"/>'),
+  pizza: icCor('<path d="M32 9 54 51a38 38 0 0 1-44 0z" fill="#f0c048" stroke="#0b0e12" stroke-width="2" stroke-linejoin="round"/><path d="M13 46a35 35 0 0 0 38 0l3 5a38 38 0 0 1-44 0z" fill="#c88234" stroke="#0b0e12" stroke-width="1.8"/><circle cx="32" cy="28" r="4.2" fill="#c8241e"/><circle cx="25" cy="39" r="4.2" fill="#c8241e"/><circle cx="39" cy="38" r="4.2" fill="#c8241e"/>'),
+  vinho: icCor('<path d="M27 8h10v11l6 9v26a3 3 0 0 1-3 3H24a3 3 0 0 1-3-3V28l6-9z" fill="#26482a" stroke="#0b0e12" stroke-width="2" stroke-linejoin="round"/><rect x="27" y="6" width="10" height="5" fill="#b81e24" stroke="#0b0e12" stroke-width="1.5"/><rect x="22" y="32" width="20" height="14" fill="#f4eedc" stroke="#0b0e12" stroke-width="1.2"/><circle cx="32" cy="39" r="3.5" fill="#8c1d28"/>'),
+  cesto: icCor('<path d="M10 26h44l-5 27H15z" fill="#dc1e1a" stroke="#0b0e12" stroke-width="2" stroke-linejoin="round"/><path d="M20 26 26 12M44 26 38 12" stroke="#1e2226" stroke-width="3.5" stroke-linecap="round"/><path d="M21 34v13M32 34v13M43 34v13" stroke="#961210" stroke-width="2.6" stroke-linecap="round"/>'),
+  pagar: icCor('<circle cx="32" cy="32" r="22" fill="#2b944e" stroke="#0b0e12" stroke-width="2"/><path d="M39 22a11 11 0 1 0 0 20M21 29h14M21 35h13" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>'),
+  cartao: icCor('<rect x="8" y="16" width="48" height="32" rx="4" fill="#dc1e1a" stroke="#0b0e12" stroke-width="2"/><rect x="8" y="23" width="48" height="7" fill="#f0c028"/><rect x="14" y="35" width="14" height="7" rx="1.5" fill="#f4f2ea"/>'),
+  promo: icCor('<path d="M12 28 32 10h20v20L32 52 12 32z" fill="#f0be20" stroke="#0b0e12" stroke-width="2" stroke-linejoin="round"/><circle cx="44" cy="19" r="3" fill="#dc1e1a"/><path d="M24 38 38 24" stroke="#dc1e1a" stroke-width="3.2" stroke-linecap="round"/><circle cx="25" cy="27" r="2.6" fill="#dc1e1a"/><circle cx="37" cy="37" r="2.6" fill="#dc1e1a"/>'),
+  cafe: icCor('<path d="M14 24h28v16a12 12 0 0 1-12 12h-4a12 12 0 0 1-12-12z" fill="#f2efe6" stroke="#0b0e12" stroke-width="2"/><path d="M42 27h5a5 5 0 0 1 0 10h-5" fill="none" stroke="#f2efe6" stroke-width="3.5"/><path d="M22 18c0-3 3-3 3-6M31 18c0-3 3-3 3-6" fill="none" stroke="#e0b87a" stroke-width="2.6" stroke-linecap="round"/>'),
+  info: icCor('<circle cx="32" cy="32" r="22" fill="#2c84c8" stroke="#0b0e12" stroke-width="2"/><circle cx="32" cy="21" r="3.2" fill="#fff"/><path d="M32 29v15" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>'),
+  limpar: icCor('<circle cx="32" cy="32" r="22" fill="#c8382c" stroke="#0b0e12" stroke-width="2"/><path d="M22 22 42 42M42 22 22 42" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/>'),
+  voltar: icCor('<circle cx="32" cy="32" r="22" fill="#4a525a" stroke="#0b0e12" stroke-width="2"/><path d="M38 20 24 32l14 12" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>')
+};
+
+function iconeItem(it, secId = '') {
+  if (it.leva && ITENS[it.leva]?.icone) return ITENS[it.leva].icone;
+  if (it.cura) return ITENS.penso?.icone || IC.pagar;
+  if (it.casa) {
+    if (secId === 'peixaria') return IC.peixe;
+    if (secId === 'talho') return IC.carne;
+    if (secId === 'legumes' || secId === 'frutaria') return IC.legumes;
+    if (secId === 'congelados') return IC.pizza;
+    if (secId === 'bebidas') return IC.vinho;
+    return IC.casa;
+  }
+  return IC.cafe;
+}
 
 const fmtEuro = v => Number.isInteger(v) ? `${v} €` : `${v.toFixed(2).replace('.', ',')} €`;
 const distBox = (x, z, x0, x1, z0, z1) => Math.hypot(
@@ -2962,8 +2994,15 @@ export class Continente extends Sala {
     super.tecla(k);
   }
 
+  abreCarta(t, s, L, f) {
+    this.garanteEstilo();
+    super.abreCarta(t, s, L, f);
+    document.getElementById('cartal')?.classList.add('conti-menu');
+  }
+
   fechaCarta() {
     this._emCesto = false;
+    document.getElementById('cartal')?.classList.remove('conti-menu');
     super.fechaCarta();
   }
 
@@ -2973,26 +3012,47 @@ export class Continente extends Sala {
     this.atualizaCestoHud();
   }
 
+  // ---------- estilos do painel do cesto e barras de altura 100% uniforme nos menus do Continente
+  garanteEstilo() {
+    if (document.getElementById('cont-cesto-css')) return;
+    const st = document.createElement('style');
+    st.id = 'cont-cesto-css';
+    st.textContent =
+      '#cont-cesto-hud{position:absolute;left:22px;bottom:262px;width:min(264px,42vw);max-height:36vh;overflow:auto;' +
+      'background:#0b0d0fdb;border-left:3px solid #dc1e1a;border-radius:3px;padding:9px 12px;text-shadow:none;' +
+      'pointer-events:auto;cursor:pointer;color:#ece7da;font-family:"Barlow Condensed","Arial Narrow",sans-serif}' +
+      '#cont-cesto-hud .ch{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #ffffff22;padding-bottom:4px;margin-bottom:5px}' +
+      '#cont-cesto-hud .ch b{font-size:19px;letter-spacing:.03em;text-transform:uppercase;color:#fff}' +
+      '#cont-cesto-hud .ch span{font-size:20px;font-weight:700;color:#d9a441}' +
+      '#cont-cesto-hud .cl{display:grid;gap:3px;font-size:16px;line-height:1.15}' +
+      '#cont-cesto-hud .cr{display:flex;justify-content:space-between;gap:8px}' +
+      '#cont-cesto-hud .cr i{font-style:normal;color:#ffffffb8;white-space:nowrap}' +
+      '#cont-cesto-hud .cf{margin-top:6px;padding-top:4px;border-top:1px solid #ffffff1a;font-size:14px;color:#ffffff99}' +
+      '.touch #cont-cesto-hud{top:238px;bottom:auto;width:min(220px,46vw)}' +
+      '#cartal.conti-menu button,#cartal.conti-menu.densa button,#cartal.conti-menu button.ic,#cartal.conti-menu.densa button.ic{' +
+      'grid-template-columns:20px 40px minmax(0,1fr) auto;grid-template-rows:1fr 1fr;column-gap:9px;row-gap:1px;' +
+      'height:56px;min-height:56px;max-height:56px;padding:6px 14px;align-items:center;box-sizing:border-box}' +
+      '#cartal.conti-menu button i{grid-column:1;grid-row:1/3;align-self:center}' +
+      '#cartal.conti-menu button svg,#cartal.conti-menu.densa button svg{' +
+      'width:34px;height:34px;grid-column:2;grid-row:1/3;justify-self:center;align-self:center;display:block}' +
+      '#cartal.conti-menu button svg:not(.cor){fill:currentColor}' +
+      '#cartal.conti-menu button svg .t{fill:none;stroke:#14171a;stroke-width:1.6}' +
+      '#cartal.conti-menu button.on svg .t{stroke:#fff}' +
+      '#cartal.conti-menu button span,#cartal.conti-menu.densa button span{' +
+      'grid-column:3;grid-row:1;font-size:18.5px;font-weight:700;line-height:1.1;align-self:end;' +
+      'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '#cartal.conti-menu button small,#cartal.conti-menu.densa button small{' +
+      'grid-column:3;grid-row:2;font-size:13.5px;line-height:1.1;opacity:.75;align-self:start;' +
+      'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '#cartal.conti-menu button b,#cartal.conti-menu.densa button b{' +
+      'grid-column:4;grid-row:1/3;font-size:19px;white-space:nowrap;align-self:center}';
+    document.head.append(st);
+  }
+
   // ---------- painel lateral em tempo real com os artigos no cesto (visível sem sair do corredor!)
   criaCestoHud() {
     if (this._cestoEl) return this._cestoEl;
-    if (!document.getElementById('cont-cesto-css')) {
-      const st = document.createElement('style');
-      st.id = 'cont-cesto-css';
-      st.textContent =
-        '#cont-cesto-hud{position:absolute;left:22px;bottom:262px;width:min(264px,42vw);max-height:36vh;overflow:auto;' +
-        'background:#0b0d0fdb;border-left:3px solid #dc1e1a;border-radius:3px;padding:9px 12px;text-shadow:none;' +
-        'pointer-events:auto;cursor:pointer;color:#ece7da;font-family:"Barlow Condensed","Arial Narrow",sans-serif}' +
-        '#cont-cesto-hud .ch{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #ffffff22;padding-bottom:4px;margin-bottom:5px}' +
-        '#cont-cesto-hud .ch b{font-size:19px;letter-spacing:.03em;text-transform:uppercase;color:#fff}' +
-        '#cont-cesto-hud .ch span{font-size:20px;font-weight:700;color:#d9a441}' +
-        '#cont-cesto-hud .cl{display:grid;gap:3px;font-size:16px;line-height:1.15}' +
-        '#cont-cesto-hud .cr{display:flex;justify-content:space-between;gap:8px}' +
-        '#cont-cesto-hud .cr i{font-style:normal;color:#ffffffb8;white-space:nowrap}' +
-        '#cont-cesto-hud .cf{margin-top:6px;padding-top:4px;border-top:1px solid #ffffff1a;font-size:14px;color:#ffffff99}' +
-        '.touch #cont-cesto-hud{top:238px;bottom:auto;width:min(220px,46vw)}';
-      document.head.append(st);
-    }
+    this.garanteEstilo();
     const hud = document.getElementById('hud');
     if (!hud) return null;
     const el = document.createElement('div');
@@ -3248,7 +3308,7 @@ export class Continente extends Sala {
     return '';
   }
 
-  // ---------- menu de apanhar artigos numa secção (sem imagens, só texto limpo)
+  // ---------- menu de apanhar artigos numa secção (com ícones alinhados e altura uniforme)
   abreSeccao(secId, volta = null) {
     this._emCesto = false;
     const sec = SECCOES[secId];
@@ -3261,6 +3321,7 @@ export class Continente extends Sala {
         p: preco,
         pt: `Apanhar · ${preco} €`,
         d: it.d,
+        ic: iconeItem(it, secId),
         _item: it
       };
     });
@@ -3270,11 +3331,12 @@ export class Continente extends Sala {
         p: 0,
         pt: 'Tecla B',
         d: 'Os artigos do cesto só podem ser usados após pagar na caixa',
+        ic: IC.cesto,
         _verCesto: true
       });
     }
     if (volta) {
-      lista.push({ n: 'Voltar', p: 0, pt: '←', d: 'Regressar ao menu anterior', _voltar: true });
+      lista.push({ n: 'Voltar', p: 0, pt: '←', d: 'Regressar ao menu anterior', ic: IC.voltar, _voltar: true });
     }
     const subTxt = () => {
       const base = isPromo ? `${sec.sub} · PROMOÇÃO DO DIA` : sec.sub;
@@ -3304,6 +3366,7 @@ export class Continente extends Sala {
       p: preco,
       d: item.d,
       sec: sec.nome,
+      secId,
       leva: item.leva || null,
       casa: item.casa || 0,
       promo: preco < item.p
@@ -3334,6 +3397,7 @@ export class Continente extends Sala {
       p: it.p,
       pt: `Retirar · ${it.p} €`,
       d: `${it.sec} · ${it.casa ? 'vai p/ Despensa da Casita' : 'vai p/ Inventário (1–8)'} · por pagar`,
+      ic: iconeItem(it, it.secId),
       _idx: idx
     }));
     lista.push({
@@ -3341,10 +3405,11 @@ export class Continente extends Sala {
       p: 0,
       pt: 'Esvaziar',
       d: 'Pousa tudo nas prateleiras e sai sem alarme',
+      ic: IC.limpar,
       _esvaziar: true
     });
     if (volta) {
-      lista.push({ n: 'Voltar', p: 0, pt: '←', d: 'Regressar ao menu anterior', _voltar: true });
+      lista.push({ n: 'Voltar', p: 0, pt: '←', d: 'Regressar ao menu anterior', ic: IC.voltar, _voltar: true });
     }
     if (prev) prev.i = Math.max(0, Math.min(sel, lista.length - 1));
     this.abreCarta(
@@ -3478,6 +3543,7 @@ export class Continente extends Sala {
         p: 0,
         pt: 'Grátis',
         d: 'Acumula 10% em saldo em TODAS as compras e desconta nas caixas!',
+        ic: IC.cartao,
         _aderir: true
       });
     } else {
@@ -3486,6 +3552,7 @@ export class Continente extends Sala {
         p: 0,
         pt: `Poupado: ${fmtEuro(this.cartao.poupado)}`,
         d: 'Desconta euros inteiros ao pagar o cesto nas caixas ou Well\'s',
+        ic: IC.cartao,
         _infoCartao: true
       });
     }
@@ -3494,6 +3561,7 @@ export class Continente extends Sala {
       p: 0,
       pt: '-30% nas prateleiras',
       d: `Vai às prateleiras de ${promoSec.nome} para aproveitar o desconto de hoje!`,
+      ic: IC.promo,
       _promo: true
     });
     if (this.cesto.length) {
@@ -3502,6 +3570,7 @@ export class Continente extends Sala {
         p: 0,
         pt: `${this.totalCesto()} €`,
         d: 'Retira artigos ou esvazia o cesto antes de sair',
+        ic: IC.cesto,
         _cesto: true
       });
     }
@@ -3510,6 +3579,7 @@ export class Continente extends Sala {
       p: 0,
       pt: 'Falar',
       d: 'Dicas sobre as secções, Well\'s e Cafetaria',
+      ic: IC.info,
       _falar: true
     });
 
@@ -3554,7 +3624,8 @@ export class Continente extends Sala {
   abreCafe() {
     this._emCesto = false;
     const G = this.G, P = G.P;
-    this.abreCarta('Cafetaria Continente Bom Dia', 'Ao balcão', CARTA_CAFE, i => {
+    const listaCafe = CARTA_CAFE.map(q => ({ ...q, ic: q.leva ? iconeItem(q) : IC.cafe }));
+    this.abreCarta('Cafetaria Continente Bom Dia', 'Ao balcão', listaCafe, i => {
       if (i.leva) {
         const antes = G.money;
         const ganho = this.cartao.ativo ? Math.round(i.p * 10) / 100 : 0;
@@ -3594,6 +3665,7 @@ export class Continente extends Sala {
           p: finalP,
           pt: finalP > 0 ? `${finalP} € (-${desc} €)` : `Grátis (-${desc} €)`,
           d: `Usa ${desc} € do teu saldo Cartão Continente (total original ${total} €)`,
+          ic: IC.cartao,
           _pagarCesto: true,
           _usarCartao: true
         });
@@ -3603,6 +3675,7 @@ export class Continente extends Sala {
         p: total,
         pt: `${total} €`,
         d: this.cartao.ativo ? 'Paga tudo e acumula +10% no Cartão Continente' : 'Transfere os artigos do cesto para o inventário / Casita',
+        ic: IC.pagar,
         _pagarCesto: true,
         _usarCartao: false
       });
@@ -3611,13 +3684,14 @@ export class Continente extends Sala {
         p: 0,
         pt: `${this.cesto.length} itens`,
         d: 'Consulta o que apanhaste ou remove artigos antes de pagar',
+        ic: IC.cesto,
         _verCesto: true
       });
     }
 
-    // Mantém TODAS as opções diretas atuais das caixas intactas (sem imagens)
+    // Mantém TODAS as opções diretas atuais das caixas intactas (com ícones uniformes!)
     for (const q of CARTA_CAIXA) {
-      lista.push({ ...q });
+      lista.push({ ...q, ic: iconeItem(q) });
     }
     // Acesso rápido ao expositor de impulso encostado à caixa
     lista.push({
@@ -3625,6 +3699,7 @@ export class Continente extends Sala {
       p: 0,
       pt: 'Ver',
       d: 'Chocolates, pastilhas, latas energéticas e batatas em tubo',
+      ic: ITENS.chocolate.icone,
       _impulso: true
     });
 
@@ -3681,6 +3756,7 @@ export class Continente extends Sala {
           p: finalP,
           pt: finalP > 0 ? `${finalP} € (-${desc} €)` : `Grátis (-${desc} €)`,
           d: `Usa ${desc} € do Cartão Continente no pagamento do cesto`,
+          ic: IC.cartao,
           _pagarCesto: true,
           _usarCartao: true
         });
@@ -3690,6 +3766,7 @@ export class Continente extends Sala {
         p: total,
         pt: `${total} €`,
         d: 'Paga os artigos apanhados nas prateleiras aqui no balcão Well\'s',
+        ic: IC.pagar,
         _pagarCesto: true,
         _usarCartao: false
       });
@@ -3698,13 +3775,14 @@ export class Continente extends Sala {
         p: 0,
         pt: `${this.cesto.length} itens`,
         d: 'Consulta ou retira artigos do cesto',
+        ic: IC.cesto,
         _verCesto: true
       });
     }
 
-    // Mantém TODAS as opções diretas atuais da Well's intactas (sem imagens)
+    // Mantém TODAS as opções diretas atuais da Well's intactas (com ícones uniformes!)
     for (const q of CARTA_WELLS) {
-      lista.push({ ...q });
+      lista.push({ ...q, ic: iconeItem(q) });
     }
 
     const sub = this.cesto.length ? `Saúde e bem-estar · ${this.resumoCesto()}` : 'Saúde e bem-estar';

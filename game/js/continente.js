@@ -16,6 +16,52 @@ export const CONTINENTE = {
   continente: { skip: 1, open: 1, nof: [0, 1, 2, 3, 4] }
 };
 
+// Corrige dados base do mapa à volta do Continente antes de construir estradas e áreas:
+// 1) Remove o polígono sobredimensionado de estacionamento (Area #19) que invadia passeios, relvado e árvores junto à rotunda
+// 2) Converte as estradas de acesso/circulação do Continente de paralelos (surf=1) / asfalto velho (surf=5) para estrada de asfalto liso normal (surf=0)
+export function preparaContinente(T) {
+  const dec = r => {
+    const o = []; let x = 0, z = 0;
+    for (let i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; o.push([x / T.q + T.x0, z / T.q + T.z0]); }
+    return o;
+  };
+  if (Array.isArray(T.areas)) {
+    T.areas = T.areas.filter(a => {
+      if (a[0] !== 10 || !a[1]) return true;
+      const pts = dec(a[1]);
+      if (!pts.length) return true;
+      const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+      const mz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+      return !(mx > -445 && mx < -380 && mz > -335 && mz < -250);
+    });
+  }
+  if (Array.isArray(T.roads)) {
+    for (const r of T.roads) {
+      if (r[2] !== 'service' || !Array.isArray(r[7])) continue;
+      const P = r[7];
+      let perto = false, tudoDentroParque = true;
+      for (let i = 0; i < P.length; i += 2) {
+        const x = P[i] / 10, z = P[i + 1] / 10;
+        if (x > -450 && x < -382 && z > -326 && z < -236) perto = true;
+        if (!(x > -438 && x < -392 && z > -325 && z < -270)) tudoDentroParque = false;
+      }
+      if (!perto) continue;
+      r[8] = 0; // asfalto liso normal (sem paralelos!)
+      r[9] = tudoDentroParque ? 0x65666a : 0x827f7b;
+    }
+  }
+  if (Array.isArray(T.nivel)) {
+    for (const nv of T.nivel) {
+      if (nv[0] !== 1 || !nv[2]) continue;
+      const pts = dec(nv[2]);
+      if (pts.length && pts[0][0] > -425 && pts[0][0] < -405 && pts[0][1] > -242 && pts[0][1] < -225) {
+        nv[0] = 0;
+        nv[1] = 0x827f7b;
+      }
+    }
+  }
+}
+
 // Dimensões partilhadas (em metros, no referencial da fachada F[4]: x da esquerda SE para a direita NW, z positivo para fora)
 export const Z_FUNDO = -42.8;
 export const Z_FRENTE = -1.6;
@@ -702,10 +748,12 @@ export function continenteFora(w0) {
     const TINTA_B = rgb(0xd8dada);
     const asfAt = () => ({ aA: [0, 0, 99, 0], aK: 0 });
 
-    // 8a. Cobre o polígono principal do parque (Area10 #19) com o mesmo asfalto liso uniforme (sem riscas desalinhadas do shader!)
+    // 8a. Tapete de asfalto liso ESTRITAMENTE dentro dos limites reais do parque sob os toldos
+    // (sem invadir passeios, lancis, árvores nem o relvado da rotunda!)
     chao([
-      [-413.0, -268.0], [-441.0, -314.0], [-436.0, -322.0], [-412.0, -331.0],
-      [-392.0, -322.0], [-386.0, -300.0], [-388.0, -270.0], [-402.0, -256.0]
+      [-440.2, -313.2], [-437.4, -315.4], [-419.8, -324.4], [-416.2, -323.5],
+      [-408.5, -310.8], [-403.5, -303.6], [-399.8, -297.6], [-392.4, -285.8],
+      [-392.0, -282.8], [-392.5, -273.6], [-403.8, -265.2], [-413.0, -270.0]
     ], 0, ASF_COR, 0.060, asfAt);
 
     // 8b. Marcas brancas consistentes (0,11 m x 2,55 m x 5,0 m) exatamente alinhadas sob os 4 toldos de largos.js!

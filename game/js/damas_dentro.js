@@ -35,7 +35,7 @@ export class DamasBar extends Sala {
   }
   paredes() {
     const { w, FL } = this, A = (x0, z0, x1, z1, topo = 6.3, base = -9, th = .05) => { const e = w.addEdge(...this.mundo(x0, z0), ...this.mundo(x1, z1), FL + topo, th); if (e) e.bot = FL + base; return e || {}; }, L = this.F.L, zp = -REC - .1, [a, c] = PORTA;
-    A(0, -12.2, 0, -REC); A(0, zp, a - .1, zp, 6.3, -9, .1); A(c + .1, zp, U1, zp, 6.3, -9, .1); A(a - .15, zp, c + .15, zp, 6.3, 2.12, .1); A(a, zp + .02, c, zp + .02, 2.1).largo = .325; this.tranca = A(a, zp + .06, c, zp + .06, 2.1, -9, .02); A(U1 + .06, -REC - .1, U1 + .06, 0, 6.3, -9, .06); A(U1, -.1, L, -.1, 6.3, -9, .1);
+    A(0, -12.2, 0, -REC); A(0, zp, a - .15, zp, 6.3, -9, .1); A(c + .15, zp, U1, zp, 6.3, -9, .1); A(a - .15, zp, c + .15, zp, 6.3, 2.12, .1); A(a, zp + .02, c, zp + .02, 2.1).largo = .325; this.tranca = A(a, zp + .06, c, zp + .06, 2.1, -9, .02); A(U1 + .06, -REC - .1, U1 + .06, 0, 6.3, -9, .06); A(U1, -.1, L, -.1, 6.3, -9, .1);
     A(X0, ZR, X0, ZF, 3); A(X1, ZS, X1, ZF, 3); A(X0, ZF, X1, ZF, 3);
     A(BAL[1] - .1, BAL[2], BAL[1] - .1, BAL[3], 1.1, -9, .12); A(X0, BAL[3] - .06, BAL[1], BAL[3] - .06, 1.1); A(BAL[0], BAL[2], BAL[0], BAL[3], 1.1); A(PALCO[0], PALCO[2], PALCO[1], PALCO[2], PALCO[3] - .02); A(PALCO[0], PALCO[2], PALCO[0], ZF, PALCO[3] - .02); A(PALCO[1], PALCO[2], PALCO[1], ZF, PALCO[3] - .02);
     for (const [x, z, X, Z, h, r] of this.moveis) A(x, z, X, Z, h, -9, r);
@@ -109,7 +109,9 @@ export class DamasBar extends Sala {
   passo(dt) {
     const G = this.G, P = G.P, F = this.F, f = G.focus(), d = Math.hypot(f.x - F.mx, f.z - F.mz); for (const o of this.folhas) for (const q of o) q.visible = d < 120; this.vivo.visible = d < 45; const antes = this.nivel; this.nivel = G.dentro ? 0 : this.zona(P); this.trava = 99; this.musica(d); if (d > 60) return; this.letras(dt, d);
     const gente = [G.dentro || G.mont ? null : P, ...G.peds.filter(p => p.pose !== 'down' && (p.st === 'cop' || p.st === 'fight' || this.zona(p))), ...G.online.list].filter(p => p && p.y < this.FL + 2).map(p => { const [x, z] = this.local(p); return { p, x, z, eu: p === P }; }), som = (k, v) => G.snd.sfx(k, v), aberto = this.aberto; this.tranca.top = aberto || this.nivel ? -1e4 : this.FL + 2.1; if (!aberto) for (let i = gente.length; i--;) if (gente[i].z > -REC - .1 && !gente[i].p.ladoPorta) gente.splice(i, 1);
-    for (const q of this.ruas) { q.passo(dt, gente, som); this.trava = Math.min(this.trava, q.trava); } if (P.agarraPorta && (P.pose === 'down' || G.dentro)) P.agarra = P.agarra2 = P.agarraPorta = null;
+    for (const q of this.ruas) { q.passo(dt, gente, som);
+    // a porta é estreita: quem vai a passar é levado para o meio do vão, em vez de ficar preso na ombreira
+    { const e = gente.find(q => q.eu), zp = -REC - .1, m = (PORTA[0] + PORTA[1]) / 2; if (e && P.anim > .35 && Math.abs(e.z - zp) < .95 && Math.abs(e.x - m) < .62) { const f = (m - e.x) * (1 - Math.exp(-9 * dt)); P.x += this.F.dx * f; P.z += this.F.dz * f; } } this.trava = Math.min(this.trava, q.trava); } if (P.agarraPorta && (P.pose === 'down' || G.dentro)) P.agarra = P.agarra2 = P.agarraPorta = null;
     if (!antes && this.nivel && !(G.time - (this.olaT ?? -99) < 45) && !G.stars) { this.olaT = G.time; G.bubble(`${G.ola()}! ${pick(['Bem-vindo ao Damas Bar.', 'Hoje há cabaré no palco.', 'Escolhe uma mesa, está à vontade.'])}`, this.dona); } if (antes && !this.nivel) { this.fechaCarta(); if (P.pose === 'dance') P.setPose(null); }
     if (d > 45) return; const t = G.time, b = t * TEMPO / 60, bt = 1 - (b % 1), k = Math.floor(b);
     // palco: coreografia a três, todas no mesmo compasso. Oito tempos em cada desenho (triângulo, linha, diagonal, roda) e uma volta em cadeia no fim de cada um

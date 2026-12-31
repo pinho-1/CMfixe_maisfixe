@@ -26,7 +26,7 @@ export function street(w) {
   const vias = new Map(), lisos = T.areas.filter(a => a[0] === 5).map(a => a.slice(1).map(q => w.dec(q))), cel = v => Math.floor(v / 16);
   for (const r of w.roads) if (r.drive && r.cls !== 'track') for (let i = 1; i < r.pts.length; i++) { const a = r.pts[i - 1], b = r.pts[i], m = r.w / 2, s = [a.x, a.z, b.x, b.z, m]; for (let u = cel(Math.min(a.x, b.x) - m); u <= cel(Math.max(a.x, b.x) + m); u++) for (let v = cel(Math.min(a.z, b.z) - m); v <= cel(Math.max(a.z, b.z) + m); v++) { const k = u + ',' + v; let l = vias.get(k); if (!l) vias.set(k, l = []); l.push(s); } }
   const naVia = (x, z, f = .06) => (vias.get(cel(x) + ',' + cel(z)) || []).some(([ax, az, bx, bz, m]) => { const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(ax + dx * t - x, az + dz * t - z) < m + f; }) || lisos.some(R => w.inPoly(x, z, R[0]) && !R.slice(1).some(P => w.inPoly(x, z, P)));
-  w.naRua = naVia; const free = (x, z, r = .3) => !w.push(x, z, r).n && !naVia(x, z);
+  w.naRua = naVia; const free = (x, z, r = .3) => !(w.livres || []).some(P => w.inPoly(x, z, P)) && !w.push(x, z, r).n && !naVia(x, z);
   const N = w.names, main = r => ({ primary: 5, secondary: 4, tertiary: 3, residential: 2, unclassified: 2 })[r.cls] || 1, drv = r => r.drive && r.cls !== 'track';
 
   // ---------- placas com o nome da rua em cada cruzamento

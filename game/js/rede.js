@@ -1,4 +1,4 @@
-// Ligação entre jogadores. Há dois caminhos com as mesmas funções: na página do Claude usa-se a sala que ela oferece; no site, os browsers ligam-se diretamente uns aos outros (WebRTC, com a biblioteca Trystero) e não é preciso servidor.
+// Ligação entre jogadores. Há três caminhos com as mesmas funções: na página do Claude usa-se a sala que ela oferece; quando o jogo vem do servidor do grupo (pasta servidor/), liga-se a ele por WebSocket; no site, os browsers ligam-se diretamente uns aos outros (WebRTC, com a biblioteca Trystero) e não é preciso servidor.
 // O átrio serve só para mostrar no menu que salas há e quanta gente têm. Cada sala tem a sua ligação à parte.
 const APP = 'rafaelvictorino04.github.io/CMfixe', ATRIO = 'atrio-2';
 const num = v => typeof v === 'number' && isFinite(v);
@@ -34,8 +34,46 @@ class Direta {
   }
 }
 
+// Pelo servidor do grupo: cada jogador tem uma ligação WebSocket e o servidor reenvia as mensagens aos outros da sala.
+// O servidor guarda o último estado de cada jogador, manda-o a quem entra e junta os estados novos num só envio a cada 50 ms (os de quem está longe, menos vezes).
+// A voz continua direta entre jogadores; só a negociação passa por aqui.
+class PeloServidor {
+  constructor(url) { this.url = url; this.f = null; this.meu = null; this.k = null; }
+  static testa(url) { return new Promise(r => { let w; try { w = new WebSocket(url); } catch { return r(false); } const t = setTimeout(() => { const ok = w.readyState === 1; try { w.close(1000); } catch { } r(ok); }, 4000); w.onopen = () => { clearTimeout(t); w.close(1000); r(true); }; w.onerror = () => { clearTimeout(t); r(false); }; }); }
+  abre() {
+    if (this.w) return; const w = this.w = new WebSocket(this.url), manda = o => { if (w.readyState === 1) w.send(JSON.stringify(o)); };
+    w.onopen = () => { manda({ t: 'atrio' }); if (this.meu) manda({ t: 'anuncia', d: this.meu }); };
+    w.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m?.t === 'salas' && Array.isArray(m.L)) this.f?.(junta(m.L, false)); };
+    w.onclose = () => { if (this.w !== w) return; this.w = null; if (!this.f && !this.meu) return; this.f?.([]); setTimeout(() => { if (!this.w && (this.f || this.meu)) this.abre(); }, 3000); };
+  }
+  fecha() { const w = this.w; this.w = null; try { w?.close(1000); } catch { } }
+  ouve(f) { this.f = f; this.abre(); f([]); return () => { this.f = null; if (!this.meu) this.fecha(); }; }
+  anuncia(d) { const k = d ? JSON.stringify(d) : null; if (k === this.k) return; this.k = k; this.meu = d || null; if (!d && !this.f) return this.fecha(); this.abre(); if (this.w.readyState === 1) this.w.send(JSON.stringify({ t: 'anuncia', d: this.meu })); }
+  entra(c, f, fim, onMsg, onStream, onVoz) {
+    return new Promise((ok, mal) => {
+      const w = new WebSocket(this.url), L = new Map(), P = new Set(), diz = () => f([...L].map(([id, s]) => ({ id, s }))), manda = o => { if (w.readyState === 1) w.send(JSON.stringify(o)); };
+      let eu = '', aberta = false, saiu = false; const t = setTimeout(() => { if (!aberta) { try { w.close(); } catch { } mal(new Error('O servidor não respondeu.')); } }, 8000);
+      const api = { envia: d => manda({ t: 'e', d }), msg: (d, alvo) => manda({ t: 'm', d, a: alvo }), voz: (d, alvo) => manda({ t: 'v', d, a: alvo }), addStream: () => Promise.resolve(), removeStream: () => { }, primeiro: () => !!eu && [...P].every(p => eu < p), eu: () => eu, sai: () => { saiu = true; try { w.close(1000); } catch { } return Promise.resolve(); } };
+      w.onopen = () => manda({ t: 'entra', c });
+      w.onmessage = e => {
+        let m; try { m = JSON.parse(e.data); } catch { return; } if (!m || typeof m !== 'object') return; const de = typeof m.de === 'string' ? m.de : '';
+        if (m.t === 'ola') { eu = String(m.id || ''); for (const p of Array.isArray(m.peers) ? m.peers : []) { if (typeof p?.id !== 'string') continue; P.add(p.id); if (p.s && typeof p.s === 'object') L.set(p.id, p.s); } aberta = true; clearTimeout(t); ok(api); diz(); }
+        else if (m.t === 'entrou' && typeof m.id === 'string') P.add(m.id);
+        else if (m.t === 'saiu') { P.delete(m.id); if (L.delete(m.id)) diz(); }
+        else if (m.t === 'E' && Array.isArray(m.L)) { let n = 0; for (const q of m.L) if (Array.isArray(q) && typeof q[0] === 'string' && q[1] && typeof q[1] === 'object') { P.add(q[0]); L.set(q[0], q[1]); n++; } if (n) diz(); }   // estados novos dos outros, juntos pelo servidor
+        else if (m.t === 'e' && de && m.d && typeof m.d === 'object') { P.add(de); L.set(de, m.d); diz(); }
+        else if (m.t === 'm' && de && m.d && typeof m.d === 'object') onMsg?.(de, m.d);
+        else if (m.t === 'v' && de && m.d && typeof m.d === 'object') onVoz?.(de, m.d);
+      };
+      w.onclose = e => { clearTimeout(t); if (saiu) return; const code = e.code === 4003 ? 'not_permitted' : 'closed'; if (!aberta) return mal(Object.assign(new Error('O servidor recusou a ligação.'), { code })); L.clear(); P.clear(); fim(code); };
+    });
+  }
+}
+
+// servidor do grupo (pasta servidor/ no repositório de quem o corre). O jogo liga-se a ele em qualquer site; se não responder em 4 segundos, liga-se diretamente aos outros. Com ?p2p no endereço, salta-se o servidor.
+const SERVIDOR = 'https://server.tailaad751.ts.net/rede';
 // devolve a ligação, ou null se aqui não se puder jogar com outros
 let pronta; export const liga = () => pronta ||= (async () => {
-  try { if (window.claude?.use) { const r = await window.claude.use('room'); return r ? new PelaPagina(r) : null; } if (!window.RTCPeerConnection || !window.WebSocket || !crypto?.subtle) return null; return new Direta(await import('../lib/trystero.min.js')); } catch (e) { console.warn('Sem ligação a outros jogadores.', e); return null; }
+  try { if (window.claude?.use) { const r = await window.claude.use('room'); return r ? new PelaPagina(r) : null; } const srv = !/[?&]p2p(=|&|$)/.test(location.search) && (window.__servidor || SERVIDOR); if (srv && window.WebSocket) { const u = new URL(srv, location.href); u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:'; if (await PeloServidor.testa(u.href)) return new PeloServidor(u.href); console.warn('O servidor do jogo não respondeu: a ligar diretamente aos outros jogadores.'); } if (!window.RTCPeerConnection || !window.WebSocket || !crypto?.subtle) return null; return new Direta(await import('../lib/trystero.min.js')); } catch (e) { console.warn('Sem ligação a outros jogadores.', e); return null; }
 })();
 export const naPagina = () => !!window.claude?.use;

@@ -64,7 +64,7 @@ export class Caca extends Sala {
     const { w, F, FL } = this, H = w.H; w.H = (X, Z, y) => { const a = X - F.mx, b = Z - F.mz; if (a * a + b * b > 90) return H(X, Z, y); const [x, z] = this.local({ x: X, z: Z }); if (this.dentroDe(x, z)) return FL; if (z > -.02 && z < .5) for (const [p, q] of PORTAS) if (x > p - .05 && x < q + .05) return Math.max(H(X, Z, y), lerp(FL, H(X, Z, y), clamp((z - .1) / .4, 0, 1))); return H(X, Z, y); };
   }
   paredes() {
-    const { w, FL } = this, A = (x0, z0, x1, z1, topo = 6.5, base = -9, th = .05) => { const e = w.addEdge(...this.mundo(x0, z0), ...this.mundo(x1, z1), FL + topo, th); if (e) e.bot = FL + base; return e || {}; }; for (const e of w.ocas || []) e.top = -Infinity;
+    const { w, FL } = this, A = (x0, z0, x1, z1, topo = 6.5, base = -9, th = .05) => { const e = w.addEdge(...this.mundo(x0, z0), ...this.mundo(x1, z1), FL + topo, th); if (e) e.bot = FL + base; return e || {}; }; for (const e of w.ocas || []) w.abate(e);
     let u = 0; for (const [a, b] of PORTAS) { A(u ? u + .08 : 0, -.1, a - .08, -.1, 6.5, -9, .08); u = b; } A(u + .08, -.1, 8.2, -.1, 6.5, -9, .08); A(PORTAS[0][0] - .1, -.1, PORTAS[1][1] + .1, -.1, 6.5, ALT + .1, .1); for (const [a, b] of PORTAS) A(a, -.05, b, -.05, ALT).largo = .325;
     A(0, 0, -1.37, -11.64); A(8.24, 0, 6.48, -12.13); A(-1.37, -11.64, 6.48, -12.13); A(esq(ZF), ZF, dir(ZF), ZF);
     A(XC[0], 0, XC[0], XC[2]); A(XC[1], 0, XC[1], XC[2]); A(XC[0], XC[2], XC[1], XC[2]);   // a escada da casa

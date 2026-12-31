@@ -25,11 +25,13 @@ import { relevoSebastiao, acabaSebastiao } from './saosebastiao.js';
 import { preparaZeca, relevoZeca, acabaZeca } from './zecaafonso.js';
 import { preparaMuseus } from './museus.js';
 import { preparaPorta, relevoPorta, acabaPorta } from './portavila.js';
+import { preparaQuartel, acabaQuartel } from './quartel.js';
 import { preparaConvento } from './convento.js';
 import { preparaCantos } from './cantos.js';
 import { preparaContinente } from './continente.js';
 import { preparaSaude } from './saude.js';
 import { preparaJulius } from './julius.js';
+import { preparaMobilaria } from './mobilaria.js';
 import { preparaAvenida, acabaAvenida } from './avenida.js';
 import { preparaIberica } from './iberica.js';
 import { preparaCafetariaJ } from './cafetariaj.js';
@@ -54,7 +56,7 @@ export async function loadWorld(scene, onp, small = false) {
   const tex = await new THREE.TextureLoader().loadAsync('data/ground.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const tick = () => new Promise(r => setTimeout(r, 0)); await tick();
   const { x0, z0, size, n: N } = T, CELULA = size / N, CELL = CELULA, hh = Float32Array.from(T.h, v => v / 50);
-  limpa(T); preparaB5(T); preparaFabricas(T); preparaGarrancho(T); preparaJulius(T); preparaAvenida(T); preparaIberica(T); preparaCafetariaJ(T); preparaCamelo(T); preparaLar(T); preparaCoracao(T); preparaAlameda(T); preparaCultural(T); preparaParque(T); preparaMiranda(T); preparaZeca(T); preparaMuseus(T); preparaPorta(T); preparaConvento(T); preparaCantos(T); preparaContinente(T); preparaSaude(T); relevoPorta(hh, N, x0, z0, CELL); relevoMiranda(hh, N, x0, z0, CELL); relevoSebastiao(hh, N, x0, z0, CELL); relevoZeca(hh, N, x0, z0, CELL); const parque = relevoParque(hh, N, x0, z0, CELL), malha = relevo(hh, N, x0, z0, CELL); relevoFabricas(malha, N, x0, z0, CELL);
+  limpa(T); preparaB5(T); preparaFabricas(T); preparaGarrancho(T); preparaJulius(T); preparaMobilaria(T); preparaAvenida(T); preparaIberica(T); preparaCafetariaJ(T); preparaCamelo(T); preparaLar(T); preparaCoracao(T); preparaAlameda(T); preparaCultural(T); preparaParque(T); preparaMiranda(T); preparaZeca(T); preparaMuseus(T); preparaPorta(T); preparaQuartel(T); preparaConvento(T); preparaCantos(T); preparaContinente(T); preparaSaude(T); relevoPorta(hh, N, x0, z0, CELL); relevoMiranda(hh, N, x0, z0, CELL); relevoSebastiao(hh, N, x0, z0, CELL); relevoZeca(hh, N, x0, z0, CELL); const parque = relevoParque(hh, N, x0, z0, CELL), malha = relevo(hh, N, x0, z0, CELL); relevoFabricas(malha, N, x0, z0, CELL);
   // muros, portões e anexos entre casas (tapa.py): os espaços que o mapa deixava vazios
   for (const [k, ...c] of T.tapa || []) if (k === 'b') T.b.push([3, c[0], 0, '2000', c[1], [-1, 0, 0, 0]]); else (k === 'm' ? T.gw : T.gates).push(c);
   T.shops.push(...T.novas || []); cafesPorNome(T); preparaCaia(T); preparaNorte(T); if (NORTE.on) SPEC[NORTE.b0 + NORTE.J.damas] = DAMAS;
@@ -111,6 +113,8 @@ export async function loadWorld(scene, onp, small = false) {
   const cimo = (e, t) => e.tel.y([e.ax + e.dx * t, e.az + e.dz * t]);   // altura do telhado por cima da parede e, a t metros do começo
   // Empurra um círculo para fora das paredes. Devolve a normal do último contacto.
   const hit = { n: 0, x: 0, z: 0, px: 0, pz: 0 };
+  // tira uma parede do caminho (casas com interior). O telhado também sai: uma parede com telhado trava pela altura dele, e não por e.top
+  w.abate = e => { e.top = -Infinity; e.tel = null; };
   w.push = (x, z, r, y = -1e9) => {
     hit.n = 0; hit.px = x; hit.pz = z; const a = grid.get(key(ids(x), ids(z))); if (!a) return hit;
     for (const e of a) {
@@ -322,7 +326,7 @@ export async function loadWorld(scene, onp, small = false) {
   // --- casas, edifícios próprios de Campo Maior e mobiliário das ruas
   await houses(w, tick, SPEC); onp(.68, 'A erguer o castelo e a Matriz'); await tick();
   mobilia(w); places(w); onp(.78, 'A pendurar placas e letreiros'); await tick();
-  street(w); acabaB5(); acabaFabricas(); acabaGarrancho(); acabaAvenida(); acabaCultural(); acabaParque(); acabaMiranda(); acabaSebastiao(); acabaZeca(); acabaPorta(); await tick();
+  street(w); acabaB5(); acabaFabricas(); acabaGarrancho(); acabaAvenida(); acabaCultural(); acabaParque(); acabaMiranda(); acabaSebastiao(); acabaZeca(); acabaPorta(); acabaQuartel(); await tick();
   if (CAIA.on) { w.CT = new Tiles(350, () => new Geo({ aA: 4, aK: 1 })); terreno(); w.mata = new Mata(treeGeo); barragem(w); if (LESTE.on) { terrenoLeste(); enxara(w); } if (NORTE.on) { terrenoNorte(); degolados(w); } fechaAgua(); flush(w.CT, roadMaterial(-2), { order: 1, fora: 900 }); } vidros(w);
   flush(BT, M.wall, { cast: true, ald: 900 }); flush(DT, M.cut, { far: 430 }); flush(FT, M.cut, { far: 150 }); flush(IT, M.dentro, { far: 130 }); flush(GT, M.sign, { far: 380, norec: true });
   for (const a of LT.values()) { if (!a.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(a), 3)); g.computeBoundingSphere(); const m = new THREE.LineSegments(g, M.line); m.userData.far = 190; w.cull.push(m); w.group.add(m); } LT.clear();

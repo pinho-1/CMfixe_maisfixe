@@ -1607,6 +1607,8 @@ export class Continente extends Sala {
   // ---------- construção de toda a geometria interior
   constroi() {
     const { w, g: raiz } = this;
+    // rótulos, cartazes e vidros pequenos (centenas): só se desenham perto da loja e à frente da câmara (ver passo)
+    raiz.add(this.chapas = new THREE.Group());
     const g = new Geo({ uv: 2 }), lamp = new Geo({ uv: 2 }), pb = w.pb, LU = { uv: [0, 0] };
     const tex = makeTexSet();
     const bola = new THREE.Sphere(new THREE.Vector3(this.cx, this.FL + 2.5, this.cz), 36);
@@ -1637,8 +1639,7 @@ export class Continente extends Sala {
       m.position.set(x, y, z); m.rotation.y = rotY;
       if (rotX) m.rotation.x = rotX;
       if (order) m.renderOrder = order;
-      m.boundingSphere = bola; m.frustumCulled = false; m.userData.far = 220;
-      w.cull.push(m); raiz.add(m); return m;
+      this.chapas.add(m); return m;
     };
     const travaBox = (x0, z0, x1, z1, h = 1.6) => {
       const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, dx = Math.abs(x1 - x0), dz = Math.abs(z1 - z0);
@@ -1773,8 +1774,7 @@ export class Continente extends Sala {
       {
         const mV = new THREE.Mesh(new THREE.PlaneGeometry(1.90, 0.42), w.mVidro);
         mV.position.set(2.57, 1.22, -9.41); mV.renderOrder = 7;
-        mV.boundingSphere = bola; mV.frustumCulled = false; mV.userData.far = 220;
-        w.cull.push(mV); raiz.add(mV);
+        this.chapas.add(mV);
       }
 
       // Máquina de café expresso + chávenas + laranjas + tabuleiro de sumos + caixa registadora (x = 3.64..5.36)
@@ -2399,8 +2399,7 @@ export class Continente extends Sala {
         for (const [gx, gz, gw, ry] of [[(x0 + x1) / 2, z1 - 0.05, x1 - x0, 0], [(x0 + x1) / 2, z0 + 0.05, x1 - x0, Math.PI]]) {
           const mV = new THREE.Mesh(new THREE.PlaneGeometry(gw, 0.16), w.mVidro);
           mV.position.set(gx, 0.96, gz); mV.rotation.y = ry; mV.renderOrder = 7;
-          mV.boundingSphere = bola; mV.frustumCulled = false; mV.userData.far = 220;
-          w.cull.push(mV); raiz.add(mV);
+          this.chapas.add(mV);
         }
         travaBox(x0, z0, x1, z1, 1.05);
       }
@@ -2497,8 +2496,7 @@ export class Continente extends Sala {
           const mV = new THREE.Mesh(new THREE.PlaneGeometry(Wv, Hv), w.mVidro);
           mV.position.set(px, py, pz); mV.rotation.y = rotY;
           if (rotX) mV.rotation.x = rotX;
-          mV.renderOrder = 7; mV.boundingSphere = bola; mV.frustumCulled = false; mV.userData.far = 220;
-          w.cull.push(mV); raiz.add(mV);
+          mV.renderOrder = 7; this.chapas.add(mV);
         };
         addVidro((x0 + x1) / 2, 1.31, zF + 0.015, x1 - x0, 0.62, 0, 0);                        // vidro frontal
         addVidro((x0 + x1) / 2, 1.62, zF - 0.45, x1 - x0, 0.94, 0, -Math.PI / 2);               // tampo superior de vidro transparente
@@ -2659,8 +2657,7 @@ export class Continente extends Sala {
               const px = x0 + 0.06 + (p + 0.5) * paneW, py = p % 2 ? 0.896 : 0.908;
               const mV = new THREE.Mesh(new THREE.PlaneGeometry(paneW + 0.02, paneD), w.mVidro);
               mV.position.set(px, py, zPane); mV.rotation.x = -Math.PI / 2; mV.renderOrder = 7;
-              mV.boundingSphere = bola; mV.frustumCulled = false; mV.userData.far = 220;
-              w.cull.push(mV); raiz.add(mV);
+              this.chapas.add(mV);
               // perfil metálico da pega lateral da porta deslizante
               b(px - paneW / 2 + 0.01, px - paneW / 2 + 0.035, py - 0.005, py + 0.015, zPane - paneD / 2 + 0.04, zPane + paneD / 2 - 0.04, INOX);
             }
@@ -2922,6 +2919,7 @@ export class Continente extends Sala {
     const d = Math.hypot(f.x - this.cx, f.z - this.cz);
     const vis = d < 180;
     for (const p of this.portas) for (const fl of p.folhas) fl.visible = vis;
+    this.chapas.visible = d < 48;
     const antes = this.nivel;
     this.nivel = G.dentro ? 0 : this.zona(P);
     this.trava = 99;

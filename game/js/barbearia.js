@@ -180,7 +180,7 @@ export class Barbearia extends Sala {
       if (e) e.bot = FL + base;
       return e || {};
     };
-    for (const e of w.ocas || []) e.top = -Infinity;
+    for (const e of w.ocas || []) w.abate(e);
     // contorno do edifício 1704, com a porta dupla da CÜT aberta
     A(0, -.08, PORTA[0] - .06, -.08, 6.8, -9, .08);
     A(PORTA[1] + .06, -.08, F.L, -.08, 6.8, -9, .08);

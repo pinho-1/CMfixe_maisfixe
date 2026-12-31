@@ -41,7 +41,7 @@ export function deita(G) {
   const P = G.P; if (P.deitado) { P.deitado = 0; return; } if (P.air || P.nada || P.trepa || P.rola || P.prep || P.pose && P.pose !== 'aim' && P.pose !== 'hands') return; if (P.pose === 'hands') P.setPose(null); P.deitado = 1; P.baixo = 0; G.snd.sfx('rola', .5);
 }
 export function noChao(G, dt) {
-  const P = G.P; if (P.deitado && (P.air || P.nada || P.trepa || P.pose && P.pose !== 'aim')) P.deitado = 0; P.deita = damp(P.deita || 0, P.deitado ? 1 : 0, P.deitado ? 6.5 : 7.5, dt); if (P.deita < .01 && !P.deitado) P.deita = 0; if (P.deita > .995) P.deita = 1;
+  const P = G.P; if (P.deitado && (P.air || P.nada || P.trepa || P.pose && P.pose !== 'aim')) P.deitado = 0; P.deita = clamp((P.deita || 0) + (P.deitado ? dt / .95 : -dt / 1.05), 0, 1);
 }
 // 1 em pé; deitado passa-se muito mais despercebido, ainda mais com a carabina, que dispara de longe
 export const vulto = P => P.deita > .7 ? P.arma === 3 ? .3 : .5 : 1;

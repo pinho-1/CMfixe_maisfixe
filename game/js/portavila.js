@@ -8,7 +8,7 @@ import { nicho, BARRO } from './castelo.js';
 const E14 = { aF: [0, 0, 0, 14], aB: [0, 0, 0, .5] }, CREME = rgb(0xe9dcc0), PED = rgb(0xd5c3a0), GRAN = rgb(0x9a9388), REB = rgb(0xe6d6bb), CAL = rgb(0xf6f3ec), ALV = rgb(0xb9a582), CAPA = rgb(0xdccbab), CUBO = rgb(0x74777e), ESC = rgb(0x6f6b64), VAO = rgb(0x23262a), VERDE = rgb(0x24402f), PTO = rgb(0x222425);
 const uv = (u, v, k, sd = .5) => ({ aF: [u, v, 0, k], aB: [0, 0, 0, sd] }), UP = [0, 1, 0], BX = 44.9;
 
-export const PORTAVILA = { 225: { bare: 1, one: 1, h: 6.6, wall: CAL, wk: 0, roof: 'gable', rid: 0, over: .25 } };
+export const PORTAVILA = { 225: { bare: 1, one: 1, open: 1, oca: 1, nof: [0], h: 6.6, wall: CAL, wk: 0, roof: 'gable', rid: 0, over: .25 } };
 
 // eixo do túnel: do meio da fachada ao portal do lado da vila
 const A = [-189, 347.8], B = [-174.4, 339], LT_ = Math.hypot(B[0] - A[0], B[1] - A[1]), ax = (B[0] - A[0]) / LT_, az = (B[1] - A[1]) / LT_, FIM = LT_ - 1.4, HW = 2.65;

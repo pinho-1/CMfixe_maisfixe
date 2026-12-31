@@ -16,6 +16,8 @@ export function preparaQuartel(T) {
 }
 
 // ---------- o quartel: oito vãos, parede inclinada em baixo com os arcos rasgados, telhado escondido atrás da platibanda
+// CASA: o vão que se compra na Mobilária e onde se entra (quartel_casa.js); PORTA: os lados da porta, a contar do meio do arco
+export const CASA = 3, PORTA = [-.32, .68];
 const N = 8, F0 = .5, D0 = 1.05, HB = 4.35;
 function quartel() {
   const b = w.B[225], f = b.F[0], L = f.L, g = f.g(BT), T = b.eave + .42, dz = L / N, n = 12, ys = 2.25, r = 1.2, q = [f.gy(1, 2), f.gy(L - 1, 2)], G = u => lerp(q[0], q[1], u / L), NN = [f.nx, 0, f.nz], P = (u, y, d) => [f.x(u, d), y, f.z(u, d)], quad = (a, b2, c, d, N2 = NN, col = CAL) => g.quad(...[a, b2, c, d].map(p => P(...p)), col, ...[a, b2, c, d].map(p => uv(p[0] + p[2], Math.max(1, p[1] - q[0] + 1))), N2);
@@ -28,7 +30,15 @@ function quartel() {
     // parede de cima até à platibanda
     quad([a, y + HB, F], [c, y + HB, F], [c, T, F], [a, T, F]);
     // porta de vidro escura no fundo do arco e caixas dos contadores
-    const du = i === 0 ? .1 : fim ? .12 : .18, W = .5; f.box(DT, m + du - W - .07, m + du + W + .07, y, y + 2.42, 0, .07, LATAO); f.plain(DT, m + du - W, m + du + W, y + .12, y + 2.02, .085, i === 0 ? rgb(0xc9b98c) : VIDRO); f.box(DT, m + du - W, m + du + W, y + 2.08, y + 2.34, .07, .1, LATAO.map(v => v * .8)); f.box(DT, m + du + W - .12, m + du + W - .08, y + .95, y + 1.2, .08, .13, FERRO); f.plain(DT, m + .86, m + 1.04, y + 1.1, y + 1.5, .02, rgb(0xd9d8d3));
+    const du = i === 0 ? .1 : fim ? .12 : .18, W = .5, casa = i === CASA, muro = (u0, u1) => w.addEdge(f.x(u0, -.05), f.z(u0, -.05), f.x(u1, -.05), f.z(u1, -.05), y + 7, .05);
+    if (casa) { // fundo do arco com o vão da porta aberto; a folha e o quarto estão em quartel_casa.js
+      const a0 = m + PORTA[0], a1 = m + PORTA[1]; for (const [u0, u1, y0, y1] of [[m - r, a0, -1, ys + r], [a1, m + r, -1, ys + r], [a0, a1, 2.42, ys + r], [a0, a1, -1, .18]]) quad([u0, y + y0, 0], [u1, y + y0, 0], [u1, y + y1, 0], [u0, y + y1, 0]);
+      for (const [u, s] of [[a0, 1], [a1, -1]]) f.box(DT, Math.min(u, u + s * .06), Math.max(u, u + s * .06), y, y + 2.42, -.26, .07, LATAO); f.box(DT, a0, a1, y + 2.2, y + 2.42, -.26, .07, LATAO); f.box(DT, a0, a1, y - .2, y + .195, -.26, .09, CUBO, 'ft'); muro(m - r - .2, a0 - .03); muro(a1 + .03, m + r + .2);
+    } else {
+      quad([m - r, y - 1, 0], [m + r, y - 1, 0], [m + r, y + ys + r, 0], [m - r, y + ys + r, 0]); muro(m - r - .2, m + r + .2);
+      f.box(DT, m + du - W - .07, m + du + W + .07, y, y + 2.42, 0, .07, LATAO); f.plain(DT, m + du - W, m + du + W, y + .12, y + 2.02, .085, i === 0 ? rgb(0xc9b98c) : VIDRO); f.box(DT, m + du - W, m + du + W, y + 2.08, y + 2.34, .07, .1, LATAO.map(v => v * .8)); f.box(DT, m + du + W - .12, m + du + W - .08, y + .95, y + 1.2, .08, .13, FERRO);
+    }
+    f.plain(DT, m + .86, m + 1.04, y + 1.1, y + 1.5, .02, rgb(0xd9d8d3));
     // soleira e calçada até à parede
     f.box(BT, m - r, m + r, y - .5, y + .05, 0, dd(0) + .1, CUBO, 'ft');
     // janela pequena em cima
@@ -53,6 +63,7 @@ function quartel() {
     const A = [0, y - 1, F0 + D0 * 1.2], q0 = [-3.8, y - 1, F0 + .6], hA = y + 3.9, hB = y + 1.1; quad([q0[0], q0[1], q0[2]], A, [0, hA, F0 + .15], [q0[0], hB, q0[2] - .15], [f.nx * .95, .2, f.nz * .95]); quad([q0[0], hB, q0[2] - .15], [0, hA, F0 + .15], [0, hA, F0 - .25], [q0[0], hB, q0[2] - .5], UP); quad([0, y - 1, F0 - .25], [q0[0], y - 1, q0[2] - .5], [q0[0], hB, q0[2] - .5], [0, hA, F0 - .25], [-f.nx, 0, -f.nz]); quad([q0[0], y - 1, q0[2] - .5], q0, [q0[0], hB, q0[2] - .15], [q0[0], hB, q0[2] - .5], [-f.dx, 0, -f.dz]); w.addEdge(f.x(-3.8, F0 + .35), f.z(-3.8, F0 + .35), f.x(0, F0 + .7), f.z(0, F0 + .7), y + 3, .3); }
   // pilaretes de ferro ao longo da frente
   for (let u = -3.2; u < L + 1; u += 2.32) { const d = F0 + D0 + 1.05, x = f.x(u, d), z = f.z(u, d), y = H(x, z); pole(x, y - .1, z, .98, .05, FERRO, DT, 6); w.addEdge(x - .05, z, x + .05, z, y + .85, .05); }
+  w.casaQuartel = { f, m: dz * (CASA + .5), y: G(dz * (CASA + .5)) };
   return { f, L, T, G };
 }
 
@@ -97,7 +108,7 @@ function terreiro() {
 }
 export function largoDoQuartel() {
   // calçada de cubo cinzento, de parede a parede
-  chao([[-223.9, 277.8], [-238.4, 290.4], [-240, 285.4], [-244.2, 274], [-247.8, 263.2], [-246.8, 259.8], [-244.2, 256.6], [-241.2, 254.2], [-236.4, 252.3], [-229.8, 259.4], [-195.6, 279.8], [-191, 282.2], [-188.4, 286.4], [-190.2, 292.4], [-196.4, 288.8], [-204.6, 303.8], [-205.4, 306.2], [-221, 279.2]], 1, CUBO, .1);
+  chao([[-223.9, 277.8], [-238.4, 290.4], [-240, 285.4], [-244.2, 274], [-247.8, 263.2], [-246.8, 259.8], [-244.2, 256.6], [-241.2, 254.2], [-236.4, 252.3], [-229.3, 259.6], [-195.3, 279.7], [-191, 282.2], [-188.4, 286.4], [-190.2, 292.4], [-196.4, 288.8], [-204.6, 303.8], [-205.4, 306.2], [-221, 279.2]], 1, CUBO, .1);
   const q = quartel(); topo(q); torre(-231.5, 249.3, 5.5, w.T0(-231, 253) + 12.4, -.533, 1); terreiro(); w.livres = [...(w.livres || []), LARGO];
   // carros estacionados: de frente para o quartel e encostados ao parapeito
   const f = q.f, a = Math.atan2(-f.nx, -f.nz); for (const [u, p] of [[21.4, .75], [25.6, .85], [29.4, .7], [33.6, .8], [37.6, .5]]) w.vagas.push([f.x(u, 5), f.z(u, 5), a + (u % 2 - .6) * .12, p]);

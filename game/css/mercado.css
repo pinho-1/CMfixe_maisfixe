@@ -48,3 +48,4 @@
   #mercado footer div { margin-top: 4px; }
 }
 body:has(#mercado:not([hidden])) #tr { visibility: hidden; }
+#mercado .mc-foto.so { margin-top: 14px; }

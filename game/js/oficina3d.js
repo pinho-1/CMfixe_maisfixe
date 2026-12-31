@@ -4,19 +4,20 @@ import { Garage, Vehicle } from './vehicles.js';
 import { equipa } from './habitaculo.js';
 
 export class Box {
-  constructor() {
+  constructor(garagem=null,root=null) {
     const s=this.scene=new T.Scene();
     this.camera=new T.PerspectiveCamera(36,1,.07,60);
-    this.garage=new Garage(s);
-    s.background=new T.Color(0x262b2c);
+    this.root=root||new T.Group();this.garage=garagem||new Garage(this.root);if(!root)s.add(this.root);
+    s.background=new T.Color(0x262b2c);s.fog=new T.Fog(0x262b2c,100,150);
     const luz=(x,y,z,cor,int)=>{
       const l=new T.DirectionalLight(cor,int); l.position.set(x,y,z); s.add(l);
     };
-    luz(5,8,2,0xfff2d8,1.65); luz(-4,4,-5,0xc0d4e5,1.3);
+    luz(5,8,2,0xfff2d8,2.4);
     s.add(new T.HemisphereLight(0xf4eee2,0x7f7b74,1.6));
+    const mats=new Map(),cube=new T.BoxGeometry(1,1,1);
     const bloco=(x,y,z,w,h,d,color,aceso=false)=>{
-      const mat=aceso?new T.MeshBasicMaterial({color}):new T.MeshPhongMaterial({color,shininess:30});
-      const obj=new T.Mesh(new T.BoxGeometry(w,h,d),mat);
+      const key=color+':'+aceso;let mat=mats.get(key);if(!mat){mat=aceso?new T.MeshBasicMaterial({color}):new T.MeshPhongMaterial({color,shininess:30});mats.set(key,mat);}
+      const obj=new T.Mesh(cube,mat);obj.scale.set(w,h,d);
       obj.position.set(x,y,z); s.add(obj); return obj;
     };
     const metal=0x202830,aco=0x46525c,laranja=0xffac41;
@@ -24,7 +25,7 @@ export class Box {
     const texture=document.createElement('canvas');texture.width=texture.height=512;const tc=texture.getContext('2d');tc.fillStyle='#777972';tc.fillRect(0,0,512,512);let r=331;const rand=()=>((r=(r*1664525+1013904223)>>>0)/4294967296);
     for(let i=0;i<22000;i++){const a=40+Math.floor(rand()*100);tc.fillStyle='rgba('+a+','+a+','+a+',.13)';tc.fillRect(rand()*512,rand()*512,1+rand()*2,1+rand()*2);}
     for(let i=0;i<28;i++){const x=rand()*512,y=rand()*512;const g=tc.createRadialGradient(x,y,0,x,y,15+rand()*45);g.addColorStop(0,'rgba(39,35,27,.27)');g.addColorStop(1,'rgba(39,35,27,0)');tc.fillStyle=g;tc.fillRect(0,0,512,512);}
-    const map=new T.CanvasTexture(texture);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3,3);piso.material.map=map;
+    piso.material=piso.material.clone();const map=new T.CanvasTexture(texture);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3,3);piso.material.map=map;
     bloco(0,6,0,24,.2,27,metal);
     for(let i=-6;i<=6;i++){
       bloco(i*1.7,.002,0,.013,.004,26,metal);
@@ -84,7 +85,7 @@ export class Box {
     letreiro('SERVIÇO AUTOMÓVEL',0,3.25,10.72,5.4,.8,Math.PI);
     for(let z=-8;z<=8;z+=4){bloco(0,5.55,z,17,.16,.28,0x4b5255);bloco(0,5.43,z,1.15,.08,.23,0xfff7df,true);}
     for(let i=0;i<12;i++)bloco((i-5.5)*.24,.006,-4.9,.14,.012,.22,0xc8a446,false);
-    this.portao=bloco(0,2,-9,6,4,.18,0x737b7d);
+    this.portao=bloco(0,2,-9,6,4,.18,0x737b7d);this.portao.geometry=new T.BoxGeometry(6,4,.18);this.portao.scale.set(1,1,1);
     for(let i=0;i<16;i++) {
       const barra=bloco(0,i*.25-2,.11,6,.03,.03,metal);
       this.portao.add(barra);
@@ -95,6 +96,20 @@ export class Box {
     ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
     this.sombra=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(tela),transparent:true,depthWrite:false}));
     this.sombra.rotation.x=-Math.PI/2; s.add(this.sombra);
+    const lotes=new Map();for(const obj of [...s.children])if(obj.isMesh&&obj.geometry===cube&&obj!==piso){obj.updateMatrix();const L=lotes.get(obj.material)||[];L.push(obj);lotes.set(obj.material,L);}for(const [mat,L] of lotes){const inst=new T.InstancedMesh(cube,mat,L.length);L.forEach((obj,i)=>{inst.setMatrixAt(i,obj.matrix);s.remove(obj);});inst.instanceMatrix.needsUpdate=true;s.add(inst);}
+  }
+  comGaragem(fn){
+    const p=this.root.parent;this.scene.add(this.root);try{return fn();}finally{if(p)p.add(this.root);else this.root.removeFromParent();}
+  }
+  async prepara(G){
+    const r=G.ren,old=r.getRenderTarget(),target=new T.WebGLRenderTarget(160,90);
+    const car=new Vehicle('skyline',0,0,0,{H:()=>0,T0:()=>0},0x9ca8b8);Object.assign(car,{driver:true,jante:8,spoiler:3,skirts:3,led:1});
+    const bike=new Vehicle('mt07',3,0,0,{H:()=>0,T0:()=>0},0x404040);bike.driver=true;
+    const c=this.camera;c.aspect=16/9;c.updateProjectionMatrix();c.position.set(6,3,7);c.lookAt(0,.8,0);
+    const p=this.root.parent;this.scene.add(this.root);
+    try{this.garage.olho=c.position;this.garage.draw([car,bike]);if(r.compileAsync)await r.compileAsync(this.scene,c);else r.compile(this.scene,c);r.setRenderTarget(target);r.clear();r.render(this.scene,c);}
+    catch(err){console.warn('Pré-compilação da oficina',err);}
+    finally{r.setRenderTarget(old);target.dispose();if(p)p.add(this.root);else this.root.removeFromParent();}
   }
   miniatura(G,q,vReal){
     const W=256,H=144,r=G.ren,c=this.miniCam||=new T.PerspectiveCamera(36,W/H,.07,60);
@@ -104,7 +119,7 @@ export class Box {
     c.position.set(d*.78,d*.38,d*.68);c.lookAt(0,v.t.bike?.65:.65,0);this.garage.olho=c.position;
     this.garage.draw([v]);this.sombra.position.set(0,.025,0);this.sombra.scale.set(v.t.w*1.95,v.t.half*5.2,1);this.portao.position.y=6;
     const target=this.miniTarget||=new T.WebGLRenderTarget(W,H,{depthBuffer:true}), old=r.getRenderTarget(), pixels=new Uint8Array(W*H*4);
-    try{r.setRenderTarget(target);r.clear();r.render(this.scene,c);r.readRenderTargetPixels(target,0,0,W,H,pixels);}
+    try{this.comGaragem(()=>{r.setRenderTarget(target);r.clear();r.render(this.scene,c);r.readRenderTargetPixels(target,0,0,W,H,pixels);});}
     finally{r.setRenderTarget(old);}
     const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d'),im=ctx.createImageData(W,H);
     for(let y=0;y<H;y++)im.data.set(pixels.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);
@@ -125,6 +140,6 @@ export class Box {
     c.position.set(Math.sin(alvo)*d,1.15+d*.19,v.z+Math.cos(alvo)*d+6*(1-e));
     c.lookAt(0,v.t.bike?.6:.78,v.z);
     this.garage.olho=c.position; this.garage.draw([v]);
-    G.ren.setRenderTarget(null); G.ren.clear(); G.ren.render(this.scene,c);
+    this.comGaragem(()=>{G.ren.setRenderTarget(null); G.ren.clear(); G.ren.render(this.scene,c);});
   }
 }

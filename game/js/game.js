@@ -1,6 +1,7 @@
 import { pedeSaida, verificaSaida, acelerador, comprimento, caixaCarro, localCarro } from './conducao.js';
 import { desportivo } from './tuningCatalog.js';
 import { Box } from './oficina3d.js';
+import { caixa, MOTOR } from './motor.js';
 import { iniciaOficina,passoOficina,cancelaOficina } from './oficinaTransicao.js';
 import { painelAuto, teclaAuto, saltaFora, oficina as abreOficina } from './painelAuto.js';
 import { partilha, radio, buzinasAtivas } from './habitaculo.js';
@@ -84,9 +85,9 @@ class Game {
     const s = this.scene = new THREE.Scene(); this.fog = s.fog = new THREE.Fog(0xcfe0ea, 180, 1000); this.cam = new THREE.PerspectiveCamera(62, 1, .25, 1150);
     this.hemi = new THREE.HemisphereLight(0xcfe4ff, 0xb8b0a2, 1.5); this.sun = new THREE.DirectionalLight(0xfff0d0, 2.6); const sh = this.sun.shadow; this.sun.castShadow = true; sh.mapSize.set(2048, 2048); Object.assign(sh.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 420 }); sh.normalBias = .6; sh.bias = -.0004; s.add(this.hemi, this.sun, this.sun.target); fazCeu(this, s);
     const bar = (v, t) => { $('bar').style.transform = `scaleX(${v})`; $('ltxt').textContent = t; };
-    this.w = await loadWorld(s, bar, matchMedia('(pointer:coarse)').matches); bar(.96, 'A plantar a relva'); await new Promise(r => setTimeout(r, 0)); semeia(this); bar(.98, 'A chamar o pessoal'); this.crowd = new Crowd(s); this.garage = new Garage(s); this.garage.aquece([...TRANSITO, ...PARADOS, 'bm118', 'panda']); this.glow = new FX(s, true, 900); this.smoke = new FX(s, false, 700); this.rasto = new Rasto(s); this.hud = new Hud(this); this.hud.prerender(); this.props(s);
+    this.w = await loadWorld(s, bar, matchMedia('(pointer:coarse)').matches); bar(.96, 'A plantar a relva'); await new Promise(r => setTimeout(r, 0)); semeia(this); bar(.98, 'A chamar o pessoal'); this.crowd = new Crowd(s); this.garageRoot=new THREE.Group();s.add(this.garageRoot);this.garage = new Garage(this.garageRoot); this.garage.aquece([...TRANSITO, ...PARADOS, 'bm118', 'panda']); this.glow = new FX(s, true, 900); this.smoke = new FX(s, false, 700); this.rasto = new Rasto(s); this.hud = new Hud(this); this.hud.prerender(); this.props(s);
     this.P = new Person(this.w.casita.x, this.w.casita.z, HERO.nelo, { hp: 100, scale: 1, player: true }); this.aVida(); this.places(); this.casas = [new Sala(this), new Caca(this), new Boutique(this), new Barbearia(this), ...(this.w.damas ? [new DamasBar(this)] : [])]; this.sala = this.casas[0]; this.gangue = new Gangue(this); this.largo = new Vendedor(this); this.FATO_CACA = OUTFITS.length - 1; this.visual = visualPadrao(this.hero); this.roupas = new Set(posseInicial(this.hero)); this.load(); this.aplicaAspeto(); this.fabrica = new FabricaHutchinson(this); this.stand = new Stand(this); this.malas = new Malas(this); this.estilo = new Estilo(this); this.roda = new Roda(this); this.quality(); this.input(); this.resize(); addEventListener('resize', () => this.resize()); this.online = new Online(this); this.voz = new Voz(this); this.voz.setVol(this.vvol); this.tel = new Telemovel(this); this.tel.radioPe = !!this.ouvePe; this.COP = COP;
-    await acende(this); bar(.99,'A preparar a oficina'); await new Promise(r=>setTimeout(r,0)); this.box=new Box(); this.opcoes = new Opcoes(this); this.crowd.real.vem = this.crowd.real.busca(this.hero === 'lidia' ? ['m1c', 'm1k', 'm2c', 'm3c', 'm4c', 'm5c', 'm2k', 'm3k', 'm4k', 'm5k', 'h10k'] : ['h2c', 'h2k', 'h9c', 'h1c', 'h4c', 'h7c', 'h3c', 'h5c', 'h1k', 'h3k', 'h5k', 'h6k']); this.state = 'menu'; $('load').hidden = true; $('menu').hidden = false; this.salas = new Salas(this); bar(1, ''); this.last = performance.now(); if (!window.__manual) requestAnimationFrame(t => this.loop(t));
+    await acende(this); bar(.99,'A preparar a oficina'); await new Promise(r=>setTimeout(r,0)); this.box=new Box(this.garage,this.garageRoot); await this.box.prepara(this); this.opcoes = new Opcoes(this); this.crowd.real.vem = this.crowd.real.busca(this.hero === 'lidia' ? ['m1c', 'm1k', 'm2c', 'm3c', 'm4c', 'm5c', 'm2k', 'm3k', 'm4k', 'm5k', 'h10k'] : ['h2c', 'h2k', 'h9c', 'h1c', 'h4c', 'h7c', 'h3c', 'h5c', 'h1k', 'h3k', 'h5k', 'h6k']); this.state = 'menu'; $('load').hidden = true; $('menu').hidden = false; this.salas = new Salas(this); bar(1, ''); this.last = performance.now(); if (!window.__manual) requestAnimationFrame(t => this.loop(t));
   }
   light(dt) {
     const h = this.clock, el = Math.sin((h - 6.6) / 14 * Math.PI), day = h > 6.6 && h < 20.6 ? clamp(el * 3.2, 0, 1) : 0, gold = day * (1 - clamp((el - .22) * 2.1, 0, 1)), a = (h - 13.6) / 14 * Math.PI, C = (x, y) => new THREE.Color(x).lerp(new THREE.Color(y), gold);
@@ -429,11 +430,15 @@ class Game {
   // só o que se vê e se sente de uma explosão; explode() trata também do carro
   rebenta(v) { const d = dist(this.focus(), v); if (d > 160 || this.state !== 'play') return; this.snd.sfx('boom', clamp(1.2 - d / 130, .1, 1)); this.shake = Math.max(this.shake || 0, clamp(1 - d / 45, 0, 1)); this.bola2(v); if (!this.dentro && d < 7) this.hurt(60 - d * 6, v, true); }
   rateres(v,dt,d) {
-    if(v.tune!==3||!desportivo(v)||v.hp<=0||!v.driver){v.ratThr=0;v.ratP=0;return;}
-    const th=Math.max(0,v.thr||0),prev=v.ratThr||0;
-    v.ratThr=th;v.ratCd=Math.max(0,(v.ratCd||0)-dt);
-    if(prev>.65&&th<.22&&v.speed>10){v.ratP=1+(v.speed>21?1:0);v.ratCd=0;}
-    if(th>.35)v.ratP=0;
+    if(v.hp<=0||!v.driver){v.moSim=false;v.ratThr=0;v.ratP=0;v.ratGear=0;v.ratReducao=v.reducao||0;return;}
+    const motor=MOTOR[v.type];if(motor){caixa(v,motor,dt);v.moSim=true;}
+    if(v.tune!==3||!desportivo(v)||!v.t.m){v.ratThr=0;v.ratP=0;v.ratGear=0;return;}
+    const th=Math.max(0,v.thr||0),prev=v.ratThr||0,red=v.reducao||0, mudou=red!==(v.ratReducao||0);
+    v.ratReducao=red;v.ratThr=th;v.ratCd=Math.max(0,(v.ratCd||0)-dt);
+    if(mudou&&v.speed>5){v.ratP=2+(v.speed>19?1:0);v.ratCd=0;v.ratGear=1;}
+    else if(prev>.65&&th<.22&&v.speed>10&&!v.ratGear){v.ratP=1+(v.speed>21?1:0);v.ratCd=0;}
+    if(th>.35&&!v.ratGear)v.ratP=0;
+    if(!v.ratP)v.ratGear=0;
     if(!v.ratP||v.ratCd>0)return;
     v.ratP--;v.ratCd=rnd(.10,.19);
     if(d>85)return;
@@ -503,7 +508,6 @@ class Game {
     if (v) {
       if (!oficina && k !== 'galp') return ''; const galp = k === 'galp', c = 25;
       if (!galp) {
-        if(this.box&&this.boxModelo!==v.type){this.boxModelo=v.type;this.box.garage.aquece([v.type]);}
         if (E) {
           if (this.stars && this.evade<1.5) this.hud.toast('Com a Guarda a ver? Nem pensar.','bad');
           else iniciaOficina(this,v,s,abreOficina);

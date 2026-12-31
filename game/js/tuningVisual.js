@@ -23,11 +23,13 @@ export class TuningVisual{
       const ge=new THREE.ExtrudeGeometry(sh,{depth:.8,bevelEnabled:true,bevelThickness:.10,bevelSize:bevel,bevelSegments:2,steps:1,curveSegments:5});
       ge.translate(0,0,-.4);ge.rotateX(-Math.PI/2);ge.computeVertexNormals();return ge;
     };
+    const airfoil=()=>{const V=[],idx=[],stations=[[-.5,.76,.10,.055],[-.42,.94,.045,.02],[-.24,1,0,0],[0,1.04,-.015,0],[.24,1,0,0],[.42,.94,.045,.02],[.5,.76,.10,.055]],prof=[[-.5,0],[-.4,.28],[-.22,.49],[.05,.43],[.30,.19],[.5,-.05],[.28,-.29],[0,-.43],[-.23,-.33],[-.43,-.17]];for(const [x,c,s,h] of stations)for(const [z,y] of prof)V.push(x,y+h,z*c+s);const n=prof.length;for(let i=0;i<stations.length-1;i++)for(let j=0;j<n;j++){const a=i*n+j,b=i*n+(j+1)%n,c=(i+1)*n+j,d=(i+1)*n+(j+1)%n;idx.push(a,b,d,a,d,c);}for(let j=1;j<n-1;j++){idx.push(0,j+1,j);const a=(stations.length-1)*n;idx.push(a,a+j,a+j+1);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(V,3));g.setIndex(idx);g.computeVertexNormals();return g;};
+    const placa=()=>{const sh=new THREE.Shape();[[ -.48,-.48],[.35,-.48],[.49,-.18],[.43,.30],[.14,.49],[-.40,.41],[-.49,.12]].forEach(([z,y],i)=>i?sh.lineTo(z,y):sh.moveTo(z,y));sh.closePath();const g=new THREE.ExtrudeGeometry(sh,{depth:.8,bevelEnabled:true,bevelThickness:.10,bevelSize:.025,bevelSegments:2});g.translate(0,0,-.4);g.rotateY(Math.PI/2);g.computeVertexNormals();return g;};
     this.parts=pool(aero([[-.39,-.45],[.36,-.48],[.48,-.32],[.36,.44],[-.36,.44],[-.48,.29]]),mat,1500);
-    this.asa=pool(aero([[-.47,-.27],[-.38,-.46],[.38,-.46],[.47,-.27],[.43,.41],[.26,.48],[-.26,.48],[-.43,.41]],.02),mat,800);
-    this.saia=pool(aero([[-.10,-.48],[.25,-.46],[.46,-.30],[.38,.26],[.22,.46],[-.27,.48],[-.45,.29],[-.42,-.31]],.025),mat,1200);
+    this.asa=pool(airfoil(),mat,800);this.placa=pool(placa(),mat,900);
+    this.saia=pool(aero([[-.25,-.49],[.13,-.49],[.37,-.43],[.48,-.29],[.43,.28],[.29,.43],[.10,.49],[-.32,.49],[-.48,.37],[-.48,-.38]],.017),mat,1200);
     this.lamina=pool(aero([[-.44,-.28],[-.32,-.48],[.32,-.48],[.44,-.28],[.48,.05],[.36,.36],[.18,.46],[-.18,.46],[-.36,.36],[-.48,.05]],.026),mat,1200);
-    this.meshes=[this.parts,this.asa,this.saia,this.lamina];for(const q of this.meshes)q.castShadow=q.receiveShadow=true;
+    this.meshes=[this.parts,this.asa,this.saia,this.lamina,this.placa];for(const q of this.meshes)q.castShadow=q.receiveShadow=true;
     this.luzes=pool(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({toneMapped:false}),500);
     this.glow=pool(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:halo(),transparent:true,opacity:1,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),400);
     this.glow.renderOrder=2;this.ground=new THREE.Matrix4();
@@ -71,9 +73,9 @@ export class TuningVisual{
       const wing=(...args)=>this.add(this.asa,M,...args);
       if(style>1)for(const sign of [-1,1]){
         part(sign*w*.29,y+alto*.52-.015,z+.035,.065,alto+.045,.14,carbon,.18,0,-sign*.10);
-        this.add(this.lamina,M,sign*w*.465,y+alto+.023,z,.045,.095,depth*.96,carbon,.08,0,-sign*.09);
+        this.add(this.placa,M,sign*w*.46,y+alto+.018,z,.023,style===3?.15:.115,depth*1.04,carbon,.08,0,-sign*.075);part(sign*w*.29,y+.025,z+.041,.10,.025,.17,carbon);
       }
-      wing(0,y+alto+.015,z,w,style===1?.06:.052,depth,style===1?base:carbon,-.13);
+      wing(0,y+alto+.015,z,w,style===1?.065:.075,depth,style===1?base:carbon,-.10);
       if(style===3)wing(0,y+alto-.075,z+.04,w*.83,.038,depth*.70,carbon,-.10);
     }
     if(v.skirts){
@@ -82,15 +84,17 @@ export class TuningVisual{
       const side=W*.5-.045+ext*.55,low=Math.max(.13,drop+.08);
       for(const sign of [-1,1]){
         this.add(this.saia,M,sign*side,low+h*.52,mid,.10+ext,h,len,base,0,0,-sign*.06);
-        this.add(this.saia,M,sign*(side+ext*.33),low,mid,.13+ext,.025,len*.99,carbon);
+        this.add(this.saia,M,sign*(side+ext*.33),low,mid,.115+ext,.027,len*.99,carbon);
+        if(k>=2){this.add(this.saia,M,sign*(side-.01),low+h*.75,mid,.072+ext*.5,.030,len*.83,base,0,0,-sign*.12);for(const q of [-1,1])this.add(this.placa,M,sign*(side+.01),low+h*.54,mid+q*len*.43,.065,h*.9,.16,carbon,.10*q,0,-sign*.16);}
       }
       if(k>=2||['f40','porsche','gtr'].includes(v.type)){
         const f=L*.455,r=-L*.455,fy=Math.max(low,v.t.m.baixo?.[0]?.[1]??.22)-.032;
         this.add(this.lamina,M,0,fy,f,W*frontal,.045,(.23+jdm*.07)*prof,carbon,-.04);
+        for(const sign of [-1,1]){this.add(this.lamina,M,sign*W*.34,fy+.045,f-.06,.24,.055,.31*prof,base,-.16,sign*.15,sign*.10);if(k>=2)this.add(this.placa,M,sign*W*.41,fy+.075,f+.035,.035,.115,.25*prof,carbon,-.17,0,-sign*.17);}
         this.add(this.lamina,M,0,low+.025,r,W*.78,.055,.25,carbon,.08);
         if(k===3){
-          for(let i=-2;i<=2;i++)this.add(this.lamina,M,i*W*.13,low+.068,r-.01,.033,.105,.23,carbon,.08);
-          for(const sign of [-1,1])this.add(this.asa,M,sign*W*.40,fy+.11,f-.035,.13,.04,.20,carbon,-.12,sign*.40,sign*.30);
+          for(let i=-2;i<=2;i++)this.add(this.placa,M,i*W*.135,low+.077,r-.015,.028,.13,.31,carbon,.15);
+          for(const sign of [-1,1]){this.add(this.asa,M,sign*W*.40,fy+.11,f-.035,.15,.035,.20,carbon,-.12,sign*.40,sign*.30);this.add(this.asa,M,sign*W*.40,fy+.17,f-.09,.12,.028,.15,carbon,-.13,sign*.38,sign*.28);}
         }
       }
     }

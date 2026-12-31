@@ -2528,6 +2528,7 @@ export class Telemovel {
       selFim = inpAnt.selectionEnd || 0;
     }
 
+    const posGaragem=this.ecra==='garagem'?this.elCorpo.querySelector('.tel-gar-list')?.scrollTop:undefined;
     this.elCorpo.textContent = '';
     if (this.ecra === 'home') this.desenhaHome();
     else if (this.ecra === 'telefone') this.desenhaTelefone();
@@ -2537,7 +2538,7 @@ export class Telemovel {
     else if (this.ecra === 'contactos') this.desenhaContactos();
     else if (this.ecra === 'encontrar') this.desenhaEncontrar();
     else if (this.ecra === 'gps') this.desenhaGps();
-    else if (this.ecra === 'garagem') this.desenhaGaragem();
+    else if (this.ecra === 'garagem') {this.desenhaGaragem();const sc=this.elCorpo.querySelector('.tel-gar-list');if(sc&&posGaragem!==undefined)sc.scrollTop=posGaragem;}
     else if (this.ecra === 'radio') this.desenhaRadio();
     else if (this.ecra === 'perfil') this.desenhaPerfil();
     else if (this.ecra === 'definicoes') this.desenhaDefinicoes();
@@ -3959,7 +3960,7 @@ export class Telemovel {
   // ---------- 7. Música / Rádio
 // os carros comprados: onde estão, e pedir que os tragam (garagem.js)
   desenhaGaragem() {
-    const G = this.G, view = el('div', 'tel-app-view'), sc = el('div', 'tel-scroll'), pad = el('div', 'tel-pad');
+    const G = this.G, view = el('div', 'tel-app-view'), sc = el('div', 'tel-scroll tel-gar-list'), pad = el('div', 'tel-pad');
     view.append(this.cabecalho('Garagem', G.garagem.length ? `${G.cars.filter(v=>v.meu).length}/2 na rua · ${G.garagem.length} guardados` : 'Nenhum carro em teu nome'));
     if (!G.garagem.length) pad.append(el('div', 'tel-vazio', 'Ainda não compraste nenhum carro. O stand é na MirandaCar, na estrada N373.'));
     for (const q of G.garagem) {
@@ -3970,10 +3971,10 @@ export class Telemovel {
       const b=(t,cls,fn)=>{const a=el('button',cls,t);a.type='button';a.onclick=fn;acts.append(a);return a;};
       rc.append(el('b','',TYPES[q.t].name),el('small','',q.p+' · '+(q.av?'Destruído':v?v===G.dentro?'Vais nele':'Na rua · '+Math.round(dist(v,G.focus()))+' m':'Na garagem')));
       const health=el('div','tel-gar-health'),fill=el('i');fill.style.width=Math.round(e.hp*100)+'%';health.append(fill);
-      card.append(img,rc,health,el('small','tel-gar-pct','Estado: '+Math.round(e.hp*100)+'%'),acts);
+      const pct=el('small','tel-gar-pct','Estado: '+Math.round(e.hp*100)+'%');card.append(img,rc,health,pct,acts);
       if(v&&v!==G.dentro)b('GPS','tel-act',()=>this.marcaGps(v.x,v.z,TYPES[q.t].name));
       const bring=b('Trazer','tel-act pri',()=>{const t=manda(G,q);if(t)G.hud.toast(t);this.som('telTap');this.desenha();});bring.disabled=!!q.av||v===G.dentro&&!!v;
-      b(e.preco?'Reparar · '+e.preco+' €':'Reparar · sem danos','tel-act',()=>{const t=reparaGaragem(G,q);if(t)G.hud.toast(t);this.som('telTap');this.desenha();});
+      const rep=b(e.preco?'Reparar · '+e.preco+' €':'Reparar · sem danos','tel-act',()=>{const t=reparaGaragem(G,q);if(t)G.hud.toast(t);this.som('telTap');const e=estadoGaragem(G,q),v=naRua(G,q);fill.style.width=Math.round(e.hp*100)+'%';pct.textContent='Estado: '+Math.round(e.hp*100)+'%';rep.textContent=e.preco?'Reparar · '+e.preco+' €':'Reparar · sem danos';rc.querySelector('small').textContent=q.p+' · '+(q.av?'Destruído':v?v===G.dentro?'Vais nele':'Na rua · '+Math.round(dist(v,G.focus()))+' m':'Na garagem');bring.disabled=!!q.av||v===G.dentro&&!!v;this.atualizaEstadoTopo();});
       pad.append(card);
     }
     if (!G.garagem.length) { const s = G.shops.find(s => /miranda/i.test(s.name)); if (s) { const b = el('button', 'tel-act pri', 'Marcar o stand no GPS'); b.type = 'button'; b.addEventListener('click', () => this.marcaGps(s.x, s.z, 'MirandaCar')); pad.append(b); } }

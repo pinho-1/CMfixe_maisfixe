@@ -101,6 +101,18 @@ export async function loadWorld(scene, onp, small = false) {
 
   // --- colisões: grelha com as arestas dos edifícios e muros
   const HC = 10, grid = new Map(), key = (i, j) => i * 4096 + j, ids = v => Math.floor((v + 2000) / HC);
+  // Rotunda Continente/Intermarché: as faixas são as vias secundárias do mapa
+  // (centro -366,-306). Nenhum collider de mobiliário/limite antigo pode tapar o asfalto.
+  const faixaLivre=[];
+  for(const id of [125,126,127,134,148,149,150,136,137,146,153,151,154,155]){
+    const r=T.roads[id],P=r?.[7]||[];
+    for(let i=0;i+3<P.length;i+=2){const ax=P[i]/10,az=P[i+1]/10,bx=P[i+2]/10,bz=P[i+3]/10;
+      if(Math.hypot((ax+bx)/2+366,(az+bz)/2+306)>34)continue;
+      const dx=bx-ax,dz=bz-az,len=dx*dx+dz*dz;if(len>.001)faixaLivre.push({ax,az,dx,dz,len,raio:Math.max(1.25,r[3]/20-.8)});
+    }
+  }
+  const faixaSuper=(x,z)=>Math.abs(x+366)<43&&Math.abs(z+306)<43&&faixaLivre.some(e=>{const t=clamp(((x-e.ax)*e.dx+(z-e.az)*e.dz)/e.len,0,1);return Math.hypot(x-e.ax-t*e.dx,z-e.az-t*e.dz)<e.raio;});
+
   w.addEdge = (ax, az, bx, bz, top, th = 0) => {
     const L = Math.hypot(bx - ax, bz - az); if (L < .05) return;
     const e = { ax, az, bx, bz, L, dx: (bx - ax) / L, dz: (bz - az) / L, top, th, q: 0 };
@@ -115,6 +127,8 @@ export async function loadWorld(scene, onp, small = false) {
     for (const e of a) {
       if (y > e.top && !e.tel || y < e.bot || r < e.largo) continue;   // bot: paredes que só existem num andar de cima; largo: portas por onde passa gente mas não carros
       const rx = hit.px - e.ax, rz = hit.pz - e.az, t = clamp(rx * e.dx + rz * e.dz, 0, e.L), qx = rx - e.dx * t, qz = rz - e.dz * t, d2 = qx * qx + qz * qz, R = r + e.th; if (e.tel && y > e.tel.beira - .1 && y > cimo(e, t) - .1) continue;   // só passa por cima da parede quem já está à altura do telhado nesse sítio
+      // Só remove os contactos cujo ponto real está na faixa de rodagem; ilha, passeios e muros exteriores ficam sólidos.
+      if(faixaSuper(e.ax+e.dx*t,e.az+e.dz*t))continue;
       const side = rx * -e.dz + rz * e.dx;
       if (!e.th && side < 0) { // por dentro de um edifício: só corrige se acabou de atravessar
         if (side > -1.1 && t > .01 && t < e.L - .01) { hit.px += -e.dz * (r - side); hit.pz += e.dx * (r - side); hit.x = -e.dz; hit.z = e.dx; hit.n++; } continue;

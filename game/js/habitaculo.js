@@ -14,11 +14,40 @@ export function equipa(v, data) {
   v.chapa = Array.isArray(p) && p.length === 4 ? p.map(x=>inteiro(x,100)) : null;
   v.acabamento=inteiro(ac,5); v.cor2=inteiro(cor2,0xffffff); v.spoiler=v.t.m?inteiro(sp,3):0;v.skirts=v.t.m?inteiro(sk,3):0;v.led=v.t.m||v.t.bike&&!v.t.pe?inteiro(led,6):0;v.rebaixar=v.t.m?inteiro(re,3):0;v.offsetRoda=v.t.m?inteiro(off,3):0;v.livery=v.t.m?inteiro(liv,2):0; v.fechado = f === 1; v.ensaio = t === 1;
 }
-// Frequências de buzinas eletromecânicas e de ar, sem melodias nem intervalos de silêncio.
+// Buzinas eletromecânicas e efeitos originais de borracha/trompete, sem ficheiros de outros jogos.
 export const BUZINAS=['De origem','Dupla grave','Desportiva','Clássica','Compacta','Camioneta','Dupla aguda','Vintage','Mota','Palhaço','Melodia urbana','Melodia festiva'];
 const tons=[[410,510],[330,400],[440,550],[375,495],[490],[225,290],[480,600],[285,365],[610],[320,520],[440,550],[370,620]];
+const cacheBuzinas=new WeakMap();
+function buzinaMusical(c,n){
+  let map=cacheBuzinas.get(c);if(!map)cacheBuzinas.set(c,map=new Map());if(map.has(n))return map.get(n);
+  // Notas e ritmos próprios. Cada compressão da pera tem ataque, deslize de tom e silêncio.
+  const notas=n===9?[[305,.19,.04],[530,.23,.09],[330,.22,.07],[0,.14,0]]:
+    n===10?[[392,.19,.035],[523.25,.12,.028],[659.25,.19,.045],[440,.15,.035],[587.33,.25,.14]]:
+    [[349.23,.16,.03],[466.16,.16,.03],[523.25,.28,.05],[415.30,.12,.025],[392,.24,.15]];
+  const dur=notas.reduce((s,[f,d,g])=>s+d+g,0),N=Math.ceil(c.sampleRate*dur),b=c.createBuffer(1,N,c.sampleRate),a=b.getChannelData(0);let at=0,seed=1541;
+  for(const [hz,d,gap] of notas){
+    let phase=0,M=Math.floor(d*c.sampleRate);
+    for(let i=0;i<M&&at+i<N&&hz;i++){
+      const t=i/c.sampleRate,u=t/d,atk=Math.min(1,t/(n===9?.018:.025)),rel=Math.min(1,(d-t)/.045),amp=atk*rel*(n===9?.75+.25*Math.sin(u*Math.PI):.88+.12*Math.sin(u*Math.PI));
+      const bend=n===9?(.84+.19*Math.sin(u*Math.PI)):(.965+.035*Math.min(1,t/.045)+.004*Math.sin(t*35));
+      phase+=hz*bend*2*Math.PI/c.sampleRate;
+      let s=0;for(let h=1;h<=8;h++){const w=n===9?(h===2?.95:h===3?.28:h===4?.38:1/h**1.3):(h===2?.65:h===3?.42:h===4?.3:1/h**1.4);s+=Math.sin(phase*h+.15*h*h)*w;}
+      seed=(seed*1664525+1013904223)>>>0;const noise=(seed/4294967296-.5)*.045;
+      a[at+i]=Math.tanh((s*.48+noise)*1.3)*amp*.8;
+    }
+    at+=Math.floor((d+gap)*c.sampleRate);
+  }
+  map.set(n,b);return b;
+}
+function vozEspecial(s,n,gain){
+  const c=s.c,a=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();a.buffer=buzinaMusical(c,n);a.loop=true;
+  f.type='lowpass';f.frequency.value=n===9?2400:2900;f.Q.value=.5;a.connect(f);f.connect(g);g.connect(s.out);g.gain.value=0;a.start();
+  const volume=x=>g.gain.setTargetAtTime(.32*clamp(x,0,1),c.currentTime,.018);volume(gain);
+  return {volume,stop(){const t=c.currentTime;g.gain.setTargetAtTime(0,t,.016);a.stop(t+.075);a.onended=()=>{a.disconnect();f.disconnect();g.disconnect();};}};
+}
 function vozBuzina(s,n,gain=1) {
   if(!s.c) return null;
+  if(n>=9&&n<=11)return vozEspecial(s,n,gain);
   const c=s.c,t=c.currentTime, g=c.createGain(),f=c.createBiquadFilter();
   g.gain.value=0;f.type='lowpass';f.frequency.value=2100;f.Q.value=.55;
   f.connect(g);g.connect(s.out);
@@ -29,9 +58,7 @@ function vozBuzina(s,n,gain=1) {
   });
   const volume=x=>g.gain.setTargetAtTime(.14*clamp(x,0,1),c.currentTime,.025);
   volume(gain);
-  const seq=n===9?[310,570,320,680]:n===10?[440,520,390,590,520]:n===11?[370,590,490,660,430,550]:null;
-  let tick=0, timer=seq?setInterval(()=>{const t=c.currentTime,h=seq[++tick%seq.length];osc.forEach((o,i)=>o.frequency.setTargetAtTime(h*(i?1.31:1),t,n===9?.045:.012));},n===9?180:145):null;
-  return {volume,stop(){clearInterval(timer);const t=c.currentTime;g.gain.setTargetAtTime(0,t,.025);for(const o of osc)o.stop(t+.14);osc[0].onended=()=>{f.disconnect();g.disconnect();};}};
+  return {volume,stop(){const t=c.currentTime;g.gain.setTargetAtTime(0,t,.025);for(const o of osc)o.stop(t+.14);osc[0].onended=()=>{f.disconnect();g.disconnect();};}};
 }
 export function buzina(s,n,gain=1) { const voz=vozBuzina(s,n,gain); if(voz)setTimeout(()=>voz.stop(),n>=9?1250:440); }
 export function buzinasAtivas(G) {

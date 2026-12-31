@@ -28,7 +28,7 @@ const PADRAO = MOTOR.sardinha, forca = m => clamp(Math.log2((m.f || m.cv) / 36) 
 export const topo = t => t.vmx ??= 1 / (1 / t.max + .12 / t.acc);
 export function caixa(v, m, dt) {
   const q = v.mo ||= { g: 1, x: 0, L: 0, ct: 0, tm: 0, b: 0, u: 0 }, s = Math.abs(v.v || v.speed || 0), eu = v.driver?.jog || v.thr, th = v.thr ? Math.abs(v.thr) : clamp((s - q.u) / Math.max(dt, .001) / v.t.acc * 1.4, 0, 1) * (eu ? 0 : 1); q.u = s; q.ct = Math.max(0, q.ct - dt); q.tm += dt;
-  const V = topo(v.t) * (1+.045*(v.tune||0)) * 1.03, fim = g => V * (g / m.m) ** .85, X = g => s / fim(g), cima = .60 + .35 * th, baixo = .27 + .13 * th; let x = X(q.g); if (q.ct <= 0 && q.tm > .65) { if (x > cima && q.g < m.m) { q.g++; q.ct = .2; q.tm = 0; } else if (x < baixo && q.g > 1 && X(q.g - 1) < cima - .06) { q.g--; q.ct = .13; q.tm = 0; } } x = Math.max(X(q.g), q.g === 1 ? th * .34 * (1 - Math.min(1, x)) : 0); if (v.air > .15) x = lerp(x, .92, th);
+  const V = topo(v.t) * (1+.045*(v.tune||0)) * 1.03, fim = g => V * (g / m.m) ** .85, X = g => s / fim(g), cima = .60 + .35 * th, baixo = .27 + .13 * th; let x = X(q.g); if (q.ct <= 0 && q.tm > .65) { if (x > cima && q.g < m.m) { q.g++; q.ct = .2; q.tm = 0; } else if (x < baixo && q.g > 1 && X(q.g - 1) < cima - .06) { q.g--; q.ct = .13; q.tm = 0; v.reducao=(v.reducao||0)+1; } } x = Math.max(X(q.g), q.g === 1 ? th * .34 * (1 - Math.min(1, x)) : 0); if (v.air > .15) x = lerp(x, .92, th);
   q.x = damp(q.x, clamp(x, 0, 1.04), q.ct ? 13 : 9, dt); q.L = damp(q.L, q.ct ? 0 : th, 14, dt); return q;
 }
 
@@ -70,7 +70,7 @@ export class Motores {
     this.caixaSom=som.c.createGain(); this.caixaSom.gain.value=.67; this.caixaSom.connect(som.out);
     this.V = [0, 1, 2].map(() => new Voz(som.c, this.bus, som.nb, som)); this.som = som; this.u = som.c.currentTime; }
   troca(v,m,dt) {
-    const anterior=v.mo?.g, q=caixa(v,m,dt);
+    const anterior=this.mudancas?.get(v), q=v.moSim&&v.mo?v.mo:caixa(v,m,dt);(this.mudancas||=new WeakMap()).set(v,q.g);
     if (anterior && anterior!==q.g && !m.el && v.speed>3) {
       const sobe=q.g>anterior;
       this.som.noise(.045,1150,.085,'bandpass',0,this.caixaSom);
@@ -84,7 +84,7 @@ export class Motores {
   passo(meu, L = [], cam) {
     const t = this.som.c.currentTime, dt = clamp(t - this.u, .001, .1), [eu, ...O] = this.V; this.u = t; if (meu && meu.hp > 0 && !meu.afogado) { const m = MOTOR[meu.type] || PADRAO; if (this.de !== meu) { this.de = meu; this.arr = t + .55; if (meu.t.bike && meu.driver && !((meu.v || 0) > 1)) this.arranca(m); else this.arr = t; } if (t < this.arr) eu.cala(.02); else eu.toca(meu, m, this.troca(meu, m, dt), dt); } else { eu.cala(); this.de = null; }
     if (!cam) { for (const z of O) z.cala(); return; } const p = cam.position, e = cam.matrixWorld.elements, D = v => Math.hypot(v.x - p.x, (v.y || 0) + .6 - p.y, v.z - p.z), P = L.filter(v => v !== meu && v.driver && v.hp > 0 && !v.t.semSom && Math.abs(v.x - p.x) < 60 && Math.abs(v.z - p.z) < 60).map(v => [D(v), v]).sort((a, b) => a[0] - b[0]).slice(0, O.length), quer = new Set(P.map(q => q[1]));
-    for (const z of O) if (z.v && !quer.has(z.v)) { z.cala(.1); z.v = null; z.livre = t + .3; } for (const [d, v] of P) { let z = O.find(o => o.v === v); if (!z) { z = O.find(o => !o.v && o.livre <= t); if (!z) continue; z.v = v; z.dA = d; } const m = MOTOR[v.type] || PADRAO, vr = clamp((z.dA - d) / dt, -45, 45); z.dA = d; z.vr = damp(z.vr || 0, vr, 8, dt); z.toca(v, m, caixa(v, m, dt), dt, .8 / (1 + (d / 7) ** 1.7) * clamp((60 - d) / 15, 0, 1), clamp(((v.x - p.x) * e[0] + (v.y - p.y) * e[1] + (v.z - p.z) * e[2]) / Math.max(3, d), -1, 1) * .8, 1 / (1 - z.vr / 340)); }
+    for (const z of O) if (z.v && !quer.has(z.v)) { z.cala(.1); z.v = null; z.livre = t + .3; } for (const [d, v] of P) { let z = O.find(o => o.v === v); if (!z) { z = O.find(o => !o.v && o.livre <= t); if (!z) continue; z.v = v; z.dA = d; } const m = MOTOR[v.type] || PADRAO, vr = clamp((z.dA - d) / dt, -45, 45); z.dA = d; z.vr = damp(z.vr || 0, vr, 8, dt); z.toca(v, m, v.moSim&&v.mo?v.mo:caixa(v, m, dt), dt, .8 / (1 + (d / 7) ** 1.7) * clamp((60 - d) / 15, 0, 1), clamp(((v.x - p.x) * e[0] + (v.y - p.y) * e[1] + (v.z - p.z) * e[2]) / Math.max(3, d), -1, 1) * .8, 1 / (1 - z.vr / 340)); }
   }
   // motor de arranque e as primeiras explosões
   arranca(m) { if (m.el) { this.som.tone(880, .07, 'sine', .05, 880); this.som.tone(1320, .09, 'sine', .05, 1320, .09); return; } if (m.s) { for (let i = 0; i < 2; i++) this.som.noise(.12, 500, .16, 'lowpass', i * .24); return; } const n = m.cv > 300 ? 5 : 4; for (let i = 0; i < n; i++) { this.som.noise(.07, m.d ? 700 : 950, .11, 'bandpass', i * .115); this.som.tone(m.d ? 82 : 104, .1, 'sawtooth', .045, m.d ? 74 : 92, i * .115); } this.som.noise(.22, 420, .2 + forca(m) * .2, 'lowpass', n * .115); }

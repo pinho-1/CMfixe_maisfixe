@@ -17,7 +17,7 @@ export function dinamica(v) {
   return {
     motor: (1 + (v.tune || 0) * .12) * (1 - .55 * dano),
     ponta: (1 + (v.tune || 0) * .055) * (1 - .38 * dano),
-    direcao: (solta ? 1.22 : rapido ? .92 : firme ? 1.13 : 1.08) * (1 - .23 * dano),
+    direcao: (solta ? 1.22 : rapido ? 1.07 : firme ? 1.19 : 1.08) * (1 - .23 * dano),
     grip: (firme ? 1.60 : rapido ? 1.22 : solta ? .98 - .25 * fuga : 1.09) * (1 - .37 * dano),
     tipo, travagem: (firme ? 1.09 : 1) * (1 - .28 * dano)
   };
@@ -87,9 +87,9 @@ export function contacto(a, b) {
 export function direcaoCarro(v,speed,dt,d) {
   const s=Math.abs(speed), eixo=2*v.t.half;
   const comando=v.st*(.86+.14*Math.abs(v.st));
-  const tipo=perfil(v), drift=tipo==='Drift', rapidez=tipo==='Velocidade'?.044:drift?.012:.017;
+  const tipo=perfil(v), drift=tipo==='Drift', rapidez=tipo==='Velocidade'?.027:drift?.012:tipo==='Aderência'?.014:.017;
   const ang=comando*.59*d.direcao/(1+rapidez*s);
-  const aderencia=(tipo==='Aderência'?34:tipo==='Velocidade'?23:drift?27:tipo==='Pesado'?21:26)
+  const aderencia=(tipo==='Aderência'?34:tipo==='Velocidade'?28:drift?27:tipo==='Pesado'?21:26)
     *(v.rough?.65:1)*(1-.22*Math.max(0,1-v.hp/v.t.hp));
   const pedido=speed/eixo*Math.tan(ang), lim=aderencia/Math.max(3,s*.85);
   const normal=lim*Math.tanh(pedido/lim);

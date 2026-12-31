@@ -36,12 +36,21 @@ export class TuningVisual{
   begin(){for(const q of [...this.meshes,this.luzes,this.glow])q.count=0;}
   add(q,M,x,y,z,w,h,d,cor,ax=0,ay=0,az=0){
     if(q.count>=q.instanceMatrix.count)return;
+    const v=this.car;
+    if(v?.chapa&&this.meshes.includes(q)){
+      const danos=v.chapa,lim=(a)=>Math.max(0,Math.min(1,a)),smooth=a=>{a=lim(a);return a*a*(3-2*a);};
+      const frente=(danos[z>=0?0:1]||0)/100,lado=(danos[x>=0?2:3]||0)/100;
+      const af=frente*smooth((Math.abs(z)-.8)/1.1)*(1-.55*smooth((y-.85)/.55)),al=lado*smooth((Math.abs(x)-.35)/.48)*(1-smooth((Math.abs(z)-.42)/1.23));
+      z-=Math.sign(z)*af*.47;x-=Math.sign(x)*al*.25;y+=af*.095;
+      ax+=Math.sign(z)*af*.28;az+=Math.sign(x)*al*.23;ay+=(x>0?1:-1)*af*.12;
+      w*=1-.10*al;d*=1-.22*af;h*=1+.30*af;cor=this.cor.set(cor).multiplyScalar(1-.32*Math.max(af,al)).getHex();
+    }
     const A=this.mat.copy(M).multiply(this.t.makeTranslation(x,y,z));
     if(ax)A.multiply(this.r.makeRotationX(ax));if(ay)A.multiply(this.r.makeRotationY(ay));if(az)A.multiply(this.r.makeRotationZ(az));
     A.multiply(this.s.makeScale(w,h,d));q.setMatrixAt(q.count,A);q.setColorAt(q.count++,this.cor.set(cor).multiplyScalar(q===this.glow?1.15:q===this.luzes?1.5:1));
   }
   draw(v,M){
-    if(v.hp<=0)return;
+    this.car=v;if(v.hp<=0)return;
     if(v.led&&coresLED[v.led]){const W=v.t.m?.W||v.t.w,L=v.t.m?.L||v.t.half*2+1;for(const z of [-L*.22,0,L*.22]){const x=v.x+Math.sin(v.h)*z,zz=v.z+Math.cos(v.h)*z,y=v.w.H(x,zz,v.y)+.035;this.ground.makeRotationY(v.h).setPosition(x,y,zz);this.add(this.glow,this.ground,0,0,0,W*2.7,1,L*.91,coresLED[v.led]);}}
     if(!v.t.m)return;
     const W=v.t.m.W,L=v.t.m.L, drop=rebaixo(v), part=(...args)=>this.add(this.parts,M,...args);

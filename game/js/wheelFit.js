@@ -20,7 +20,9 @@ export function encaixe(v,i,steer=0){
  const m=v.t.m,r=m.r,la=m.pneu||.105,f=config(v,i),mod=!!(v.offsetRoda||v.rebaixar);
  if(!mod)return {x:m.W/2-la-(m.recuo??.022),y:r,half:la,radius:r,angle:0};
  const ax=i?m.dt:m.df,borda=m.W*.5*Math.min(planta(m,ax-f.radius*.45),planta(m,ax),planta(m,ax+f.radius*.45))-.018;
- const extX=f.half*Math.cos(f.angle)+f.radius*Math.sin(f.angle),turn=Math.abs(Math.sin(steer))*f.radius*.75;
- const x=Math.min(m.W/2-la-(m.recuo??.022)+.012,borda-extX-turn);
+ const extX=f.half*Math.cos(f.angle)-f.radius*.35*Math.sin(f.angle),turn=Math.abs(Math.sin(steer))*f.radius*.68;
+ // A parte inferior sai ligeiramente do guarda-lamas; o ombro superior continua dentro do arco.
+ const stance=f.angle?Math.min(.075,f.radius*Math.sin(f.angle)*.75):0;
+ const x=Math.min(m.W/2-la-(m.recuo??.022)+stance,borda-extX-turn);
  return {x:Math.max(m.W*.21,x),y:f.ext+(v.cp?0:rebaixo(v)),half:f.half,radius:f.radius,angle:f.angle};
 }

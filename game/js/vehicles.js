@@ -193,12 +193,15 @@ const postura = (v, M) => { M.makeRotationY(v.h).setPosition(v.x, v.y, v.z).mult
 export class Garage {
   constructor(scene) {
     // so: material de uma só peça, com a cor em u.uCor; vao: abre um buraco no sítio da porta
-    const faz = (so, vao, ml) => { const u = { uZa: { value: new THREE.Vector4() }, uZb: { value: new THREE.Vector4() }, uCor: { value: new THREE.Color() }, uPaint: { value: new THREE.Vector4() }, uP: { value: new THREE.Vector4() }, uQ: { value: new THREE.Vector4() } }, mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 112, specular: 0x747981, side: THREE.DoubleSide }); mat.u = u; if (so) mat.defines = { SO: '' }; if (vao) mat.defines.VAO = vao; if (ml) mat.defines.MALA = ml; mat.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.uniforms.uCeu = U.top; s.uniforms.uHor = U.hor; s.uniforms.uNight = U.night; poeEspelho(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iDano; attribute vec4 iPaint; attribute float aP; varying float vAP; varying float vWing; varying vec3 vL; varying vec4 vPaint; uniform vec3 uCor; uniform vec4 uPaint;').replace('#include <color_vertex>', 'vColor=color; vWing=step(1.9,aP); vAP=aP-2.*vWing; vL=position; vPaint=uPaint;\n#ifdef USE_INSTANCING\nvPaint=iPaint;\n#endif\n#ifdef SO\nvColor.rgb*=mix(vec3(1.),uCor,max(aP-2.*step(1.9,aP),0.));\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb*=mix(vec3(1.),instanceColor.rgb,max(aP-2.*step(1.9,aP),0.));\n#endif');
+    const faz = (so, vao, ml) => { const u = { uDano: { value: new THREE.Vector4() }, uZa: { value: new THREE.Vector4() }, uZb: { value: new THREE.Vector4() }, uCor: { value: new THREE.Color() }, uPaint: { value: new THREE.Vector4() }, uP: { value: new THREE.Vector4() }, uQ: { value: new THREE.Vector4() } }, mat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 112, specular: 0x747981, side: THREE.DoubleSide }); mat.u = u; if (so) mat.defines = { SO: '' }; if (vao) mat.defines.VAO = vao; if (ml) mat.defines.MALA = ml; mat.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.uniforms.uCeu = U.top; s.uniforms.uHor = U.hor; s.uniforms.uNight = U.night; poeEspelho(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iDano; attribute vec4 iPaint; attribute float aP; varying float vAP; varying float vWing; varying vec3 vL; varying vec4 vPaint; uniform vec3 uCor; uniform vec4 uPaint,uDano;').replace('#include <color_vertex>', 'vColor=color; vWing=step(1.9,aP); vAP=aP-2.*vWing; vL=position; vPaint=uPaint;\n#ifdef USE_INSTANCING\nvPaint=iPaint;\n#endif\n#ifdef SO\nvColor.rgb*=mix(vec3(1.),uCor,max(aP-2.*step(1.9,aP),0.));\n#endif\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb*=mix(vec3(1.),instanceColor.rgb,max(aP-2.*step(1.9,aP),0.));\n#endif');
       // A chapa de cada instância dobra só na zona atingida, sem clonar malhas.
       s.vertexShader=s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec4 danoLocal=uDano;
         #ifdef USE_INSTANCING
-          float frente = dot(iDano.xy,vec2(step(0.,position.z),1.-step(0.,position.z)));
-          float lado = dot(iDano.zw,vec2(step(0.,position.x),1.-step(0.,position.x)));
+          danoLocal=iDano;
+        #endif
+          float frente = dot(danoLocal.xy,vec2(step(0.,position.z),1.-step(0.,position.z)));
+          float lado = dot(danoLocal.zw,vec2(step(0.,position.x),1.-step(0.,position.x)));
           float chapa = 1.-smoothstep(.85,1.38,position.y);
           float af = frente*smoothstep(1.,2.,abs(position.z))*chapa;
           float al = lado*smoothstep(.48,.84,abs(position.x))*(1.-smoothstep(.42,1.65,abs(position.z)))*chapa;
@@ -208,8 +211,7 @@ export class Garage {
           transformed.y += af*(.125+.072*vinco)+al*.036*vinco;
           float desgaste=max(af,al);
           vColor.rgb *= 1.-(.49+.17*vinco)*desgaste;
-          if(aP>.5) vColor.rgb=mix(vColor.rgb,vec3(.19,.18,.17),smoothstep(.52,.98,desgaste)*smoothstep(.15,.83,vinco));
-        #endif`);
+          if(aP>.5) vColor.rgb=mix(vColor.rgb,vec3(.19,.18,.17),smoothstep(.52,.98,desgaste)*smoothstep(.15,.83,vinco));`);
       // reflexo simples do céu, do horizonte e da rua, sem textura
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAP; varying float vWing; varying vec3 vL; varying vec4 vPaint; uniform vec3 uCeu,uHor; uniform vec4 uP,uQ,uFx,uZa,uZb; uniform float uNight; float dentro=0.;' + ESPELHO).replace('#include <color_fragment>', `#include <color_fragment>
         #ifdef VAO
@@ -276,13 +278,13 @@ export class Garage {
   }
   aberto(a, v) {
     const t = v.t, p = t.porta, s = v.porta.s, G = this.geo, k = v.type, c = cc.copy(v.col).multiplyScalar(v.hp <= 0 ? v.sucata || .15 : 1), e = v.porta.a, q = e * e * (3 - 2 * e) * 1.12; G[k] ||= { 1: portaGeo(p, 1), '-1': portaGeo(p, -1) }; a.c.geometry = a.p.geometry = this.m[k].geometry; a.t.geometry = G[k][s];
-    a.c.matrix.copy(MV); a.p.matrix.copy(MV).multiply(T.makeTranslation(s * p.X, 0, p.zf)).multiply(R.makeRotationY(-s * q)); a.t.matrix.copy(a.p.matrix); a.p.matrix.multiply(T.makeTranslation(-s * p.X, 0, -p.zf)); for (const m of [a.c, a.p, a.t]) { m.visible = true; m.matrixWorldNeedsUpdate = true; m.material.u.uCor.value.copy(c); const p=new THREE.Color(v.cor2||0);m.material.u.uPaint.value.set(p.r,p.g,p.b,pintura(v)); } for (const { material: { u } } of [a.c, a.p]) { u.uP.value.set(p.zf, p.zr, p.yb, p.ym); u.uQ.value.set(p.zm, p.zt, p.yt, s * p.X); }
+    a.c.matrix.copy(MV); a.p.matrix.copy(MV).multiply(T.makeTranslation(s * p.X, 0, p.zf)).multiply(R.makeRotationY(-s * q)); a.t.matrix.copy(a.p.matrix); a.p.matrix.multiply(T.makeTranslation(-s * p.X, 0, -p.zf)); for (const m of [a.c, a.p, a.t]) { m.visible = true; m.matrixWorldNeedsUpdate = true; m.material.u.uCor.value.copy(c).multiplyScalar(.65+.35*Math.min(1,v.hp/v.t.hp)); m.material.u.uDano.set(...[0,1,2,3].map(i=>(v.chapa?.[i]||0)/100)); const p=new THREE.Color(v.cor2||0);m.material.u.uPaint.value.set(p.r,p.g,p.b,pintura(v)); } for (const { material: { u } } of [a.c, a.p]) { u.uP.value.set(p.zf, p.zr, p.yb, p.ym); u.uQ.value.set(p.zm, p.zt, p.yt, s * p.X); }
     this.vidro(v, a.p.matrix, 2 * s);
   }
   // a mala aberta: o carro sem a tampa, a tampa rodada e o interior. Só dois de cada vez
   malaAberta(a, v) {
     const t = v.t, m = medeMala(t), k = v.type, c = cc.copy(v.col).multiplyScalar(v.hp <= 0 ? v.sucata || .15 : 1), G = this.geo, z = m.zona; a.c.geometry = a.p.geometry = this.m[k].geometry; const e = m.ang * m.curva(v.mala.a); a.c.matrix.copy(MV); a.p.matrix.copy(MV).multiply(T.makeTranslation(0, m.eixo[0], m.eixo[1])).multiply(R.makeRotationX(e)).multiply(T.makeTranslation(0, -m.eixo[0], -m.eixo[1])); if (t.chMala) this.ma.poe(v, a.p.matrix, 1); const L = [a.c, a.p]; if (m.tipo !== 'taipal') { a.f.geometry = G['m' + k] ||= malaGeo(t); a.f.matrix.copy(MV); L.push(a.f); }
-    for (const q of L) { q.visible = true; q.matrixWorldNeedsUpdate = true; const u = q.material.u; u.uCor.value.copy(c); const p=new THREE.Color(v.cor2||0);u.uPaint.value.set(p.r,p.g,p.b,pintura(v)); u.uZa.value.set(z[0], z[1], z[2], z[3]); u.uZb.value.set(z[4], z[5], z[6], z[7]); } if (m.tipo === 'porta') { this.vidro(v, MV, 3); this.vidro(v, a.p.matrix, 4); } else this.vidro(v, MV, 0);
+    for (const q of L) { q.visible = true; q.matrixWorldNeedsUpdate = true; const u = q.material.u; u.uCor.value.copy(c);u.uDano.set(...[0,1,2,3].map(i=>(v.chapa?.[i]||0)/100)); const p=new THREE.Color(v.cor2||0);u.uPaint.value.set(p.r,p.g,p.b,pintura(v)); u.uZa.value.set(z[0], z[1], z[2], z[3]); u.uZb.value.set(z[4], z[5], z[6], z[7]); } if (m.tipo === 'porta') { this.vidro(v, MV, 3); this.vidro(v, a.p.matrix, 4); } else this.vidro(v, MV, 0);
   }
   // as coisas lá dentro, uma caixa por lugar ocupado; na caixa das pick-ups veem-se sempre
   // faz já os modelos que vão aparecer de certeza, para não prender a imagem a meio do jogo

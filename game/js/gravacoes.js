@@ -29,7 +29,7 @@ export function familia(v,m) {
 export class Gravacao {
   constructor(c,out) {
     this.c=c; this.fontes=[];
-    this.filtro=c.createBiquadFilter(); this.filtro.type='lowpass'; this.filtro.connect(out);
+    this.filtro=c.createBiquadFilter(); this.filtro.type='lowpass';this.filtro.Q.value=.55;this.graves=c.createBiquadFilter();this.graves.type='lowshelf';this.graves.frequency.value=290;this.graves.gain.value=4.5;this.filtro.connect(this.graves);this.graves.connect(out);
   }
   para() {
     if(this.id==null) return;
@@ -62,10 +62,10 @@ export class Gravacao {
     const x=q.x,L=q.L;
     const tom=(m.c===16?.79:1)*(.94+(m.cv%17)*.006+(m.i-780)/4000);
     const pos=Math.min(2,x<.38?x/.38:1+(x-.38)/.52);
-    this.filtro.frequency.setTargetAtTime(840+2200*x+3000*L,t,.065);
+    this.filtro.frequency.setTargetAtTime(680+1200*x+750*L,t,.065);
     this.fontes.forEach(({a,g},i)=>{
-      const taxa=i===0?.89+1.4*x:i===1?.59+1.05*x:.39+.78*x;
-      a.playbackRate.setTargetAtTime(taxa*tom*dop,t,.04);
+      const taxa=i===0?.86+1.08*x:i===1?.57+.88*x:.43+.55*x;
+      a.playbackRate.setTargetAtTime(Math.min(i===2?1.06:1.28,taxa*tom)*dop,t,.04);
       const peso=Math.cos(Math.min(1,Math.abs(i-pos))*Math.PI/2);
       g.gain.setTargetAtTime(vol*peso*(.2+.115*x+.145*L)*(q.ct?.58:1),t,.045);
     });

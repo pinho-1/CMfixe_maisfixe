@@ -11,7 +11,7 @@
 import { THREE, Geo, rgb, lerp, clamp, damp, pick, hash, TAU } from './util.js';
 import { Sala } from './sala.js';
 import { Person, LOOK } from './actors.js';
-import { ITENS, guarda, cabe, cheio } from './inventario.js';
+import { guarda, cabe, cheio } from './inventario.js';
 import {
   Z_FUNDO, Z_FRENTE, Z_CAFE, X_ESPL, PORTA_MAIN, PORTA_DIR, PORTA_CAFE,
   H_PALA, H_TETO, ALT_PORTA, nivelContinente, texCanvas, desenhaAzulejo
@@ -51,10 +51,10 @@ const CARTA_CAFE = [
 ];
 
 const CARTA_CAIXA = [
-  { n: 'Compras para a Casita', p: 25, d: 'Saco cheio (+4 refeições na despensa da Casita)', casa: 4 },
-  { n: 'Fruta da época', p: 2, d: 'Maçãs, laranjas e bananas (inventário)', leva: 'fruta' },
-  { n: 'Pão com queijo', p: 3, d: 'Da padaria do Continente (inventário)', leva: 'merenda' },
-  { n: 'Água e bolachas', p: 2, d: 'Pack económico Continente (inventário)', leva: 'agua' }
+  { n: 'Compras para a Casita', p: 25, d: '→ Despensa da Casita (+4 refeições em casa)', casa: 4 },
+  { n: 'Fruta da época', p: 2, d: '→ Inventário em baixo, teclas 1–8 (+25 fome, +40 sede)', leva: 'fruta' },
+  { n: 'Pão com queijo', p: 3, d: '→ Inventário em baixo, teclas 1–8 (+40 fome, +40 sede)', leva: 'merenda' },
+  { n: 'Água e bolachas', p: 2, d: '→ Inventário em baixo, teclas 1–8 (+20 fome, +45 sede)', leva: 'agua' }
 ];
 
 const CARTA_WELLS = [
@@ -93,42 +93,42 @@ const SECCOES = {
     nome: 'Padaria',
     sub: 'Pão fresco e pastelaria',
     itens: [
-      { n: 'Pão alentejano quente', p: 2, d: 'Acabado de cozer (inventário: +38 fome)', leva: 'pao_quente' },
-      { n: 'Pão com queijo da padaria', p: 3, d: 'Pronto a comer (inventário: +40 fome, +40 sede)', leva: 'merenda' },
-      { n: 'Saco de croissants & bolos', p: 3, d: 'Pastelaria doce (inventário: +30 fome)', leva: 'chocolate' }
+      { n: 'Pão alentejano quente', p: 2, d: '→ Inventário (1–8) · +38 fome', leva: 'pao_quente' },
+      { n: 'Pão com queijo da padaria', p: 3, d: '→ Inventário (1–8) · +40 fome, +40 sede', leva: 'merenda' },
+      { n: 'Saco de croissants & bolos', p: 3, d: '→ Inventário (1–8) · +30 fome', leva: 'chocolate' }
     ]
   },
   legumes: {
     nome: 'Legumes',
     sub: 'Mural refrigerado de frescos',
     itens: [
-      { n: 'Salada pronta & tomate cherry', p: 2, d: 'Frescos lavados (inventário: +25 fome, +40 sede)', leva: 'fruta' },
-      { n: 'Cabaz de legumes da horta', p: 4, d: 'Para cozinhar (+1 refeição na Casita)', casa: 1 }
+      { n: 'Salada pronta & tomate cherry', p: 2, d: '→ Inventário (1–8) · +25 fome, +40 sede', leva: 'fruta' },
+      { n: 'Cabaz de legumes da horta', p: 4, d: '→ Despensa da Casita · +1 refeição em casa', casa: 1 }
     ]
   },
   frutaria: {
     nome: 'Frutaria',
     sub: 'Fruta da época e batata',
     itens: [
-      { n: 'Laranja do Algarve & Maçã Gala', p: 2, d: 'Fruta fresca (inventário: +25 fome, +40 sede)', leva: 'fruta' },
-      { n: 'Cacho de Banana da Madeira', p: 2, d: 'Doce e energética (inventário: +25 fome, +40 sede)', leva: 'fruta' },
-      { n: 'Saco de Batata & Cebola (3 kg)', p: 4, d: 'Essencial lá de casa (+1 refeição na Casita)', casa: 1 }
+      { n: 'Laranja do Algarve & Maçã Gala', p: 2, d: '→ Inventário (1–8) · +25 fome, +40 sede', leva: 'fruta' },
+      { n: 'Cacho de Banana da Madeira', p: 2, d: '→ Inventário (1–8) · +25 fome, +40 sede', leva: 'fruta' },
+      { n: 'Saco de Batata & Cebola (3 kg)', p: 4, d: '→ Despensa da Casita · +1 refeição em casa', casa: 1 }
     ]
   },
   molhos: {
     nome: 'Molhos & Frutos Secos',
     sub: 'Temperos, azeites e frutos secos',
     itens: [
-      { n: 'Mix de frutos secos & amendoins', p: 2, d: 'Snack rápido (inventário: +30 fome)', leva: 'chocolate' },
-      { n: 'Azeite alentejano & temperos', p: 6, d: 'Abastece a cozinha (+1 refeição na Casita)', casa: 1 }
+      { n: 'Mix de frutos secos & amendoins', p: 2, d: '→ Inventário (1–8) · +30 fome', leva: 'chocolate' },
+      { n: 'Azeite alentejano & temperos', p: 6, d: '→ Despensa da Casita · +1 refeição em casa', casa: 1 }
     ]
   },
   queijos: {
     nome: 'Queijos & Take-Away',
     sub: 'Refeições prontas e queijaria',
     itens: [
-      { n: 'Tabuleiro Frango & Salgados', p: 5, d: 'Take-away pronto (inventário: +58 fome)', leva: 'salgados' },
-      { n: 'Queijo curado & pão rústico', p: 3, d: 'Merenda completa (inventário: +40 fome, +40 sede)', leva: 'merenda' }
+      { n: 'Tabuleiro Frango & Salgados', p: 5, d: '→ Inventário (1–8) · +58 fome', leva: 'salgados' },
+      { n: 'Queijo curado & pão rústico', p: 3, d: '→ Inventário (1–8) · +40 fome, +40 sede', leva: 'merenda' }
     ]
   },
   peixaria: {
@@ -136,9 +136,9 @@ const SECCOES = {
     sub: 'Peixe fresco e marisco no gelo',
     npc: 'peixeira',
     itens: [
-      { n: 'Sardinha fresca da costa', p: 4, d: 'Para grelhar (+1 refeição na Casita)', casa: 1 },
-      { n: 'Dourada fresca de mar', p: 7, d: 'Peixe de qualidade (+2 refeições na Casita)', casa: 2 },
-      { n: 'Lulas limpas & camarão', p: 8, d: 'Para um belo jantar (+2 refeições na Casita)', casa: 2 }
+      { n: 'Sardinha fresca da costa', p: 4, d: '→ Despensa da Casita · +1 refeição em casa', casa: 1 },
+      { n: 'Dourada fresca de mar', p: 7, d: '→ Despensa da Casita · +2 refeições em casa', casa: 2 },
+      { n: 'Lulas limpas & camarão', p: 8, d: '→ Despensa da Casita · +2 refeições em casa', casa: 2 }
     ]
   },
   talho: {
@@ -146,130 +146,130 @@ const SECCOES = {
     sub: 'Carnes portuguesas e enchidos',
     npc: 'talhoNpc',
     itens: [
-      { n: 'Tábua de presunto & chouriço', p: 4, d: 'Pronto a petiscar (inventário: +58 fome)', leva: 'salgados' },
-      { n: 'Frango inteiro para assar', p: 5, d: 'Para o forno (+1 refeição na Casita)', casa: 1 },
-      { n: 'Bifes de vaca & secretos', p: 8, d: 'Carne fresca (+2 refeições na Casita)', casa: 2 }
+      { n: 'Tábua de presunto & chouriço', p: 4, d: '→ Inventário (1–8) · +58 fome', leva: 'salgados' },
+      { n: 'Frango inteiro para assar', p: 5, d: '→ Despensa da Casita · +1 refeição em casa', casa: 1 },
+      { n: 'Bifes de vaca & secretos', p: 8, d: '→ Despensa da Casita · +2 refeições em casa', casa: 2 }
     ]
   },
   laticinios: {
     nome: 'Laticínios',
     sub: 'Leite, iogurtes e manteigas',
     itens: [
-      { n: 'Pack de iogurtes & leite fresco', p: 2, d: 'Fresquinho (inventário: +22 fome, +38 sede)', leva: 'iogurte' },
-      { n: 'Leite achocolatado fresco', p: 2, d: 'Mata a sede (inventário: +62 sede)', leva: 'sumo' },
-      { n: 'Queijo flamengo fatiado', p: 3, d: 'Ótimo para sandes (inventário: +40 fome, +40 sede)', leva: 'merenda' }
+      { n: 'Pack de iogurtes & leite fresco', p: 2, d: '→ Inventário (1–8) · +22 fome, +38 sede', leva: 'iogurte' },
+      { n: 'Leite achocolatado fresco', p: 2, d: '→ Inventário (1–8) · +62 sede', leva: 'sumo' },
+      { n: 'Queijo flamengo fatiado', p: 3, d: '→ Inventário (1–8) · +40 fome, +40 sede', leva: 'merenda' }
     ]
   },
   congelados: {
     nome: 'Congelados',
     sub: 'Croquetes, rissóis, pizzas e gelados',
     itens: [
-      { n: 'Croquetes & Rissóis Continente', p: 4, d: 'Salgados tradicionais (inventário: +58 fome)', leva: 'salgados' },
-      { n: 'Pote de gelado cremoso', p: 3, d: 'Refrescante (inventário: +22 fome, +38 sede)', leva: 'iogurte' },
-      { n: 'Pizza congelada forno de pedra', p: 4, d: 'Para o jantar (+1 refeição na Casita)', casa: 1 },
-      { n: 'Medalhões de pescada & camarão', p: 7, d: 'Despensa cheia (+2 refeições na Casita)', casa: 2 }
+      { n: 'Croquetes & Rissóis Continente', p: 4, d: '→ Inventário (1–8) · +58 fome', leva: 'salgados' },
+      { n: 'Pote de gelado cremoso', p: 3, d: '→ Inventário (1–8) · +22 fome, +38 sede', leva: 'iogurte' },
+      { n: 'Pizza congelada forno de pedra', p: 4, d: '→ Despensa da Casita · +1 refeição em casa', casa: 1 },
+      { n: 'Medalhões de pescada & camarão', p: 7, d: '→ Despensa da Casita · +2 refeições em casa', casa: 2 }
     ]
   },
   fraldas: {
     nome: 'Fraldas & Bebé',
     sub: 'Puericultura e alimentação infantil',
     itens: [
-      { n: 'Papa láctea & bolacha Maria', p: 2, d: 'Lanche suave (inventário: +22 fome, +38 sede)', leva: 'iogurte' },
-      { n: 'Toalhitas & cuidado suave', p: 4, d: 'Higiene e conforto (inventário: +35 vida)', leva: 'vitaminas' },
-      { n: 'Pack familiar de fraldas', p: 6, d: 'Abastece a casa (+1 refeição na Casita)', casa: 1 }
+      { n: 'Papa láctea & bolacha Maria', p: 2, d: '→ Inventário (1–8) · +22 fome, +38 sede', leva: 'iogurte' },
+      { n: 'Toalhitas & cuidado suave', p: 4, d: '→ Inventário (1–8) · +35 vida', leva: 'vitaminas' },
+      { n: 'Pack familiar de fraldas', p: 6, d: '→ Despensa da Casita · +1 refeição em casa', casa: 1 }
     ]
   },
   mercearia: {
     nome: 'Mercearia',
     sub: 'Massas, arroz, bolachas e conservas',
     itens: [
-      { n: 'Bolachas & cereais Continente', p: 2, d: 'Para levar (inventário: +20 fome, +45 sede)', leva: 'agua' },
-      { n: 'Chocolate & batatas fritas', p: 2, d: 'Snack rápido (inventário: +30 fome)', leva: 'chocolate' },
-      { n: 'Pack arroz, massa & conservas', p: 6, d: 'Despensa básica (+2 refeições na Casita)', casa: 2 }
+      { n: 'Bolachas & cereais Continente', p: 2, d: '→ Inventário (1–8) · +20 fome, +45 sede', leva: 'agua' },
+      { n: 'Chocolate & batatas fritas', p: 2, d: '→ Inventário (1–8) · +30 fome', leva: 'chocolate' },
+      { n: 'Pack arroz, massa & conservas', p: 6, d: '→ Despensa da Casita · +2 refeições em casa', casa: 2 }
     ]
   },
   bebidas: {
     nome: 'Bebidas & Garrafeira',
     sub: 'Águas, sumos e vinhos alentejanos',
     itens: [
-      { n: 'Pack de água fresca', p: 2, d: 'Hidratação (inventário: +20 fome, +45 sede)', leva: 'agua' },
-      { n: 'Sumo natural & refrigerante', p: 2, d: 'Bem gelado (inventário: +62 sede)', leva: 'sumo' },
-      { n: 'Vinho tinto alentejano', p: 5, d: 'Para acompanhar à mesa (+1 refeição na Casita)', casa: 1 }
+      { n: 'Pack de água fresca', p: 2, d: '→ Inventário (1–8) · +20 fome, +45 sede', leva: 'agua' },
+      { n: 'Sumo natural & refrigerante', p: 2, d: '→ Inventário (1–8) · +62 sede', leva: 'sumo' },
+      { n: 'Vinho tinto alentejano', p: 5, d: '→ Despensa da Casita · +1 refeição em casa', casa: 1 }
     ]
   },
   limpeza: {
     nome: 'Limpeza',
     sub: 'Detergentes e higiene do lar',
     itens: [
-      { n: 'Álcool & lenços desinfetantes', p: 3, d: 'Cuidados básicos (inventário: +20 vida)', leva: 'compensam' },
-      { n: 'Pack detergente & limpeza lar', p: 5, d: 'Cozinha a brilhar (+1 refeição na Casita)', casa: 1 }
+      { n: 'Álcool & lenços desinfetantes', p: 3, d: '→ Inventário (1–8) · +20 vida', leva: 'compensam' },
+      { n: 'Pack detergente & limpeza lar', p: 5, d: '→ Despensa da Casita · +1 refeição em casa', casa: 1 }
     ]
   },
   beleza: {
     nome: 'Beleza & Higiene',
     sub: 'Cuidado pessoal, champôs e cremes',
     itens: [
-      { n: 'Champô & gel de banho', p: 4, d: 'Revigorante (inventário: +35 vida)', leva: 'vitaminas' },
-      { n: 'Creme hidratante & protetor', p: 5, d: 'Cuidado da pele (inventário: +35 vida)', leva: 'vitaminas' },
-      { n: 'Kit primeiros cuidados', p: 7, d: 'Alívio rápido (inventário: +50 vida)', leva: 'analgesicos' }
+      { n: 'Champô & gel de banho', p: 4, d: '→ Inventário (1–8) · +35 vida', leva: 'vitaminas' },
+      { n: 'Creme hidratante & protetor', p: 5, d: '→ Inventário (1–8) · +35 vida', leva: 'vitaminas' },
+      { n: 'Kit primeiros cuidados', p: 7, d: '→ Inventário (1–8) · +50 vida', leva: 'analgesicos' }
     ]
   },
   impulso: {
     nome: 'Expositor das Caixas',
     sub: 'Snacks, pastilhas e bebidas frias',
     itens: [
-      { n: 'Barra de chocolate & pastilhas', p: 2, d: 'Impulso da fila (inventário: +30 fome)', leva: 'chocolate' },
-      { n: 'Lata energética fresca 33cl', p: 2, d: 'Fresquinha (inventário: +62 sede)', leva: 'sumo' },
-      { n: 'Batatas em tubo & água', p: 2, d: 'Snack rápido (inventário: +20 fome, +45 sede)', leva: 'agua' }
+      { n: 'Barra de chocolate & pastilhas', p: 2, d: '→ Inventário (1–8) · +30 fome', leva: 'chocolate' },
+      { n: 'Lata energética fresca 33cl', p: 2, d: '→ Inventário (1–8) · +62 sede', leva: 'sumo' },
+      { n: 'Batatas em tubo & água', p: 2, d: '→ Inventário (1–8) · +20 fome, +45 sede', leva: 'agua' }
     ]
   },
   wells_dermo: {
     nome: "Well's · Dermocosmética",
     sub: 'Cuidado dermatológico e solares',
     itens: [
-      { n: 'Creme dermocosmético', p: 5, d: 'Proteção e bem-estar (inventário: +35 vida)', leva: 'vitaminas' },
-      { n: 'Protetor solar SPF50+', p: 6, d: 'Cuidado intensivo (inventário: +50 vida)', leva: 'analgesicos' }
+      { n: 'Creme dermocosmético', p: 5, d: '→ Inventário (1–8) · +35 vida', leva: 'vitaminas' },
+      { n: 'Protetor solar SPF50+', p: 6, d: '→ Inventário (1–8) · +50 vida', leva: 'analgesicos' }
     ]
   },
   wells_saude: {
     nome: "Well's · Saúde & Vitaminas",
     sub: 'Suplementos e farmácia',
     itens: [
-      { n: 'Multivitamínico Well\'s', p: 5, d: 'Reforço de energia (inventário: +35 vida)', leva: 'vitaminas' },
-      { n: 'Compensam', p: 3, d: 'Para a azia (inventário: +20 vida)', leva: 'compensam' },
-      { n: 'Analgésicos', p: 6, d: 'Para as dores (inventário: +50 vida)', leva: 'analgesicos' }
+      { n: 'Multivitamínico Well\'s', p: 5, d: '→ Inventário (1–8) · +35 vida', leva: 'vitaminas' },
+      { n: 'Compensam', p: 3, d: '→ Inventário (1–8) · +20 vida', leva: 'compensam' },
+      { n: 'Analgésicos', p: 6, d: '→ Inventário (1–8) · +50 vida', leva: 'analgesicos' }
     ]
   },
   wells_bebe: {
     nome: "Well's · Bebé & Puericultura",
     sub: 'Nutrição e cuidados infantis',
     itens: [
-      { n: 'Leite infantil & papa', p: 3, d: 'Suave e nutritivo (inventário: +22 fome, +38 sede)', leva: 'iogurte' },
-      { n: 'Creme calmante bebé', p: 5, d: 'Pele protegida (inventário: +35 vida)', leva: 'vitaminas' }
+      { n: 'Leite infantil & papa', p: 3, d: '→ Inventário (1–8) · +22 fome, +38 sede', leva: 'iogurte' },
+      { n: 'Creme calmante bebé', p: 5, d: '→ Inventário (1–8) · +35 vida', leva: 'vitaminas' }
     ]
   },
   wells_otica: {
     nome: "Well's · Ótica",
     sub: 'Colírios e cuidados oculares',
     itens: [
-      { n: 'Gotas oculares hidratantes', p: 3, d: 'Alívio imediato (inventário: +20 vida)', leva: 'compensam' },
-      { n: 'Kit cuidado ocular Well\'s', p: 5, d: 'Bem-estar visual (inventário: +35 vida)', leva: 'vitaminas' }
+      { n: 'Gotas oculares hidratantes', p: 3, d: '→ Inventário (1–8) · +20 vida', leva: 'compensam' },
+      { n: 'Kit cuidado ocular Well\'s', p: 5, d: '→ Inventário (1–8) · +35 vida', leva: 'vitaminas' }
     ]
   },
   wells_perfume: {
     nome: "Well's · Perfumaria",
     sub: 'Perfumes e coffrets',
     itens: [
-      { n: 'Coffret bem-estar & perfume', p: 6, d: 'Autoestima em alta (inventário: +50 vida)', leva: 'analgesicos' },
-      { n: 'Água de colónia fresca', p: 4, d: 'Refrescante (inventário: +35 vida)', leva: 'vitaminas' }
+      { n: 'Coffret bem-estar & perfume', p: 6, d: '→ Inventário (1–8) · +50 vida', leva: 'analgesicos' },
+      { n: 'Água de colónia fresca', p: 4, d: '→ Inventário (1–8) · +35 vida', leva: 'vitaminas' }
     ]
   },
   wells_oral: {
     nome: "Well's · Higiene & Solares",
     sub: 'Higiene oral, banho e curativos',
     itens: [
-      { n: 'Elixir & higiene oral', p: 4, d: 'Cuidado diário (inventário: +35 vida)', leva: 'vitaminas' },
-      { n: 'Caixa de pensos rápidos', p: 9, d: 'Cura total (inventário: +100 vida)', leva: 'penso' }
+      { n: 'Elixir & higiene oral', p: 4, d: '→ Inventário (1–8) · +35 vida', leva: 'vitaminas' },
+      { n: 'Caixa de pensos rápidos', p: 9, d: '→ Inventário (1–8) · +100 vida', leva: 'penso' }
     ]
   }
 };
@@ -2910,6 +2910,7 @@ export class Continente extends Sala {
           'Desculpe, os artigos por pagar ficam aqui no supermercado!'
         ]), npc);
       }
+      this.atualizaCestoHud();
     }
     if (d > 75) return;
 
@@ -2946,11 +2947,110 @@ export class Continente extends Sala {
       if (lx < X_ESPL[1]) G.bubble(`${G.ola()}! Bem-vindo à cafetaria do Continente.`, this.barista);
       else G.bubble(`${G.ola()}! Bem-vindo ao Continente Bom Dia. Hoje há promo em ${promoSec.nome}!`, this.caixasNpc[0]);
     }
+
+    // Tecla B: ver / gerir cesto em qualquer ponto do Continente (sem ter de voltar à pilha de cestos!)
+    if (this.nivel && !G.busy && G.hit('KeyB')) {
+      if (this.cesto.length) this.abreCesto();
+      else G.hud.toast('O teu cesto está vazio. Aproxima-te de uma secção e carrega em E para apanhar artigos.');
+    }
+    this.atualizaCestoHud();
+  }
+
+  tecla(k) {
+    if (k === 'KeyB' && !this.G.carta?.n) {
+      if (this._emCesto) { this.fechaCarta(); return; }
+      if (this.cesto.length) { this.abreCesto(); return; }
+    }
+    super.tecla(k);
+  }
+
+  fechaCarta() {
+    this._emCesto = false;
+    super.fechaCarta();
   }
 
   limpa() {
     this.fechaCarta();
     this.cesto = [];
+    this.atualizaCestoHud();
+  }
+
+  // ---------- painel lateral em tempo real com os artigos no cesto (visível sem sair do corredor!)
+  criaCestoHud() {
+    if (this._cestoEl) return this._cestoEl;
+    if (!document.getElementById('cont-cesto-css')) {
+      const st = document.createElement('style');
+      st.id = 'cont-cesto-css';
+      st.textContent =
+        '#cont-cesto-hud{position:absolute;left:22px;bottom:262px;width:min(264px,42vw);max-height:36vh;overflow:auto;' +
+        'background:#0b0d0fdb;border-left:3px solid #dc1e1a;border-radius:3px;padding:9px 12px;text-shadow:none;' +
+        'pointer-events:auto;cursor:pointer;color:#ece7da;font-family:"Barlow Condensed","Arial Narrow",sans-serif}' +
+        '#cont-cesto-hud .ch{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #ffffff22;padding-bottom:4px;margin-bottom:5px}' +
+        '#cont-cesto-hud .ch b{font-size:19px;letter-spacing:.03em;text-transform:uppercase;color:#fff}' +
+        '#cont-cesto-hud .ch span{font-size:20px;font-weight:700;color:#d9a441}' +
+        '#cont-cesto-hud .cl{display:grid;gap:3px;font-size:16px;line-height:1.15}' +
+        '#cont-cesto-hud .cr{display:flex;justify-content:space-between;gap:8px}' +
+        '#cont-cesto-hud .cr i{font-style:normal;color:#ffffffb8;white-space:nowrap}' +
+        '#cont-cesto-hud .cf{margin-top:6px;padding-top:4px;border-top:1px solid #ffffff1a;font-size:14px;color:#ffffff99}' +
+        '.touch #cont-cesto-hud{top:238px;bottom:auto;width:min(220px,46vw)}';
+      document.head.append(st);
+    }
+    const hud = document.getElementById('hud');
+    if (!hud) return null;
+    const el = document.createElement('div');
+    el.id = 'cont-cesto-hud';
+    el.hidden = true;
+    el.title = 'Clica ou carrega em B para gerir o cesto';
+    el.addEventListener('pointerdown', v => {
+      v.preventDefault();
+      v.stopPropagation();
+      if (this.G.state === 'play' && this.nivel && this.cesto.length) {
+        if (this._emCesto) this.fechaCarta();
+        else this.abreCesto();
+      }
+    });
+    hud.append(el);
+    this._cestoEl = el;
+    return el;
+  }
+
+  atualizaCestoHud() {
+    const G = this.G;
+    const vis = !!(this.nivel && this.cesto.length && G.state === 'play' && !G.morto && !G.maca);
+    const key = vis
+      ? `1|${this.cesto.map(it => `${it.n}:${it.p}`).join('|')}`
+      : '0';
+    if (this._cestoHudKey === key) return;
+    this._cestoHudKey = key;
+    const el = vis ? this.criaCestoHud() : this._cestoEl;
+    if (!el) return;
+    el.hidden = !vis;
+    if (!vis) return;
+
+    // Agrupa artigos repetidos para leitura limpa
+    const grp = new Map();
+    for (const it of this.cesto) {
+      const k = `${it.n}|${it.p}`;
+      const cur = grp.get(k);
+      if (cur) cur.q++;
+      else grp.set(k, { n: it.n, p: it.p, q: 1 });
+    }
+    el.textContent = '';
+    const ch = document.createElement('div'); ch.className = 'ch';
+    const tb = document.createElement('b'); tb.textContent = `Cesto (${this.cesto.length}/${MAX_CESTO})`;
+    const ts = document.createElement('span'); ts.textContent = `${this.totalCesto()} €`;
+    ch.append(tb, ts);
+    const cl = document.createElement('div'); cl.className = 'cl';
+    for (const it of grp.values()) {
+      const row = document.createElement('div'); row.className = 'cr';
+      const nm = document.createElement('span'); nm.textContent = `${it.q}× ${it.n}`;
+      const pr = document.createElement('i'); pr.textContent = `${it.q * it.p} €`;
+      row.append(nm, pr);
+      cl.append(row);
+    }
+    const cf = document.createElement('div'); cf.className = 'cf';
+    cf.textContent = 'B: ver/retirar · Paga na caixa antes de sair';
+    el.append(ch, cl, cf);
   }
 
   // ---------- helpers de compras, promoções do dia e Cartão Continente
@@ -3084,30 +3184,29 @@ export class Continente extends Sala {
   interage(E) {
     const G = this.G, P = G.P, [x, z] = this.local(P);
     if (P.pose === 'bench') return 'Anda para te levantares';
-    const sufCesto = this.cesto.length ? `   ·   ${this.resumoCesto()}` : '';
 
     // Balcão compacto da Cafetaria / Bar Bom Dia (desviado para a esquerda)
     if (x > 1.2 && x < 5.7 && z > -9.6 && z < -7.4) {
       if (E) this.abreCafe();
-      return `E: pedir na Cafetaria Continente${sufCesto}`;
+      return 'E: pedir na Cafetaria Continente';
     }
     // Balcão de Apoio ao Cliente "CONTINENTE" (Cartão Continente, promo do dia e gestão do cesto!)
     if (x > 37.8 && x < 41.8 && z > -13.0 && z < -10.6) {
       if (E) this.abreApoio();
-      return `E: Apoio ao Cliente & Cartão Continente${sufCesto}`;
+      return 'E: Apoio ao Cliente & Cartão Continente';
     }
     // Caixas tradicionais (1 a 6)
     if (x > 16.0 && x < 37.2 && z < -11.0 && z > -16.0) {
       if (E) this.abreCaixa(false);
       return this.cesto.length
-        ? `E: pagar cesto na caixa (${this.cesto.length} ${this.cesto.length === 1 ? 'artigo' : 'artigos'} · ${this.totalCesto()} €) ou compra rápida`
+        ? `E: pagar cesto na caixa (${this.totalCesto()} €) ou compra rápida`
         : 'E: passar na caixa do Continente';
     }
     // Self-Checkout dedicado
     if (x > 42.4 && x < 46.6 && z < -11.0 && z > -16.0) {
       if (E) this.abreCaixa(true);
       return this.cesto.length
-        ? `E: pagar no Self-Checkout (${this.cesto.length} ${this.cesto.length === 1 ? 'artigo' : 'artigos'} · ${this.totalCesto()} €)`
+        ? `E: pagar no Self-Checkout (${this.totalCesto()} €)`
         : 'E: usar o Self-Checkout do Continente';
     }
     // Balcão da Well's (virado para a entrada interior -z)
@@ -3121,10 +3220,10 @@ export class Continente extends Sala {
     if (x > 37.3 && x < 39.4 && z > -5.1 && z < -2.1) {
       if (E) {
         if (this.cesto.length) this.abreCesto();
-        else G.hud.toast('Podes apanhar artigos diretamente nas prateleiras das várias secções (exceto Bazarão) e pagar na caixa!');
+        else G.hud.toast('Apanha artigos nas prateleiras com E e usa a tecla B a qualquer altura para ver o cesto!');
       }
       return this.cesto.length
-        ? `E: ver / devolver cesto (${this.cesto.length} ${this.cesto.length === 1 ? 'artigo' : 'artigos'})`
+        ? 'E: devolver / gerir cesto'
         : 'E: cestos de compras Continente';
     }
     // Cadeiras interiores da Cafetaria
@@ -3134,7 +3233,7 @@ export class Continente extends Sala {
         P.x = q.x; P.z = q.z; P.h = q.h; P.vx = P.vz = 0;
         P.setPose('bench'); q.p = P; G.sitQ = q;
       }
-      return `E: sentar na cafetaria${sufCesto}`;
+      return 'E: sentar na cafetaria';
     }
     // Prateleiras e expositores das várias secções (excluindo Bazarão!)
     const secId = this.seccaoPerto(x, z);
@@ -3142,29 +3241,28 @@ export class Continente extends Sala {
       const sec = SECCOES[secId];
       const tagPromo = secId === this.promoHoje() ? ' [PROMO -30%]' : '';
       if (E) this.abreSeccao(secId);
-      return `E: apanhar em ${sec.nome}${tagPromo}${sufCesto}`;
+      return `E: apanhar em ${sec.nome}${tagPromo}`;
     }
     // Lembrete discreto enquanto o jogador caminha com artigos por pagar no cesto
     if (this.cesto.length) {
-      return `${this.resumoCesto()} por pagar — passa numa caixa antes de sair`;
+      return 'B: ver/retirar cesto · Paga numa caixa antes de sair';
     }
     return '';
   }
 
-  // ---------- menu de apanhar artigos numa secção (vai para o cesto por pagar)
+  // ---------- menu de apanhar artigos numa secção (sem imagens, só texto limpo)
   abreSeccao(secId, volta = null) {
+    this._emCesto = false;
     const sec = SECCOES[secId];
     if (!sec) return;
     const isPromo = secId === this.promoHoje();
     const lista = sec.itens.map(it => {
       const preco = this.precoItem(secId, it);
-      const ic = it.leva && ITENS[it.leva]?.icone;
       return {
         n: preco < it.p ? `${it.n} (PROMO)` : it.n,
         p: preco,
         pt: `Apanhar · ${preco} €`,
         d: it.d,
-        ic,
         _item: it
       };
     });
@@ -3172,7 +3270,7 @@ export class Continente extends Sala {
       lista.push({
         n: 'Ver / retirar artigos do cesto',
         p: 0,
-        pt: 'Gerir',
+        pt: 'Tecla B',
         d: 'Os artigos do cesto só podem ser usados após pagar na caixa',
         _verCesto: true
       });
@@ -3192,13 +3290,13 @@ export class Continente extends Sala {
       this.apanhaItem(secId, op._item);
       if (this.G.carta) this.G.carta.s = subTxt();
     });
-    document.getElementById('cartaf').textContent = 'Número ou setas e E para apanhar para o cesto. Q para sair';
+    document.getElementById('cartaf').textContent = 'Setas/números e E para apanhar. B para ver cesto. Q para sair';
   }
 
   apanhaItem(secId, item) {
     const G = this.G, sec = SECCOES[secId];
     if (this.cesto.length >= MAX_CESTO) {
-      G.hud.toast(`O cesto já tem ${MAX_CESTO} artigos. Vai pagar à caixa ou devolve algo!`, 'bad');
+      G.hud.toast(`O cesto já tem ${MAX_CESTO} artigos. Vai pagar à caixa ou carrega em B para retirar algo!`, 'bad');
       G.snd.sfx('bad');
       return;
     }
@@ -3212,30 +3310,32 @@ export class Continente extends Sala {
       casa: item.casa || 0,
       promo: preco < item.p
     });
+    this.atualizaCestoHud();
     G.snd.sfx('blip');
-    G.hud.toast(`Apanhaste ${item.n} (${preco} €) para o cesto — paga na caixa antes de sair.`);
+    G.hud.toast(`+1 ${item.n} no cesto (${preco} €) — paga na caixa antes de sair.`);
     if (sec.npc && this[sec.npc] && G.time - this.npcSecT > 8) {
       this.npcSecT = G.time;
       G.bubble(pick(['Aqui tem, fresquinho do dia! Pague na caixa.', 'Boa escolha! Leve para a caixa.']), this[sec.npc]);
     }
   }
 
-  // ---------- gestão do cesto por pagar (ver, retirar artigos ou esvaziar)
+  // ---------- gestão do cesto por pagar (acessível em qualquer lado com a tecla B!)
   abreCesto(volta = null, sel = 0) {
     const G = this.G;
     const prev = G.carta;
     if (!this.cesto.length) {
+      this._emCesto = false;
       if (volta) { if (prev) prev.i = 0; volta(); return; }
       this.fechaCarta();
       G.hud.toast('O teu cesto está vazio.');
       return;
     }
+    this._emCesto = true;
     const lista = this.cesto.map((it, idx) => ({
       n: it.n,
       p: it.p,
       pt: `Retirar · ${it.p} €`,
-      d: `${it.sec} · por pagar (não consumível até pagar)`,
-      ic: it.leva && ITENS[it.leva]?.icone,
+      d: `${it.sec} · ${it.casa ? 'vai p/ Despensa da Casita' : 'vai p/ Inventário (1–8)'} · por pagar`,
       _idx: idx
     }));
     lista.push({
@@ -3254,29 +3354,31 @@ export class Continente extends Sala {
       `Total por pagar: ${this.totalCesto()} € · Não consumível antes da caixa`,
       lista,
       op => {
-        if (op._voltar) { volta(); return; }
+        if (op._voltar) { this._emCesto = false; volta(); return; }
         if (op._esvaziar) {
           this.cesto = [];
+          this.atualizaCestoHud();
           G.snd.sfx('blip');
           G.hud.toast('Cesto devolvido. Já podes sair à vontade.');
-          if (volta) volta();
+          if (volta) { this._emCesto = false; volta(); }
           else this.fechaCarta();
           return;
         }
         const rem = this.cesto.splice(op._idx, 1)[0];
+        this.atualizaCestoHud();
         if (rem) {
           G.snd.sfx('blip');
           G.hud.toast(`Retiraste ${rem.n} do cesto.`);
         }
         if (!this.cesto.length) {
-          if (volta) volta();
+          if (volta) { this._emCesto = false; volta(); }
           else this.fechaCarta();
         } else {
           this.abreCesto(volta, Math.min(op._idx, this.cesto.length - 1));
         }
       }
     );
-    document.getElementById('cartaf').textContent = 'Escolhe um artigo e carrega em E para o retirar do cesto. Q para sair';
+    document.getElementById('cartaf').textContent = 'E para retirar um artigo do cesto. B ou Q para fechar';
   }
 
   // ---------- validação de espaço e pagamento integral do cesto
@@ -3339,16 +3441,17 @@ export class Continente extends Sala {
       if (it.casa) { G.casa += it.casa; nCasa += it.casa; }
     }
     this.cesto = [];
+    this.atualizaCestoHud();
     const ganho = this.acumulaCartao(aPagar, false);
     G.snd.sfx('ok');
 
     const partes = [];
-    if (nInv) partes.push(`${nInv} ${nInv === 1 ? 'artigo' : 'artigos'} no inventário`);
-    if (nCasa) partes.push(`+${nCasa} ${nCasa === 1 ? 'refeição' : 'refeições'} na Casita`);
+    if (nInv) partes.push(`${nInv} ${nInv === 1 ? 'artigo foi' : 'artigos foram'} para o inventário (teclas 1–8 em baixo)`);
+    if (nCasa) partes.push(`+${nCasa} ${nCasa === 1 ? 'refeição foi' : 'refeições foram'} para a despensa da Casita (total: ${G.casa})`);
     const extraCartao = desconto > 0
-      ? ` (descontaste ${desconto} € em Cartão)`
-      : ganho > 0 ? ` (+${fmtEuro(ganho)} no Cartão Continente)` : '';
-    G.hud.toast(`Cesto pago (${aPagar} €): ${partes.join(' e ')}${extraCartao}.`, 'good');
+      ? ` · descontaste ${desconto} € em Cartão`
+      : ganho > 0 ? ` · +${fmtEuro(ganho)} no Cartão Continente` : '';
+    G.hud.toast(`Pago (${aPagar} €): ${partes.join(' e ')}${extraCartao}.`, 'good');
 
     if (emWells) {
       G.bubble('Tudo registado na Well\'s! Boas compras.', this.wellsNpc);
@@ -3367,6 +3470,7 @@ export class Continente extends Sala {
 
   // ---------- Balcão de Apoio ao Cliente (Cartão Continente + Promoção do Dia + Cesto)
   abreApoio() {
+    this._emCesto = false;
     const G = this.G;
     const promoSec = SECCOES[this.promoHoje()];
     const lista = [];
@@ -3450,6 +3554,7 @@ export class Continente extends Sala {
   }
 
   abreCafe() {
+    this._emCesto = false;
     const G = this.G, P = G.P;
     this.abreCarta('Cafetaria Continente Bom Dia', 'Ao balcão', CARTA_CAFE, i => {
       if (i.leva) {
@@ -3475,6 +3580,7 @@ export class Continente extends Sala {
   }
 
   abreCaixa(selfCheckout = false) {
+    this._emCesto = false;
     const G = this.G;
     const lista = [];
     const total = this.totalCesto();
@@ -3511,9 +3617,9 @@ export class Continente extends Sala {
       });
     }
 
-    // Mantém TODAS as opções diretas atuais das caixas intactas!
+    // Mantém TODAS as opções diretas atuais das caixas intactas (sem imagens)
     for (const q of CARTA_CAIXA) {
-      lista.push({ ...q, ic: q.leva && ITENS[q.leva]?.icone });
+      lista.push({ ...q });
     }
     // Acesso rápido ao expositor de impulso encostado à caixa
     lista.push({
@@ -3562,6 +3668,7 @@ export class Continente extends Sala {
   }
 
   abreWells() {
+    this._emCesto = false;
     const G = this.G, P = G.P;
     const lista = [];
     const total = this.totalCesto();
@@ -3597,9 +3704,9 @@ export class Continente extends Sala {
       });
     }
 
-    // Mantém TODAS as opções diretas atuais da Well's intactas!
+    // Mantém TODAS as opções diretas atuais da Well's intactas (sem imagens)
     for (const q of CARTA_WELLS) {
-      lista.push({ ...q, ic: q.leva ? ITENS[q.leva]?.icone : ITENS.penso?.icone });
+      lista.push({ ...q });
     }
 
     const sub = this.cesto.length ? `Saúde e bem-estar · ${this.resumoCesto()}` : 'Saúde e bem-estar';

@@ -1,0 +1,50 @@
+/* Painel das casas à venda na Mobilária */
+#mercado { position: absolute; right: max(18px, 3vw); top: 50%; transform: translateY(-50%); width: min(430px, calc(100vw - 24px)); height: min(640px, calc(100vh - 28px)); display: flex; flex-direction: column; background: #f6f3ea; color: #23282b; text-shadow: none; border-radius: 6px; box-shadow: 0 22px 54px rgba(0, 0, 0, .55); overflow: hidden; pointer-events: auto; z-index: 25; font-size: 17px; }
+#mercado[hidden] { display: none; }
+#mercado button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+#mercado button:focus-visible { outline: 3px solid #d9a441; outline-offset: -3px; }
+#mercado header { display: flex; align-items: center; gap: 12px; padding: 10px 8px 10px 16px; background: #1f4a3c; color: #fff; flex-shrink: 0; }
+#mercado h2 { margin: 0; flex: 1; font: 700 28px/1 "Barlow Condensed", "Arial Narrow", sans-serif; color: #fff; }
+#mercado .mc-din { font-weight: 600; font-variant-numeric: tabular-nums; }
+#mercado .mc-x { width: 44px; height: 44px; font-size: 30px; line-height: 1; color: #fff; }
+#mercado nav { display: flex; overflow-x: auto; flex-shrink: 0; border-bottom: 1px solid #d8d2c2; scrollbar-width: none; }
+#mercado nav button { flex: 1 0 auto; min-height: 44px; padding: 0 9px; font-size: 16px; font-weight: 600; color: #5b625f; border-bottom: 3px solid transparent; }
+#mercado nav button.on { color: #1f4a3c; border-color: #a3222c; }
+#mercado .mc-lista { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+#mercado .mc-lista button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 14px 8px 8px; text-align: left; border-bottom: 1px solid #e4dfd1; }
+#mercado .mc-lista button:hover { background: #ebe6d8; }
+#mercado .mc-lista i { flex: 0 0 104px; height: 65px; border-radius: 3px; }
+#mercado i, #mercado .mc-foto { background-image: url(../fotos/lares.jpg); background-size: 400% 400%; }
+#mercado .mc-lista span { flex: 1; min-width: 0; }
+#mercado .mc-lista b { display: block; font-size: 18px; line-height: 1.15; }
+#mercado small { display: block; margin-top: 3px; font-size: 14.5px; line-height: 1.2; color: #5b625f; }
+#mercado .mc-lista strong { white-space: nowrap; font-size: 19px; font-variant-numeric: tabular-nums; color: #a3222c; }
+#mercado .mc-lista strong.cara { color: #7a7f7c; }
+#mercado .mc-lista strong.sua { color: #1f6a50; }
+#mercado .mc-nada { padding: 24px 18px; margin: 0; }
+#mercado .mc-ficha { flex: 1; overflow-y: auto; padding: 0 16px 12px; }
+#mercado .mc-volta { padding: 0; min-height: 42px; font-weight: 600; color: #1f4a3c; }
+#mercado .mc-foto { aspect-ratio: 8 / 5; border-radius: 4px; }
+#mercado h3 { margin: 12px 0 2px; font: 700 25px/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; }
+#mercado p { margin: 6px 0; line-height: 1.35; }
+#mercado .mc-onde { color: #5b625f; }
+#mercado ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.4; }
+#mercado footer { flex-shrink: 0; padding: 10px 16px 14px; border-top: 1px solid #d8d2c2; background: #fff; }
+#mercado footer > strong { font-size: 27px; font-variant-numeric: tabular-nums; color: #a3222c; }
+#mercado footer em { margin-left: 10px; font-style: normal; color: #5b625f; }
+#mercado footer div { display: flex; gap: 10px; margin-top: 8px; }
+#mercado footer button { flex: 1; min-height: 46px; border: 1.5px solid #1f4a3c; border-radius: 4px; font-weight: 700; color: #1f4a3c; }
+#mercado footer .mc-sim { background: #1f4a3c; color: #fff; }
+#mercado footer button:disabled { opacity: .4; cursor: default; }
+@media (max-width: 780px) and (orientation: portrait) {
+  #mercado { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; height: 68vh; border-radius: 10px 10px 0 0; }
+}
+@media (max-height: 460px) {
+  #mercado { height: calc(100vh - 12px); font-size: 16px; }
+  #mercado header { padding: 2px 4px 2px 14px; }
+  #mercado .mc-foto { width: 46%; float: left; margin: 0 14px 8px 0; }
+  #mercado footer { padding: 6px 14px 8px; }
+  #mercado footer > strong { font-size: 22px; }
+  #mercado footer div { margin-top: 4px; }
+}
+body:has(#mercado:not([hidden])) #tr { visibility: hidden; }

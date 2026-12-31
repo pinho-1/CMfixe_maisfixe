@@ -35,7 +35,7 @@ export function orcamento(v,estrelas) {
 export function oficina(G,v,nome) {
   if(v.ensaio) return;
   if(G.oficina || v.hp<=0 || v.speed>1) return G.hud.toast('Imobiliza o veículo antes de abrir a oficina.');
-  const box=G.box ||= new Box();
+  const box=G.box ||= new Box(G.garage);
   const o=orcamento(v,G.stars), car=new Vehicle(v.type,0,0,0,{H:()=>0,T0:()=>0},o.base.cor);
   car.chI=indice(v);
   const menus={reparar:'Reparação',tune:'Motor',cor:'Cor base',acabamento:'Acabamento',cor2:'Cor secundária',jante:'Jantes',buzina:'Buzina'};
@@ -76,6 +76,9 @@ export function oficina(G,v,nome) {
   };
   $('article').onlostpointercapture=()=>{$('article').onpointermove=null;};
   $('article').onwheel=e=>{e.preventDefault();zoom=Math.max(.65,Math.min(1.3,zoom+e.deltaY*.001));};
+  // Escape cancela o evento nativo do dialog; a saída exige o botão X ou confirmar.
+  d.addEventListener('cancel',e=>e.preventDefault());
+  d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();}});
   $('header button').onclick=()=>d.close();
   d.onclose=()=>{
     d.remove(); G.oficina=null; G.keys.clear(); G.pressed.clear();

@@ -43,10 +43,10 @@ export function passoOficina(G,dt,draw){
     const cx=p.x+p.nx*8-p.nz*4.5,cz=p.z+p.nz*8+p.nx*4.5;
     const blend=smooth(entrada?u/.25:(1-u)/.27);G.cam.position.set(mix(q.cam.x,cx,blend),mix(q.cam.y,G.w.H(cx,cz)+3.0,blend),mix(q.cam.z,cz,blend));G.cam.lookAt(mix(ax,p.x,.24),v.y+.85,mix(az,p.z,.24));G.cam.quaternion.slerp(q.rot,1-blend);
     fade.style.opacity=String(smooth((t-(p.porta ? .82 : .75))/.18));
-    if(draw)G.render(dt,draw);
+    if(draw)G.render(dt,draw,true);
   }finally{Object.assign(v,a);}
   if(u>=1){
-    if(entrada){q.phase='menu';q.t=0;q.abre(G,v,s.name);if(!G.oficina)cancelaOficina(G);else if(draw)G.oficina.pinta(0);}
+    if(entrada){q.phase='menu';q.t=0;q.abre(G,v,s.name);if(!G.oficina)cancelaOficina(G); /* A primeira imagem interior é desenhada no frame seguinte. */}
     else{cancelaOficina(G);if(!document.body.classList.contains('touch'))try{document.querySelector('#c').requestPointerLock?.()?.catch?.(()=>{});}catch{}}
   }
 }

@@ -113,10 +113,10 @@ const relva = G => { if (!G._relva) { G._relva = new Relva(G.w, G.scene); if (G.
 // a luz indireta entra em todos os materiais; os relevos e o brilho precisam dela para se ligarem. Faz-se no fim do arranque, ou a meio do jogo quando se sobe a qualidade
 const acesa = G => { if (!G._ric && (LIGA.luz || quer.luz || quer.normais || quer.rug || quer.var)) G._ric = new Ricochete(G, G._relva ? [G._relva.mat] : []); };
 export const acende = async G => { await realca(G); acesa(G); };
-export function pinta(G) {
-  realca(G); acesa(G); fotos(); U.vNo.value = VIS.noite && LIGA.luz ? 1 : 0; U.vPa.value = VIS.parede && LIGA.relevo ? 1 : 0; U.vCh.value = VIS.chao && U.fA.value && U.fN.value && LIGA.foto ? 1 : 0; const L = LIGA; U.fx.value.set(L.relevo, L.vidros, L.verde, L.gente);
-  if (G._ric) { if (L.luz) { G.w.poolMat.color.setScalar(U.night.value * .07); G._ric.passo(); } else G._ric.apaga(); }
-  if (L.relva) { const p = G.cam.position; relva(G).grupo.visible = true; G._relva.passo(p.x, p.z); } else if (G._relva) G._relva.grupo.visible = false;
+export function pinta(G,cinema=false) {
+  if(!cinema){realca(G); acesa(G); fotos();} U.vNo.value = VIS.noite && LIGA.luz ? 1 : 0; U.vPa.value = VIS.parede && LIGA.relevo ? 1 : 0; U.vCh.value = VIS.chao && U.fA.value && U.fN.value && LIGA.foto ? 1 : 0; const L = LIGA; U.fx.value.set(L.relevo, L.vidros, L.verde, L.gente);
+  if (G._ric) { if (L.luz) { G.w.poolMat.color.setScalar(U.night.value * .07); if(!cinema)G._ric.passo(); } else G._ric.apaga(); }
+  if (L.relva) { const p = G.cam.position; if(!cinema){relva(G).grupo.visible = true; G._relva.passo(p.x, p.z);} } else if (G._relva) G._relva.grupo.visible = false;
   if (L.cantos) { (G._pas ||= new Passes(G.ren)).pinta(G.scene, G.cam, G); return; } if (G._pas) { G._pas.larga(); G._pas = null; }
   G.ren.render(G.scene, G.cam);
 }

@@ -27,8 +27,22 @@ const PADRAO = MOTOR.sardinha, forca = m => clamp(Math.log2((m.f || m.cv) / 36) 
 // velocidade máxima a sério, com o atrito, e a mudança, as rotações e a carga de agora
 export const topo = t => t.vmx ??= 1 / (1 / t.max + .12 / t.acc);
 export function caixa(v, m, dt) {
-  const q = v.mo ||= { g: 1, x: 0, L: 0, ct: 0, tm: 0, b: 0, u: 0 }, s = Math.abs(v.v || v.speed || 0), eu = v.driver?.jog || v.thr, th = v.thr ? Math.abs(v.thr) : clamp((s - q.u) / Math.max(dt, .001) / v.t.acc * 1.4, 0, 1) * (eu ? 0 : 1); q.u = s; q.ct = Math.max(0, q.ct - dt); q.tm += dt;
-  const V = topo(v.t) * (1+.045*(v.tune||0)) * 1.03, fim = g => V * (g / m.m) ** .85, X = g => s / fim(g), cima = .60 + .35 * th, baixo = .27 + .13 * th; let x = X(q.g); if (q.ct <= 0 && q.tm > .65) { if (x > cima && q.g < m.m) { q.g++; q.ct = .2; q.tm = 0; } else if (x < baixo && q.g > 1 && X(q.g - 1) < cima - .06) { q.g--; q.ct = .13; q.tm = 0; v.reducao=(v.reducao||0)+1; } } x = Math.max(X(q.g), q.g === 1 ? th * .34 * (1 - Math.min(1, x)) : 0); if (v.air > .15) x = lerp(x, .92, th);
+  const q=v.mo||={g:1,x:0,L:0,ct:0,tm:0,b:0,u:0},s=Math.abs(v.v||v.speed||0),eu=v.driver?.jog||v.thr;
+  const decel=(q.u-s)/Math.max(dt,.001),trav=s>1&&(v.thr<-.05&&v.v>=0||decel>1.8||v.hand),th=typeof v.thr==='number'&&v.thr!==0?(v.v<-.5?Math.abs(v.thr):Math.max(0,v.thr)):clamp(-decel/(v.t.acc||1)*1.4,0,1)*(eu?0:1);
+  q.u=s;q.ct=Math.max(0,q.ct-dt);q.tm+=dt;
+  const V=topo(v.t)*(1+.045*(v.tune||0))*1.03, fim=g=>V*(g/m.m)**.92, X=g=>s/Math.max(.5,fim(g));
+  const cima=.65+.30*th,baixo=trav?.57:.42+.15*th;
+  if(s<.9){q.g=1;q.ct=0;q.tm=0;}
+  else if(q.ct<=0&&q.tm>(trav?.20:.34)){
+    const x=X(q.g),limite=trav?.87:Math.min(.93,cima-.085);
+    // Reduções com histerese: a mudança de baixo tem de ter espaço para as rotações subirem.
+    if(q.g>1&&(x<baixo||th>.74&&x<.58)&&X(q.g-1)<limite){
+      let alvo=q.g-1;
+      if(trav||th>.8)while(alvo>1&&X(alvo-1)<Math.min(.72,limite)&&X(alvo)<baixo)alvo--;
+      v.reducao=(v.reducao||0)+(q.g-alvo);q.g=alvo;q.ct=.105;q.tm=0;
+    }else if(!trav&&x>cima&&q.g<m.m){q.g++;q.ct=.15;q.tm=0;}
+  }
+  let x=X(q.g);x=Math.max(x,q.g===1?th*.34*(1-Math.min(1,x)):0);if(v.air>.15)x=lerp(x,.92,th);
   q.x = damp(q.x, clamp(x, 0, 1.04), q.ct ? 13 : 9, dt); q.L = damp(q.L, q.ct ? 0 : th, 14, dt); return q;
 }
 

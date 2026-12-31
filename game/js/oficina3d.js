@@ -4,10 +4,10 @@ import { Garage, Vehicle } from './vehicles.js';
 import { equipa } from './habitaculo.js';
 
 export class Box {
-  constructor(garagem=null,root=null) {
+  constructor(garagem=null) {
     const s=this.scene=new T.Scene();
     this.camera=new T.PerspectiveCamera(36,1,.07,60);
-    this.root=root||new T.Group();this.garage=garagem||new Garage(this.root);if(!root)s.add(this.root);
+    this.root=new T.Group();this.garage=new Garage(this.root,garagem);s.add(this.root);this.prontos=new Set();
     s.background=new T.Color(0x262b2c);s.fog=new T.Fog(0x262b2c,100,150);
     const luz=(x,y,z,cor,int)=>{
       const l=new T.DirectionalLight(cor,int); l.position.set(x,y,z); s.add(l);
@@ -98,28 +98,45 @@ export class Box {
     this.sombra.rotation.x=-Math.PI/2; s.add(this.sombra);
     const lotes=new Map();for(const obj of [...s.children])if(obj.isMesh&&obj.geometry===cube&&obj!==piso){obj.updateMatrix();const L=lotes.get(obj.material)||[];L.push(obj);lotes.set(obj.material,L);}for(const [mat,L] of lotes){const inst=new T.InstancedMesh(cube,mat,L.length);L.forEach((obj,i)=>{inst.setMatrixAt(i,obj.matrix);s.remove(obj);});inst.instanceMatrix.needsUpdate=true;s.add(inst);}
   }
-  comGaragem(fn){
-    const p=this.root.parent;this.scene.add(this.root);try{return fn();}finally{if(p)p.add(this.root);else this.root.removeFromParent();}
-  }
+  comGaragem(fn){return fn();}
   async prepara(G){
     const r=G.ren,old=r.getRenderTarget(),target=new T.WebGLRenderTarget(160,90),worldTarget=new T.WebGLRenderTarget(160,90,{samples:4});
     worldTarget.isXRRenderTarget=true;worldTarget.texture.colorSpace=T.SRGBColorSpace;worldTarget.texture.internalFormat='RGBA8';
     const solo={H:()=>0,T0:()=>0},car=new Vehicle('skyline',0,0,0,solo,0x9ca8b8),bike=new Vehicle('mt07',3,0,0,solo,0x404040),evo=new Vehicle('evo',-3,0,0,solo,0x8e2222),sub=new Vehicle('impreza',0,3,0,solo,0x244eb3);
     Object.assign(car,{driver:true,jante:8,spoiler:3,skirts:3,led:1,addon:2,livery:1});bike.driver=evo.driver=sub.driver=true;
     const c=this.camera;c.aspect=16/9;c.updateProjectionMatrix();c.position.set(6,3,7);c.lookAt(0,.8,0);
-    const p=this.root.parent,olho=this.garage.olho,sh=r.shadowMap,auto=sh.autoUpdate,needs=sh.needsUpdate,enabled=sh.enabled;
+    const world=G.garage,root=G.garageRoot,p=root.parent,olho=world.olho,sh=r.shadowMap,auto=sh.autoUpdate,needs=sh.needsUpdate,enabled=sh.enabled;
     const mundo=new T.Scene();mundo.fog=G.fog.clone();const sol=G.sun.clone(),hemi=G.hemi.clone();sol.position.set(6,9,7);sol.target.position.set(0,0,0);
     sol.shadow.mapSize.set(128,128);Object.assign(sol.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.1,far:30});sol.shadow.camera.updateProjectionMatrix();mundo.add(sol,sol.target,hemi);
     const warm=async(scene,dst)=>{r.setRenderTarget(dst);if(r.compileAsync)await r.compileAsync(scene,c);else r.compile(scene,c);sh.needsUpdate=true;r.clear();r.render(scene,c);};
     try{
-      this.garage.aquece(['skyline','mt07','evo','impreza']);this.garage.olho=c.position;sh.autoUpdate=true;
-      this.scene.add(this.root);this.garage.draw([car,bike]);await warm(this.scene,target);await warm(this.scene,null);
-      mundo.add(this.root);car.porta={s:1,a:.6,to:1};evo.porta={s:-1,a:.6,to:1};this.garage.draw([car,evo,sub,bike]);
-      // O render do mundo usa variantes distintas das da oficina: sombras e saída SRGB.
+      // Oficina com os seus próprios lotes, materiais e buffers de instâncias.
+      this.garage.aquece(['skyline','mt07']);this.garage.olho=c.position;sh.autoUpdate=true;
+      this.garage.draw([car,bike]);await warm(this.scene,target);await warm(this.scene,null);this.prontos.add('skyline:0');this.prontos.add('mt07:0');
+      world.aquece(['skyline','mt07','evo','impreza']);world.olho=c.position;mundo.add(root);car.porta={s:1,a:.6,to:1};evo.porta={s:-1,a:.6,to:1};world.draw([car,evo,sub,bike]);
       sh.enabled=true;sol.castShadow=true;await warm(mundo,worldTarget);await warm(mundo,null);
       sol.castShadow=false;sh.enabled=false;await warm(mundo,worldTarget);await warm(mundo,null);
     }catch(err){console.warn('Pré-compilação de veículos/oficina',err);}
-    finally{this.garage.draw([]);this.garage.olho=olho;sh.autoUpdate=auto;sh.needsUpdate=needs;sh.enabled=enabled;r.setRenderTarget(old);target.dispose();worldTarget.dispose();sol.shadow.map?.dispose();if(p)p.add(this.root);else this.root.removeFromParent();}
+    finally{this.garage.draw([]);world.draw([]);world.olho=olho;sh.autoUpdate=auto;sh.needsUpdate=needs;sh.enabled=enabled;r.setRenderTarget(old);target.dispose();worldTarget.dispose();sol.shadow.map?.dispose();if(p)p.add(root);else root.removeFromParent();}
+  }
+  agenda(G,v){
+    const chave=v.type+':'+(v.t.bike?v.jante||0:0);
+    if(this.prontos.has(chave)||this.pendente===chave||!globalThis.requestIdleCallback)return;
+    this.pendente=chave;const token=this.token=(this.token||0)+1;
+    // Depois da animação da porta: nunca iniciar um carregamento no gesto de entrar.
+    setTimeout(()=>{
+      const tenta=idle=>{
+        if(this.token!==token)return;
+        if(G.state!=='play'||G.veh!==v||G.oficinaSessao){this.pendente=null;return;}
+        if(idle.timeRemaining()<9){requestIdleCallback(tenta);return;}
+        const r=G.ren,old=r.getRenderTarget(),c=this.idleCam||=new T.PerspectiveCamera(36,16/9,.07,60);
+        const car=new Vehicle(v.type,0,0,0,{H:()=>0,T0:()=>0},v.col.getHex());Object.assign(car,{driver:true,jante:v.jante||0,spoiler:v.spoiler||0,skirts:v.skirts||0,led:v.led||0});
+        c.position.set(5,3,6);c.lookAt(0,.7,0);this.garage.olho=c.position;
+        try{this.garage.aquece([v.type]);this.garage.draw([car]);r.setRenderTarget(this.idleTarget||=new T.WebGLRenderTarget(128,72));r.clear();r.render(this.scene,c);this.prontos.add(chave);}
+        catch(err){console.warn('Preparação antecipada da oficina',err);}
+        finally{r.setRenderTarget(old);this.garage.draw([]);this.pendente=null;}
+      };requestIdleCallback(tenta);
+    },2200);
   }
   miniatura(G,q,vReal){
     const W=256,H=144,r=G.ren,c=this.miniCam||=new T.PerspectiveCamera(36,W/H,.07,60);
@@ -149,7 +166,7 @@ export class Box {
     c.setViewOffset(w,h,-lado/2,-altura/2,w,h);
     c.position.set(Math.sin(alvo)*d,1.15+d*.19,v.z+Math.cos(alvo)*d+6*(1-e));
     c.lookAt(0,v.t.bike?.6:.78,v.z);
-    this.garage.olho=c.position; this.garage.draw([v]);
-    this.comGaragem(()=>{G.ren.setRenderTarget(null); G.ren.clear(); G.ren.render(this.scene,c);});
+    const ini=G._perfF?performance.now():0;this.garage.olho=c.position; this.garage.draw([v]);if(G._perfF)G._perfF.boxModel=Math.round(performance.now()-ini);
+    const r0=G._perfF?performance.now():0;this.comGaragem(()=>{G.ren.setRenderTarget(null); G.ren.clear(); G.ren.render(this.scene,c);});if(G._perfF)G._perfF.boxRender=Math.round(performance.now()-r0);
   }
 }

@@ -2,7 +2,7 @@ import { planta } from './caia.js';
 import { plantaLeste } from './leste.js';
 import { plantaNorte } from './norte.js';
 import { armadoNoCarro, temPistola } from './janela.js';
-import { ITENS, noLugar, escolhe, LUGARES, quantas } from './inventario.js';
+import { ITENS, noLugar, escolhe, LUGARES, quantas, espera, ESPERA } from './inventario.js';
 import { cone, ARMAS } from './pistola.js';
 import { clamp, TAU, lerp } from './util.js';
 export const $ = i => document.getElementById(i);
@@ -60,9 +60,9 @@ export class Hud {
   }
   // ---------- inventário
   slots() {
-    const { G } = this, k = G.slot + '|' + (G.luneta || 0) + JSON.stringify(G.mochila); this.cls('inv', 'off', !!G.dentro || !!G.dlg || !!G.carta); if (this.last.inv === k) return; const e = $('slots'); this.last.inv = k;
+    const { G } = this, esp = espera(G), k = G.slot + '|' + (G.luneta || 0) + '|' + Math.ceil(esp) + JSON.stringify(G.mochila); this.cls('inv', 'off', !!G.dentro || !!G.dlg || !!G.carta); if (this.last.inv === k) return; const e = $('slots'); this.last.inv = k;
     if (!e.children.length) for (let i = 0; i < LUGARES; i++) { const b = document.createElement('button'); b.addEventListener('pointerdown', v => { v.preventDefault(); v.stopPropagation(); if (G.state === 'play' && !G.busy) escolhe(G, i); }); e.append(b); }
-    [...e.children].forEach((b, i) => { const q = noLugar(G, i), o = q && ITENS[q[0]]; b.innerHTML = `<i>${i + 1}</i>${o ? G.luneta && o.iconeL || o.icone : ''}${q && o.max !== 1 ? `<b>${q[1]}</b>` : ''}`; b.className = (i === G.slot ? 'on' : '') + (o ? '' : ' nada') + (!o && i > 4 ? ' extra' : ''); b.setAttribute('aria-label', `Lugar ${i + 1}: ${o ? o.nome + (o.arma ? '' : ', ' + q[1]) : 'vazio'}`); b.setAttribute('aria-pressed', i === G.slot); }); e.classList.toggle('muitos', G.mochila.filter(Boolean).length > 5 || G.mochila.slice(5).some(Boolean));
+    [...e.children].forEach((b, i) => { const q = noLugar(G, i), o = q && ITENS[q[0]]; b.innerHTML = `<i>${i + 1}</i>${o ? G.luneta && o.iconeL || o.icone : ''}${q && o.max !== 1 ? `<b>${q[1]}</b>` : ''}${o?.espera && esp > 0 ? `<u style="height:${esp / ESPERA * 100}%"></u><em>${Math.ceil(esp)}</em>` : ''}`; b.className = (i === G.slot ? 'on' : '') + (o ? '' : ' nada') + (!o && i > 4 ? ' extra' : ''); b.setAttribute('aria-label', `Lugar ${i + 1}: ${o ? o.nome + (o.arma ? '' : ', ' + q[1]) : 'vazio'}`); b.setAttribute('aria-pressed', i === G.slot); }); e.classList.toggle('muitos', G.mochila.filter(Boolean).length > 5 || G.mochila.slice(5).some(Boolean));
   }
   nomeSlot() { const q = noLugar(this.G, this.G.slot), e = $('invn'); e.textContent = q ? ITENS[q[0]].nome : 'Mãos livres'; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }
   // a mira abre à medida do cone de tiro: a distância do centro aos riscos é onde a bala pode cair

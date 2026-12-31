@@ -69,11 +69,11 @@ class Passes {
     const o = { depthBuffer: false }; this.M = new THREE.WebGLRenderTarget(w >> 1, h >> 1, o); this.N = new THREE.WebGLRenderTarget(w, h, o); this.O = new THREE.WebGLRenderTarget(w >> 2, h >> 2, o); this.Q = new THREE.WebGLRenderTarget(w >> 2, h >> 2, o); }
   faz(m, alvo) { this.q.material = m; this.ren.setRenderTarget(alvo); this.ren.render(this.s, this.cam); }
   pinta(cena, cam, G) {
-    const r = this.ren, u = this.u, e = cam.projectionMatrix.elements; this.mede(); r.setRenderTarget(this.A); r.render(cena, cam); const sh = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false;
+    const r = this.ren, u = this.u, e = cam.projectionMatrix.elements; this.mede(); r.setRenderTarget(this.A); const t0=G._perfF?performance.now():0;r.render(cena, cam); if(G._perfF)G._perfF.cena=Math.round(performance.now()-t0);const t1=G._perfF?performance.now():0;const sh = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false;
     u.tD.value = this.A.depthTexture; u.px.value.set(1 / this.W, 1 / this.H); u.P.value.set(e[14], e[10], 1 / e[0], 1 / e[5]);
     if (PV.ao || PV.contacto) this.uS || this.novas(); this.faz(PV.ao ? this.mA2 : this.mA, this.M); if (PV.contacto) this.contacto(G, cam); this.mB.uniforms.tA.value = this.M.texture; this.faz(this.mB, this.N);
     this.mC.uniforms.tC.value = this.A.texture; this.faz(this.mC, this.O); this.mG.uniforms.tC.value = this.O.texture; this.mG.uniforms.d.value.set(1.6 / this.O.width, 0); this.faz(this.mG, this.Q); this.mG.uniforms.tC.value = this.Q.texture; this.mG.uniforms.d.value.set(0, 1.6 / this.O.height); this.faz(this.mG, this.O);
-    const mf = PV.ao || PV.contacto ? this.mF2 : this.mF, F = mf.uniforms; if (mf === this.mF2) { F.uA.value = PV.ao; F.uK.value = PV.contacto; F.tK.value = this.K?.texture || null; } F.tC.value = this.A.texture; F.tA.value = this.N.texture; F.tB.value = this.O.texture; this.faz(mf, null); if (VIS.ouro && LIGA.raios && LIGA.luz) { this.ouro = G._ouro; this.raios(cam); } r.shadowMap.needsUpdate = sh;
+    const mf = PV.ao || PV.contacto ? this.mF2 : this.mF, F = mf.uniforms; if (mf === this.mF2) { F.uA.value = PV.ao; F.uK.value = PV.contacto; F.tK.value = this.K?.texture || null; } F.tC.value = this.A.texture; F.tA.value = this.N.texture; F.tB.value = this.O.texture; this.faz(mf, null); if (VIS.ouro && LIGA.raios && LIGA.luz) { this.ouro = G._ouro; this.raios(cam); } r.shadowMap.needsUpdate = sh;if(G._perfF)G._perfF.posProcessamento=Math.round(performance.now()-t1);
   }
 }
 

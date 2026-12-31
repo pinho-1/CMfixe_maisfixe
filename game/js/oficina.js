@@ -56,9 +56,10 @@ export function oficina(G,v,nome) {
     ...catalogo(v)
   };
   if(moto)opcoes.jante=['Origem','Liga polida','Preta Racing','Bronze','Raios cromados','Malha desportiva','Três braços'].map((n,i)=>[i,n]);
-  const d=G.oficina=document.createElement('dialog');
+  const d=G.oficina=document.createElement('div');
   v.cruise=0; G.keys.clear(); G.busy=true; document.exitPointerLock?.();
-  d.id='oficinaAuto';
+  d.id='oficinaAuto'; d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Oficina de automóveis');d.tabIndex=-1;d.open=false;
+  d.close=()=>{if(!d.open)return;d.open=false;d.removeAttribute('open');d.onclose?.();};
   d.innerHTML=`<section><header><small></small><button aria-label="Cancelar e sair">×</button></header>
     <h2></h2><p></p><nav></nav><main></main><footer><div></div><b></b>
     <aside><button>Repor tudo</button><button>Confirmar</button></aside></footer></section>
@@ -76,9 +77,8 @@ export function oficina(G,v,nome) {
   };
   $('article').onlostpointercapture=()=>{$('article').onpointermove=null;};
   $('article').onwheel=e=>{e.preventDefault();zoom=Math.max(.65,Math.min(1.3,zoom+e.deltaY*.001));};
-  // Escape cancela o evento nativo do dialog; a saída exige o botão X ou confirmar.
-  d.addEventListener('cancel',e=>e.preventDefault());
-  d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();}});
+  // Não é um dialog nativo: Escape nunca pode acionar o fecho do browser.
+  d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();return;}if(e.key==='Tab'){const L=[...d.querySelectorAll('button:not(:disabled),input:not(:disabled)')];if(!L.length)return;const i=L.indexOf(document.activeElement);if(i<0||(!e.shiftKey&&i===L.length-1)||(e.shiftKey&&i===0)){e.preventDefault();L[e.shiftKey?L.length-1:0].focus();}}},true);
   $('header button').onclick=()=>d.close();
   d.onclose=()=>{
     d.remove(); G.oficina=null; G.keys.clear(); G.pressed.clear();
@@ -145,5 +145,5 @@ export function oficina(G,v,nome) {
     pagar.textContent=o.total>G.money?'Faltam '+euros(o.total-G.money):'Confirmar · '+euros(o.total);
     pagar.disabled=!o.mudancas.length||o.total>G.money;
   }
-  mostra(); document.body.classList.add('naBox'); d.showModal();
+  mostra(); document.body.classList.add('naBox'); d.open=true;d.setAttribute('open','');d.focus({preventScroll:true});
 }

@@ -50,9 +50,9 @@ body.cat #hud>:not(#catalogo):not(#toasts){visibility:hidden}
 #autoHUD section>div>div[hidden]{display:none}
 
 .naBox #hud{visibility:hidden}
-#oficinaAuto{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;padding:0;border:0;background:transparent;color:#fff;font:500 18px/1.2 'Barlow Condensed',Arial,sans-serif}
+#oficinaAuto{display:none;position:fixed;z-index:9000;inset:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;padding:0;border:0;background:transparent;color:#fff;font:500 18px/1.2 'Barlow Condensed',Arial,sans-serif}
 #oficinaAuto[open]{display:flex}
-#oficinaAuto::backdrop{background:linear-gradient(90deg,#090e15a6,transparent 58%),linear-gradient(0deg,#060c13a6,transparent 24%)}
+#oficinaAuto[open]{background:linear-gradient(90deg,#090e15a6,transparent 58%),linear-gradient(0deg,#060c13a6,transparent 24%)}
 #oficinaAuto section{box-sizing:border-box;width:min(34vw,395px);display:flex;flex-direction:column;padding:clamp(12px,2vw,30px);background:#10151aeb;border-right:1px solid #ffffff24;animation:entradaBox .55s ease-out}
 @keyframes entradaBox{from{transform:translateX(-100%)}}
 #oficinaAuto header,#oficinaAuto aside,#oficinaAuto main button{display:flex;justify-content:space-between;align-items:center;gap:6px}
@@ -111,3 +111,5 @@ body.cat #hud>:not(#catalogo):not(#toasts){visibility:hidden}
 #oficinaAuto .tuningSub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px 0 12px;border-bottom:1px solid #53666b;margin-bottom:12px}
 #oficinaAuto .tuningSub button{font-size:15px;min-height:34px;padding:6px;justify-content:center;text-align:center;background:#26353b;border:1px solid #43555c}
 #oficinaAuto .tuningSub button[aria-pressed=true]{background:#426363;color:#e8fffc;border-color:#95d3cf}
+
+#oficinaAuto:focus{outline:none}

@@ -95,7 +95,7 @@ export const CORES_OCULOS = [
 ];
 
 // há modelos que só existem no corpo do Nelo; na Lídia seriam iguais a outros
-const SO_NELO = new Set(['colete', 'flanela', 'trabalho', 'bomber', 'fazenda', 'cargo', 'botas', 'fato']);
+const SO_NELO = new Set(['alcas', 'colete', 'flanela', 'trabalho', 'bomber', 'fazenda', 'cargo', 'botas', 'fato']);
 export const serveA = (hero, id) => hero !== 'lidia' || !SO_NELO.has(id);
 // ---------- acessórios: [id do campo] peças e cores
 const BASICAS = [{ n: 'Preto', h: 0x17181b }, { n: 'Vermelho', h: 0xb01c24 }, { n: 'Azul', h: 0x1f4fae }, { n: 'Branco', h: 0xe4e1d8 }, { n: 'Verde Militar', h: 0x4a5636 }, { n: 'Cinza', h: 0x6d7176 }, { n: 'Bege', h: 0xb5a27c }, { n: 'Amarelo', h: 0xd9ac1e }, { n: 'Roxo', h: 0x5a2f86 }, { n: 'Rosa', h: 0xd0688c }, { n: 'Verde', h: 0x1f7a42 }, { n: 'Laranja', h: 0xd9601a }];

@@ -166,7 +166,7 @@ export function corrigeMascara(tex, geo, k) {
   const pai = new Uint16Array(n).map((_, i) => i), acha = a => { while (pai[a] !== a) a = pai[a] = pai[pai[a]]; return a; }; for (let i = 0; i < I.length; i += 3) { const a = acha(I[i]); pai[acha(I[i + 1])] = a; pai[acha(I[i + 2])] = a; }
   const D = new Map(); for (let i = 0; i < n; i++) { const a = acha(i), y = p.getY(i), o = D.get(a) || D.set(a, { n: 0, a: 9, b: 0, x: 0, r: 0, g: 0 }).get(a), t = (Math.min(h - 1, uv.getY(i) * h | 0) * w + Math.min(w - 1, uv.getX(i) * w | 0)) * 4; o.n++; o.a = Math.min(o.a, y); o.b = Math.max(o.b, y); o.x += Math.abs(p.getX(i)); o.r += d[t]; o.g += d[t + 1]; }
   // o que pintar em cada ilha: [vermelho, verde, azul] (-1 fica como está)
-  const que = o => { if (o.b < .175 && !/^m[34]/.test(k)) return o.a > .015 && o.n < 31 && o.x / o.n < .128 ? [0, 255, 0] : [0, 0, 255]; if (k === 'h12c' && o.b < .3) return [0, 0, 255]; if (/^(h5|h9|m4|m5)c/.test(k)) { if (k !== 'h9c' && o.a > .8 && o.r / o.n > 90) return [255, -1, -1]; if (k !== 'h5c' && o.b < 1.05 && o.g / o.n > 90) return [-1, 255, -1]; } return null; };
+  const que = o => { if (o.b < .175 && !/^m[34]/.test(k)) return o.a > .015 && o.n < 31 && o.x / o.n < .128 ? [0, 255, 0] : [0, 0, 255]; if (k === 'h12c' && o.b < .3) return [0, 0, 255]; if (/^(h3|h6|h8|h11|h12|m2|m3)c/.test(k) && o.x / o.n > .3 && o.a > .97 && (o.r / o.n > 90 || o.n < 60)) return [255, -1, -1]; /* mangas e punhos */ if (/^(h5|h9|m4|m5)c/.test(k)) { if (k !== 'h9c' && o.a > .8 && o.r / o.n > 90) return [255, -1, -1]; if (k !== 'h5c' && o.b < 1.05 && o.g / o.n > 90) return [-1, 255, -1]; } return null; };
   for (const o of D.values()) o.q = que(o);
   const braco = BRACOS_LISOS[k] ? i => { let s = 0; for (let j = 0; j < 4; j++) { const b = J.array[i * 4 + j]; if (b >= 11 && b < 17) s += W.array[i * 4 + j]; } return s; } : null;
   for (let i = 0; i < I.length; i += 3) {
@@ -179,13 +179,17 @@ export function corrigeMascara(tex, geo, k) {
   }
   ctx.putImageData(im, 0, 0); const nt = new THREE.CanvasTexture(cv); nt.flipY = false; nt.wrapS = nt.wrapT = THREE.RepeatWrapping; nt.anisotropy = 4; return nt;
 }
+// cor da pele do braço logo abaixo da manga, para o ombro da camisola de alças ser da mesma cor
+const mediaBraco = (cor, mas, g) => { const px = t => { const i = t.image, c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const q = c.getContext('2d', { willReadFrequently: true }); q.drawImage(i, 0, 0); return { d: q.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height }; }, C = px(cor), M = px(mas), p = g.attributes.position, uv = g.attributes.uv, s = [0, 0, 0]; let n = 0; for (let i = 0; i < p.count; i++) { const x = Math.abs(p.getX(i)); if (x < .28 || x > .50) continue; const a = (t, o) => ((Math.min(t.h - 1, uv.getY(i) * t.h | 0) * t.w + Math.min(t.w - 1, uv.getX(i) * t.w | 0)) * 4 + o), c = C.d; if (M.d[a(M, 0)] > 40 || c[a(C, 0)] < 90) continue; n++; for (let o = 0; o < 3; o++) s[o] += (c[a(C, o)] / 255) ** 2.2; } return n ? s.map(v => v / n) : [.5, .3, .2]; };
+export const corBraco = { h9c: mediaBraco, m1c: mediaBraco };
 // manga da t-shirt encostada ao braço, para a camisola de alças não ficar com o volume da manga
 export function semMangas(parte) {
   return parte._alcas ||= divideCorpo(parte, true, parte.id).map(g0 => {
     const g = g0.clone(), p = g0.attributes.position.clone(), J = g0.attributes.skinIndex, W = g0.attributes.skinWeight; g.setAttribute('position', p);
     for (const [s, l] of [['L', 1], ['R', -1]]) {
       const a = V3(...parte.H.j[s + ' UpperArm']), b = V3(...parte.H.j[s + ' Forearm']), e = b.clone().sub(a), c = e.length(); e.normalize();
-      for (let i = 0; i < p.count; i++) { const v = V3().fromBufferAttribute(p, i); if (v.x * l < .12 || v.y < 1.1) continue; let w = 0; for (let j = 0; j < 4; j++) if (J.array[i * 4 + j] >= 11 && J.array[i * 4 + j] < 17) w += W.array[i * 4 + j]; const t = v.clone().sub(a).dot(e) / c; if (t < .05 || t > .95) continue; const o = a.clone().addScaledVector(e, t * c), d = v.sub(o), m = d.length(), R = parte.fem ? .043 - .006 * t : .056 - .010 * t, k = clamp((t - .05) / .3, 0, 1) * clamp((w - 150) / 90, 0, 1); if (m > R) { d.multiplyScalar((m + (R + (m - R) * .15 - m) * k) / m); p.setXYZ(i, o.x + d.x, o.y + d.y, o.z + d.z); } }
+      const mk = leMascara(parte), uv = g0.attributes.uv; let bn = 0, br = 0, hem = 0; for (let i = 0; i < p.count; i++) { const v = V3().fromBufferAttribute(p, i); if (v.x * l < .2) continue; const t = v.clone().sub(a).dot(e) / c, m = v.sub(a.clone().addScaledVector(e, t * c)).length(); if (t < 0 || t > .98) continue; if (amostraMk(mk, uv.getX(i), uv.getY(i))[0] > 120) hem = Math.max(hem, t); else if (t > .55 && t < .9) { bn++; br += m; } } const rb = bn ? br / bn : parte.fem ? .036 : .044; hem = clamp(hem, .3, .95);
+      for (let i = 0; i < p.count; i++) { const v = V3().fromBufferAttribute(p, i); if (v.x * l < .12 || v.y < 1.1) continue; let w = 0; for (let j = 0; j < 4; j++) if (J.array[i * 4 + j] >= 11 && J.array[i * 4 + j] < (parte.fem ? 19 : 17)) w += W.array[i * 4 + j]; const t = v.clone().sub(a).dot(e) / c; if (t < .05 || t > .95) continue; const o = a.clone().addScaledVector(e, t * c), d = v.sub(o), m = d.length(), R = rb * (1 + (parte.fem ? .10 : .30) * Math.max(0, 1 - t / hem)), k = clamp((t - .05) / (parte.fem ? .12 : .22), 0, 1) * clamp((w - (parte.fem ? 70 : 150)) / 90, 0, 1); if (m > R) { d.multiplyScalar((m + (R + (m - R) * .04 - m) * k) / m); p.setXYZ(i, o.x + d.x, o.y + d.y, o.z + d.z); } }
     }
     return g;
   });
@@ -212,7 +216,7 @@ export function divideCorpo(parte, isTop, key) {
       const [mr, mg] = amostraMk(mk, uv.getX(i), uv.getY(i));
       // m1c tem um pequeno cinto castanho na cintura: deixá-lo na parte de baixo para a t-shirt assentar limpa sobre saia/calções
       if (key === 'm1' && y < 0.942 && mr < 90) { cls[i] = 2; continue; }
-      if (key === 'h8' && mr > mg + 25) { cls[i] = 1; continue; } // blazer: a aba inteira fica em cima
+      if (isTop && y > .6 && (mr > mg + 25 || mg > mr + 25)) { cls[i] = mr > mg || wArm > .25 ? 1 : 2; continue; } // em cima fica a peça inteira, até à bainha, e nada das calças
       if (wArm > 0.25 || wUp > 0.5 || y > (fem ? 1.07 : 1.06)) cls[i] = 1;
       else if (wLeg > 0.5 || y < (fem ? 0.85 : 0.80)) cls[i] = 2;
       else if (mr > mg + 25) cls[i] = 1;
@@ -223,7 +227,8 @@ export function divideCorpo(parte, isTop, key) {
     for (let i = 0; i < I.length; i += 3) {
       const a = I[i], b = I[i + 1], c = I[i + 2];
       const nTop = (cls[a] === 1) + (cls[b] === 1) + (cls[c] === 1);
-      if (isTop ? nTop >= 2 : nTop <= 1) idx.push(a, b, c);
+      const cos = key === 'h13' ? .935 : key === 'h1' ? .93 : key === 'h12' ? .95 : key === 'm4' ? .985 : 9; // cós que furava a camisola
+      if (isTop ? nTop >= 2 : nTop <= 1 && Math.min(p.getY(a), p.getY(b), p.getY(c)) < cos) idx.push(a, b, c);
     }
     const g = src.clone();
     if (!isTop) {
@@ -241,7 +246,9 @@ export function divideCorpo(parte, isTop, key) {
         const [u, v] = edgeDir.get(k);
         if (p.getY(u) > 0.82 && p.getY(v) > 0.82 && Math.abs(p.getX(u)) < 0.27 && Math.abs(p.getX(v)) < 0.27) waistEdges.push([u, v]);
       }
+      const curto = /^h1[23]?$/.test(key); // estes já foram cortados abaixo do cós: o forro tapa o resto
       if (waistEdges.length) {
+        if (curto) waistEdges.length = 0;
         const extraV = new Map(), extraList = [];
         const pelZ = parte.H.j.Pelvis[2];
         const getTop = vi => {
@@ -270,8 +277,8 @@ export function divideCorpo(parte, isTop, key) {
           nw[ti * 4] = 160; nw[ti * 4 + 1] = 95; nw[ti * 4 + 2] = 0; nw[ti * 4 + 3] = 0;
         }
         // Recua ligeiramente a cintura alta para dentro para nenhum cinto ou saia atravessar camisolas justas por fora
-        const yCut = fem ? 0.885 : 0.89;
-        const shrinkMax = fem ? 0.14 : key === 'h13' ? 0.2 : 0.08;
+        const yCut = fem ? 0.885 : curto ? 0.85 : 0.89;
+        const shrinkMax = fem ? 0.14 : curto ? 0.2 : 0.08;
         for (let i = 0; i < nv; i++) {
           const y = np[i * 3 + 1];
           if (y > yCut) {
@@ -290,6 +297,10 @@ export function divideCorpo(parte, isTop, key) {
         return g;
       }
     }
+    if (isTop && key === 'h12') {
+      // camisa curta, feita para ir metida nas calças: estica-se um palmo para cair por fora de qualquer outras
+      const tp = p.clone(), pz = parte.H.j.Pelvis[2]; for (let i = 0; i < nv; i++) { let br = 0; for (let k = 0; k < 4; k++) if (si.array[i * 4 + k] >= 11) br += sw.array[i * 4 + k]; const y = p.getY(i), t = clamp((1.16 - y) / .17, 0, 1); if (br > 60 || !t || Math.abs(p.getX(i)) > .26) continue; const f = 1 + .05 * t; tp.setXYZ(i, p.getX(i) * f, y - .085 * t * t, pz + (p.getZ(i) - pz) * f); } g.setAttribute('position', tp);
+    }
     if (isTop && key === 'm1') {
       // Alarga ligeiramente a bainha inferior da t-shirt feminina para assentar limpa sobre saias e calções
       const tp = g.attributes.position.clone(), pelZ = parte.H.j.Pelvis[2];
@@ -307,6 +318,15 @@ export function divideCorpo(parte, isTop, key) {
     return g;
   });
   return parte[ck] = out;
+}
+
+// Forro: um tubo liso da cor da peça por dentro da cintura, para nunca se ver o corpo a faltar entre a bainha e as calças. Desenha-se recuado (realista.js): só aparece onde não há mais nada à frente
+export function forro(parte) {
+  if (parte._forro) return parte._forro; const fem = parte.fem, src = parte.P[0].geo[0], p = src.attributes.position, si = src.attributes.skinIndex.array, sw = src.attributes.skinWeight.array, pz = parte.H.j.Pelvis[2], Y = fem ? [1.07, 1.0, .95, .91] : [1.08, 1.02, .96, .90], n = 28, tr = [];
+  for (let i = 0; i < p.count; i++) { let br = 0; for (let k = 0; k < 4; k++) if (si[i * 4 + k] >= 11) br += sw[i * 4 + k]; const y = p.getY(i); if (br < 40 && y > .84 && y < 1.15 && Math.abs(p.getX(i)) < .25) tr.push(i); }
+  const P = [], N = [], J = [], W = [], I = []; for (const y of Y) { let a = 0, f = 0, b = 0; for (const i of tr) if (Math.abs(p.getY(i) - y) < .035) { a = Math.max(a, Math.abs(p.getX(i))); f = Math.max(f, p.getZ(i) - pz); b = Math.max(b, pz - p.getZ(i)); } a = Math.min(a, fem ? .165 : .185); for (let k = 0; k < n; k++) { const t = k / n * TAU, S = Math.sin(t), C = Math.cos(t), r = (Math.abs(S) ** 2.4 + Math.abs(C) ** 2.4) ** (-1 / 2.4) * .90, x = S * r * a, z = pz + C * r * (C > 0 ? f : b); let v = tr[0], m = 9; for (const i of tr) { const d = (p.getX(i) - x) ** 2 + (p.getY(i) - y) ** 2 + (p.getZ(i) - z) ** 2; if (d < m) { m = d; v = i; } } P.push(x, y, z); N.push(S, 0, C); for (let o = 0; o < 4; o++) { J.push(si[v * 4 + o]); W.push(sw[v * 4 + o] / 255); } } }
+  for (let q = 0; q < Y.length - 1; q++) for (let k = 0; k < n; k++) { const a = q * n + k, b = q * n + (k + 1) % n; I.push(a, a + n, b, b, a + n, b + n); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(J), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I); return parte._forro = [g, g, g];
 }
 
 // ---------- calções masculinos realistas (esculpidos a partir das pernas de h9c: bainha no joelho + perna nua afinada)

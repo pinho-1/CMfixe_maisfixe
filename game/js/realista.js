@@ -12,7 +12,7 @@ import { acessorios } from './acessorios.js';
 import { CORTES, semOrelhas, cabecaLimpa, corteGeo, ombros } from './cabelos.js';
 import {
   TOP_CORPO, BOT_CORPO, CAB_REAL, BARBA_ID, PELE_CAB,
-  texPelo, limpaMascaraM4, corrigeMascara, semMangas, divideCorpo, calcoesMasc, saiaMasc, extraiCabelo, cabecaLimpaLidia, cabecaCareca, coqueGeo, barbaGeoReal
+  texPelo, limpaMascaraM4, corrigeMascara, corBraco, semMangas, forro, divideCorpo, calcoesMasc, saiaMasc, extraiCabelo, cabecaLimpaLidia, cabecaCareca, coqueGeo, barbaGeoReal
 } from './realista_estilo.js';
 
 const M = () => new THREE.Matrix4(), V = (x, y, z) => new THREE.Vector3(x, y, z), BAIXO = V(0, -1, 0), NO = 39, LINHAS = 64;
@@ -59,7 +59,7 @@ const JEITO = { velhote: [.045, .8, ''], avo: [.05, .72, ''], vizinha: [.05, .8,
 const RISCA = new THREE.Color(0x8f2f2a), PELE_H = new THREE.Color(PELE_CAB.h2), PELE_M = new THREE.Color(PELE_CAB.m1), sem1 = new WeakMap();
 
 // acessórios no aspeto (visual.js) e o que tapam: chapéu deixa o cabelo rente, a ski mask esconde-o
-const poeAc = (d, L) => { const a = L.ac; if (a) { d.ac = a; d.chaveAc = L.chaveAc; d.tapa = !!a.ca && a.ca[0] !== 'testa'; d.semCabelo = /^ski/.test(a.fa?.[0] || ''); } d.alcas = !!L.semMangas; return d; };
+const poeAc = (d, L) => { const a = L.ac; if (a) { d.ac = a; d.chaveAc = L.chaveAc; d.tapa = !!a.ca && a.ca[0] !== 'testa'; d.semCabelo = /^ski/.test(a.fa?.[0] || ''); } d.alcas = !!L.semMangas && d.hero === 'nelo'; return d; };
 export function escolhe(p) {
   const L = p.look, t = L.real || (POR[L.tipo] ? L.tipo : 'homem');
   if (L.of !== undefined && ROUPA[t]) {
@@ -137,7 +137,8 @@ export class Reais {
     const I = (m, c) => { const i = H.img[m]; return i ? this.imagem(new Blob([new Uint8Array(b, o + i[0], i[1])], { type: i[2] }), c) : null; }, [cor, rel, mas0, cab, eq] = await Promise.all([I('cor', 1), this.simples ? null : I('relevo'), I('mascara'), I('cabelo', 1), I('equip', 1)]);
     const geo = q => { const g = new THREE.BufferGeometry(), A = (T, x, c, N) => new THREE.BufferAttribute(new T(b, o + x, q.nv * c), c, N), p = new Float32Array(new Int16Array(b, o + q.p, q.nv * 3)); for (let i = 0; i < p.length; i++) p[i] /= 16000; g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', A(Int8Array, q.n, 3, true)); g.setAttribute('uv', A(Uint16Array, q.u, 2, true)); g.setAttribute('skinIndex', A(Uint8Array, q.J, 4, false)); g.setAttribute('skinWeight', A(Uint8Array, q.w, 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(b, o + q.i, q.ni), 1)); return g; };
     const cq = H.lod[0].find(q => q.m === 'body'), mas = mas0 && k.endsWith('c') && cq ? corrigeMascara(k === 'm4c' ? limpaMascaraM4(mas0) : mas0, geo(cq), k) : mas0;
-    const P = H.lod[0].map((q, i) => { const c = q.m === 'opacity'; return { nome: q.m, geo: H.lod.map(l => geo(l.find(x => x.m === q.m) || l[i])), mat: this.material(c ? { map: cab, alphaTest: .35, side: THREE.DoubleSide } : q.m === 'equipment' ? { map: eq } : { map: cor, ...(rel ? { normalMap: rel } : 0) }, c ? 2 : q.m === 'body' ? 1 : q.m === 'head' ? 3 : 0, mas, H.lum) }; });
+    const lumC = cq && corBraco[k] ? [...H.lum.slice(0, 2), 0, ...corBraco[k](cor, mas, geo(cq)), k[0] === 'm' ? 1 : 0] : H.lum;
+    const P = H.lod[0].map((q, i) => { const c = q.m === 'opacity'; return { nome: q.m, geo: H.lod.map(l => geo(l.find(x => x.m === q.m) || l[i])), mat: this.material(c ? { map: cab, alphaTest: .35, side: THREE.DoubleSide } : q.m === 'equipment' ? { map: eq } : { map: cor, ...(rel ? { normalMap: rel } : 0) }, c ? 2 : q.m === 'body' ? 1 : q.m === 'head' ? 3 : 0, mas, q.m === 'body' ? lumC : H.lum) }; });
     return { id: k.slice(0, -1), H, P, fem: k[0] === 'm', cor, rel, mas, cab };
   }
   // tipo: 1 corpo, 2 cabelo recortado, 3 cabeça (cabelo/careca/fade + barba/stubble), 4 corpo-calções masculinos, 5 cabelo sólido extraído, 6 barba 3D, 7 crânio interior, 0 sem cores
@@ -151,7 +152,7 @@ export class Reais {
         .replace('#include <project_vertex>', '#include <project_vertex>\n' + D.v + '\n{ mat4 cz=getBoneMatrix(40.), c2=getBoneMatrix(41.); vTa=cz[0]; vTb=cz[1]; vTc=cz[2]; vTd=cz[3]; vTe=c2[0]; vTf=c2[1]; vTg=c2[2]; vTh=c2[3]; }');
       let cor = '';
       if (tipo === 1) {
-        cor = `{ vec4 mk=texture2D(uMk,vMapUv); vec3 b=diffuseColor.rgb; ${L[2] ? `if(vLP.y>.5){ diffuseColor.rgb*=mix(1.,${(L[1] / L[0]).toFixed(4)},mk.r); mk.g=max(mk.g,mk.r); mk.r=0.; }` : ''} if(vTa.w>.5) b=mix(b,vTd.w>.5&&lu(diffuseColor.rgb)>${(L[0] * 3).toFixed(4)}?vTd.rgb:tinge(diffuseColor.rgb,padrao(vTa.rgb,vTa.w,vLP),${L[0].toFixed(4)}),smoothstep(.35,.65,mk.r)); if(vTb.w>.5) b=mix(b,vTd.w>.5&&lu(diffuseColor.rgb)>${(L[1] * 5).toFixed(4)}?vTd.rgb:tinge(diffuseColor.rgb,padrao(vTb.rgb,vTb.w,vLP),${L[1].toFixed(4)}),smoothstep(.35,.65,mk.g)); float so=mod(vTh.w,2.); if(so>.5&&vLP.y<.4&&mk.b>.5){ float l=lu(diffuseColor.rgb); vec3 sp=vTh.rgb*(vLP.y<.028?.5:.62+.75*clamp(l*3.2,0.,1.)); b=sp; } if(vTh.w>1.5&&vLP.y>.8){ float br=smoothstep(.30,.42,mk.b); b=mix(b,vTf.rgb*(.80+.24*clamp(lu(diffuseColor.rgb)/${L[0].toFixed(4)},.3,1.3)),br*smoothstep(.35,.65,mk.r))*(1.-.35*exp(-pow((mk.b-.34)/.07,2.))*step(.3,mk.r)); } diffuseColor.rgb=b; }`;
+        cor = `{ vec4 mk=texture2D(uMk,vMapUv); vec3 b=diffuseColor.rgb; ${L[2] > .5 ? `if(vLP.y>.5){ diffuseColor.rgb*=mix(1.,${(L[1] / L[0]).toFixed(4)},mk.r); mk.g=max(mk.g,mk.r); mk.r=0.; }` : ''} if(vTa.w>.5) b=mix(b,vTd.w>.5&&lu(diffuseColor.rgb)>${(L[0] * 3).toFixed(4)}?vTd.rgb:tinge(diffuseColor.rgb,padrao(vTa.rgb,vTa.w,vLP),${L[0].toFixed(4)}),smoothstep(.35,.65,mk.r)); if(vTb.w>.5) b=mix(b,vTd.w>.5&&lu(diffuseColor.rgb)>${(L[1] * 5).toFixed(4)}?vTd.rgb:tinge(diffuseColor.rgb,padrao(vTb.rgb,vTb.w,vLP),${L[1].toFixed(4)}),smoothstep(.35,.65,mk.g)); float so=mod(vTh.w,2.); if(so>.5&&vLP.y<.4&&mk.b>.5){ float l=lu(diffuseColor.rgb); vec3 sp=vTh.rgb*(vLP.y<.028?.5:.62+.75*clamp(l*3.2,0.,1.)); b=sp; } if(vTh.w>1.5&&vLP.y>.8){ float ta=dot(vec2(abs(vLP.x),vLP.y)-vec2(${L[3] ? (L[6] > .5 ? '.17,1.38),vec2(2.923,-2.615)' : '.21,1.43),vec2(2.497,-2.378)') : '0.),vec2(0.)'}),br=max(smoothstep(.30,.42,mk.b),step(.35,ta)*step(.04,mk.b)); b=mix(b,vec3(${[3, 4, 5].map(i => (L[i] || .3).toFixed(4)).join()}),br*max(smoothstep(.10,.40,mk.r),1.-smoothstep(.80,1.45,ta)))*(1.-.35*exp(-pow((mk.b-.34)/.07,2.))*step(.3,mk.r)*step(ta,.35)); } diffuseColor.rgb=b; }`;
       } else if (tipo === 4) {
         // Calções masculinos sobre h9c: acima do joelho tinge o tecido com vTb; abaixo do joelho até ao ténis mostra perna nua com sombra da bainha
         cor = `{ vec4 mk=texture2D(uMk,vMapUv); vec3 b=diffuseColor.rgb; if(vTb.w>.5) b=mix(b,tinge(diffuseColor.rgb,padrao(vTb.rgb,vTb.w,vLP),${L[1].toFixed(4)}),smoothstep(.35,.65,mk.g)); float perna=(1.-smoothstep(.486,.496,vLP.y))*smoothstep(.072,.094,vLP.y); float bainha=1.-.34*(1.-smoothstep(.495,.506,vLP.y))*smoothstep(.482,.494,vLP.y); vec3 pele=vTf.rgb*(.76+.26*clamp(lu(diffuseColor.rgb)/${L[1].toFixed(4)},.3,1.25)); b=mix(b,pele,perna)*bainha; diffuseColor.rgb=b; }`;
@@ -220,6 +221,12 @@ export class Reais {
         // Coque texturado com fios de cabelo na cor do cabelo (vTc)
         cor = `diffuseColor.rgb=vTc.rgb*(.58+.60*lu(diffuseColor.rgb));`;
       }
+      if (tipo === 1 && L[3]) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'vec3 nLisa=normal;\n#include <normal_fragment_maps>\nif(vTh.w>1.5&&vLP.y>.8) normal=normalize(mix(normal,nLisa,.85*smoothstep(.3,.5,texture2D(uMk,vMapUv).b)));');
+      if (tipo === 3) { // cabeça limpa: cor e relevo desvanecem-se para os do crânio (atributo pele; quem não o tem fica com w = 1)
+        cor += '\nif(vTg.w>1.5) diffuseColor.rgb=mix(vPele.rgb,diffuseColor.rgb,vPele.w);'; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 pele; varying vec4 vPele;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPele=pele;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPele;').replace('#include <normal_fragment_maps>', 'vec3 nLisa=normal;\n#include <normal_fragment_maps>\nif(vTg.w>1.5) normal=normalize(mix(nLisa,normal,vPele.w));');
+      }
+      if (tipo === 12 && L[1] > .9) s.vertexShader = s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n{ vec4 q=projectionMatrix*vec4(mvPosition.xy,mvPosition.z-.055,1.); gl_Position.z=q.z/q.w*gl_Position.w; }'); // forro: 5 cm para trás na profundidade
       if (tipo >= 9 && tipo <= 11) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 raiz; attribute vec3 fio; varying vec3 vR; varying vec3 vF;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=raiz; vF=fio;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vR; varying vec3 vF; float h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}'); }
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uNight; uniform mat4 uCasa; uniform float uCasaOn; uniform vec4 uCasaBox; uniform vec2 uCasaY; uniform vec3 uCasaCor; uniform sampler2D uMk; varying vec3 vCasa,vLP; varying vec4 vTa,vTb,vTc,vTd,vTe,vTf,vTg,vTh; ' + CLAREIA + (tipo === 1 || tipo === 4 || tipo === 12 || tipo === 14 ? PADRAO : ''))
@@ -237,8 +244,9 @@ export class Reais {
   matCranio() { return this._matCranio ||= this.material({ side: THREE.DoubleSide }, 7, null, [.5]); }
   // tecido de um acessório: cor (com padrão), textura, por onde se corta e as medidas de quem o leva (fem) e do ombro (O)
   matAc(cor, tex, corte = 0, fem = 0, O = 0, metal = 0) { const k = [cor.n || cor.h, tex?.id ?? 0, corte, fem, O, metal].join(); return (this._matAc ||= new Map()).get(k) || this._matAc.set(k, this.material({ color: cor.h, ...(tex ? { map: tex } : 0), side: THREE.DoubleSide }, 14, null, [corte, cor.pad || 0, fem, O, metal, tex ? 1 : 0])).get(k); }
-  // calças do corpo da camisa: a fralda que lhes ficou agarrada leva a cor das calças
-  matBaixo(b) { return b.id !== 'h1' ? b.P[0].mat : b._matBaixo ||= this.material({ map: b.cor, ...(b.rel ? { normalMap: b.rel } : 0) }, 1, b.mas, [...b.H.lum.slice(0, 2), 1]); }
+  // calças de um corpo com outra peça em cima: o que lhes ficou agarrado da camisola leva a cor das calças
+  matBaixo(b) { return b._matBaixo ||= this.material({ map: b.cor, ...(b.rel ? { normalMap: b.rel } : 0) }, 1, b.mas, [...b.H.lum.slice(0, 2), 1]); }
+  matForro() { return this._matForro ||= this.material({}, 12, null, [.5, 1]); }
   matFio(t) { return (this._matFio ||= {})[t] ||= this.material({ side: t === 9 ? THREE.FrontSide : THREE.DoubleSide }, t, null, [.5]); }
   matPele() { return this._matPele ||= this.material({ vertexColors: true }, 0, null, [.52]); }
   matCoque() { return this._matCoque ||= this.material({ map: texPelo(), side: THREE.DoubleSide }, 8, null, [.5]); }
@@ -302,6 +310,7 @@ export class Reais {
       pecas.push(...c.P);
     } else {
       pecas.push({ geo: d.alcas ? semMangas(c) : divideCorpo(c, true, c.id), mat: c.P[0].mat });
+      pecas.push({ geo: forro(c), mat: this.matForro(), sombra: false });
       if (bMod === 'calcoes') {
         pecas.push({ geo: calcoesMasc(b, b.id), mat: this.matCalcoes(b) });
       } else if (bMod === 'saia') {
@@ -399,7 +408,7 @@ export class Reais {
     cor(t2, 0, bCor, stubW);
     cor(t2, 4, pele, cabModo);
     E[t2 + 8] = Math.max(0, bid); E[t2 + 9] = eye[1]; E[t2 + 10] = eye[2]; E[t2 + 11] = d.hero ? v.limpa ? 2 : 1 : 0;
-    cor(t2, 12, L.tenis || L.leg, (L.tenis ? 1 : 0) + (L.semMangas && d.hero ? 2 : 0));
+    cor(t2, 12, L.tenis || L.leg, (L.tenis ? 1 : 0) + (d.alcas ? 2 : 0));
     v.s.boneTexture.needsUpdate = true;
   }
 }

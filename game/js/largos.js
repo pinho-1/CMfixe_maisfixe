@@ -140,7 +140,7 @@ function sergio() {
 }
 
 function continente() {
-  w.vagas = w.vagas || []; for (const [x, z, L, D] of [[-423.7, -308.8, 22, 11.6], [-413.8, -298.6, 18.7, 10.6], [-406.5, -285.8, 18.7, 10], [-401.1, -273.1, 12.7, 7.6]]) cobertura(x, z, .806, -.591, L, D, L > 15 ? 3 : 2, { h: 2.55, r: 1.25, lona: LONAC, aco: rgb(0xe6e8e8), cheio: .5 });
+  w.vagas = w.vagas || []; for (const [x, z, L, D] of [[-421.3, -310.5, 18.7, 10.6], [-413.8, -298.6, 18.7, 10.6], [-406.5, -285.8, 18.7, 10], [-401.1, -273.1, 12.7, 7.6]]) cobertura(x, z, .806, -.591, L, D, L > 15 ? 3 : 2, { h: 2.55, r: 1.25, lona: LONAC, aco: rgb(0xe6e8e8), cheio: .5 });
 }
 
 // entrada por poente: sebes aparadas, abrunheiros de folha roxa e candeeiros dos dois lados

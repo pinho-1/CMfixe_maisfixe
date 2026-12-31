@@ -18,6 +18,7 @@ import { ZONAB5, zonaB5 } from './zonab5.js';
 import { FABRICAS, fabricas } from './fabricas.js';
 import { GARRANCHO, garrancho } from './garrancho.js';
 import { JULIUS, julius } from './julius.js';
+import { FARMACIA, farmacia } from './farmacia.js';
 import { MOBILARIA, mobilaria } from './mobilaria.js';
 import { AVENIDA, avenida } from './avenida.js';
 import { IBERICA, iberica } from './iberica.js';
@@ -47,7 +48,7 @@ export const OCULTOS = new Set([2885, 2886, 2887, 2888]);
 
 // Como o construtor de casas trata cada edifício de referência (chave do mapa ou número do edifício).
 export const SPEC = {
-  ...PREDIOS, ...SAUDE, ...LARGOS, ...ENSINO, ...MISERICORDIA, ...FIDALGO, ...CACA, ...BARBEARIA, ...PRACALIB, ...ZONAB5, ...FABRICAS, ...GARRANCHO, ...JULIUS, ...MOBILARIA, ...AVENIDA, ...IBERICA, ...CAFETARIAJ, ...CAMELO, ...CIDADAO, ...SCASA, ...CORACAO, ...CULTURAL, ...PARQUE, ...MIRANDA, ...SEBASTIAO, ...ZECA, ...MUSEUS, ...PORTAVILA, ...CONVENTO, ...CANTOS, ...CONTINENTE,
+  ...PREDIOS, ...SAUDE, ...LARGOS, ...ENSINO, ...MISERICORDIA, ...FIDALGO, ...CACA, ...BARBEARIA, ...PRACALIB, ...ZONAB5, ...FABRICAS, ...GARRANCHO, ...JULIUS, ...MOBILARIA, ...FARMACIA, ...AVENIDA, ...IBERICA, ...CAFETARIAJ, ...CAMELO, ...CIDADAO, ...SCASA, ...CORACAO, ...CULTURAL, ...PARQUE, ...MIRANDA, ...SEBASTIAO, ...ZECA, ...MUSEUS, ...PORTAVILA, ...CONVENTO, ...CANTOS, ...CONTINENTE,
   1676: { skip: 1 },
   ...Object.fromEntries([...OCULTOS].map(id => [id, { skip: 1, open: 1, nof: Array.from({ length: 16 }, (_, i) => i) }])),
   casita: { bare: 1, one: 1, open: 1, rid: 2, h: 6.15, wall: W, bh: .3, band: C.cinzaE, bk: 2, roof: 'gable', sl: .27, nof: [2], over: .3 },
@@ -299,7 +300,7 @@ function centro() {
 
 export function places(world) {
   w = world; ({ BT, DT, FT, GT, LT, pb } = w); H = w.T0; A = w.A.r; S = w.S.r; X = new Geo({ aA: 4, aK: 1 }); w.extraTrees = []; w.vagas = []; w.ocultos = OCULTOS;
-  for (const f of [() => fidalgo(w), () => caca(w), () => barbearia(w), () => continenteFora(w), casita, amarelos, coviran, delta, intermarche, galp, gnr, cultural, bombeiros, comunitario, inicioAvenida, escolas, ensino, misericordia, industria, hotel, outros, estadio, piscinas, recantos, jardim, liberdade, zonaB5, fabricas, garrancho, julius, mobilaria, avenida, iberica, cafetariaJ, camelo, cidadao, lar, coracao, mirandacar, saoSebastiao, zecaAfonso, alameda, centro, largos, castelos, bairros, cantos, saude, museus, portaDaVila, largoDoQuartel, convento]) f();
+  for (const f of [() => fidalgo(w), () => caca(w), () => barbearia(w), () => continenteFora(w), casita, amarelos, coviran, delta, intermarche, galp, gnr, cultural, bombeiros, comunitario, inicioAvenida, escolas, ensino, misericordia, industria, hotel, outros, estadio, piscinas, recantos, jardim, liberdade, zonaB5, fabricas, garrancho, julius, mobilaria, farmacia, avenida, iberica, cafetariaJ, camelo, cidadao, lar, coracao, mirandacar, saoSebastiao, zecaAfonso, alameda, centro, largos, castelos, bairros, cantos, saude, museus, portaDaVila, largoDoQuartel, convento]) f();
   // cubo escuro no passeio em frente aos portões e a algumas portas, onde o passeio é de calçada ou de pedra irregular
   for (const [f, a, b, g] of w.soleiras) { const m = (a + b) / 2, k = w.pisoEm(f.x(m, .5), f.z(m, .5)), x = f.x(m), z = f.z(m); if (k !== 3 && k !== 25 || hash(x, z) > (g ? .8 : .28)) continue; let D = .5; while (D < 2.8 && w.pisoEm(f.x(m, D + .2), f.z(m, D + .2)) === k) D += .2; const o = g ? .18 : 0, d = g ? D - .12 : .62; if (d < .3) continue; chao([[a - o, .02], [b + o, .02], [b + o, d], [a - o, d]].map(([u, v]) => [f.x(u, v), f.z(u, v)]), 23, rgb(0x7c7a72), .188); }
   // relva artificial nas esplanadas cobertas e lajeta em frente aos cafés que ficam recuados do passeio

@@ -9,9 +9,9 @@ function halo(){
   const n=64, a=new Uint8Array(n*n*4);
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){
     const r=Math.hypot((x+.5-n/2)/(n/2),(y+.5-n/2)/(n/2)),i=(y*n+x)*4;
-    a[i]=a[i+1]=a[i+2]=255;a[i+3]=Math.round(235*Math.max(0,1-r)**1.05);
+    a[i]=a[i+1]=a[i+2]=255;a[i+3]=Math.round(Math.exp(-r*r*5.5)*135*Math.max(0,1-r*r)**2);
   }
-  const t=new THREE.DataTexture(a,n,n);t.needsUpdate=true;return t;
+  const t=new THREE.DataTexture(a,n,n);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t;
 }
 // Uma única coleção por garagem, reutilizada tanto na vila como na pré-visualização.
 export class TuningVisual{
@@ -30,7 +30,7 @@ export class TuningVisual{
     this.meshes=[this.parts,this.asa,this.saia,this.lamina];for(const q of this.meshes)q.castShadow=q.receiveShadow=true;
     this.luzes=pool(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({toneMapped:false}),500);
     this.glow=pool(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:halo(),transparent:true,opacity:1,toneMapped:false,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),400);
-    this.glow.renderOrder=2;
+    this.glow.renderOrder=2;this.ground=new THREE.Matrix4();
     this.mat=new THREE.Matrix4();this.t=new THREE.Matrix4();this.r=new THREE.Matrix4();this.s=new THREE.Matrix4();this.cor=new THREE.Color();
   }
   begin(){for(const q of [...this.meshes,this.luzes,this.glow])q.count=0;}
@@ -38,10 +38,12 @@ export class TuningVisual{
     if(q.count>=q.instanceMatrix.count)return;
     const A=this.mat.copy(M).multiply(this.t.makeTranslation(x,y,z));
     if(ax)A.multiply(this.r.makeRotationX(ax));if(ay)A.multiply(this.r.makeRotationY(ay));if(az)A.multiply(this.r.makeRotationZ(az));
-    A.multiply(this.s.makeScale(w,h,d));q.setMatrixAt(q.count,A);q.setColorAt(q.count++,this.cor.set(cor).multiplyScalar(q===this.glow?1.9:q===this.luzes?1.5:1));
+    A.multiply(this.s.makeScale(w,h,d));q.setMatrixAt(q.count,A);q.setColorAt(q.count++,this.cor.set(cor).multiplyScalar(q===this.glow?1.15:q===this.luzes?1.5:1));
   }
   draw(v,M){
-    if(!v.t.m || v.hp<=0)return;
+    if(v.hp<=0)return;
+    if(v.led&&coresLED[v.led]){const W=v.t.m?.W||v.t.w,L=v.t.m?.L||v.t.half*2+1;for(const z of [-L*.22,0,L*.22]){const x=v.x+Math.sin(v.h)*z,zz=v.z+Math.cos(v.h)*z,y=v.w.H(x,zz,v.y)+.035;this.ground.makeRotationY(v.h).setPosition(x,y,zz);this.add(this.glow,this.ground,0,0,0,W*2.7,1,L*.91,coresLED[v.led]);}}
+    if(!v.t.m)return;
     const W=v.t.m.W,L=v.t.m.L, drop=rebaixo(v), part=(...args)=>this.add(this.parts,M,...args);
     const carbon=0x202327, base=v.col.getHex();
     const m=v.t.m,jdm=['skyline','supra','rx7','z350','evo','impreza','nismo'].includes(v.type),muscle=v.type==='mustang',german=['m4','falcao','m4gts','porsche','lebre','golf7'].includes(v.type);
@@ -83,12 +85,7 @@ export class TuningVisual{
         }
       }
     }
-    if(v.led&&coresLED[v.led]){
-      const col=coresLED[v.led];
-      for(const sign of [-1,1]){this.add(this.luzes,M,sign*W*.41,.105+drop,-.015,.055,.035,L*.53,col);this.add(this.glow,M,sign*W*.25,.043+drop,0,W*1.65,1,L*.99,col);}
-      // A luz acompanha o piso e não altera as luzes de circulação do veículo.
-      this.add(this.glow,M,0,.033+drop,0,W*2.15,1,L*1.12,col);
-    }
+
   }
   end(){for(const q of [...this.meshes,this.luzes,this.glow]){q.visible=q.count>0;if(q.count)q.instanceMatrix.needsUpdate=q.instanceColor.needsUpdate=true;}}
 }

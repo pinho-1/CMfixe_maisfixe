@@ -12,11 +12,11 @@ export function equipa(v, data) {
   const [m,j,b,p,f,t,ac,cor2,sp,sk,led,re,off,liv] = Array.isArray(data) ? data : [];
   v.tune = inteiro(m,3); v.jante = inteiro(j,15); v.buzina = inteiro(b,BUZINAS.length-1);
   v.chapa = Array.isArray(p) && p.length === 4 ? p.map(x=>inteiro(x,100)) : null;
-  v.acabamento=inteiro(ac,5); v.cor2=inteiro(cor2,0xffffff); v.spoiler=v.t.m?inteiro(sp,3):0;v.skirts=v.t.m?inteiro(sk,3):0;v.led=v.t.m?inteiro(led,6):0;v.rebaixar=v.t.m?inteiro(re,3):0;v.offsetRoda=v.t.m?inteiro(off,3):0;v.livery=v.t.m?inteiro(liv,2):0; v.fechado = f === 1; v.ensaio = t === 1;
+  v.acabamento=inteiro(ac,5); v.cor2=inteiro(cor2,0xffffff); v.spoiler=v.t.m?inteiro(sp,3):0;v.skirts=v.t.m?inteiro(sk,3):0;v.led=v.t.m||v.t.bike&&!v.t.pe?inteiro(led,6):0;v.rebaixar=v.t.m?inteiro(re,3):0;v.offsetRoda=v.t.m?inteiro(off,3):0;v.livery=v.t.m?inteiro(liv,2):0; v.fechado = f === 1; v.ensaio = t === 1;
 }
 // Frequências de buzinas eletromecânicas e de ar, sem melodias nem intervalos de silêncio.
-export const BUZINAS=['De origem','Dupla grave','Desportiva','Clássica','Compacta','Camioneta','Dupla aguda','Vintage','Mota'];
-const tons=[[410,510],[330,400],[440,550],[375,495],[490],[225,290],[480,600],[285,365],[610]];
+export const BUZINAS=['De origem','Dupla grave','Desportiva','Clássica','Compacta','Camioneta','Dupla aguda','Vintage','Mota','Palhaço','Melodia urbana','Melodia festiva'];
+const tons=[[410,510],[330,400],[440,550],[375,495],[490],[225,290],[480,600],[285,365],[610],[320,520],[440,550],[370,620]];
 function vozBuzina(s,n,gain=1) {
   if(!s.c) return null;
   const c=s.c,t=c.currentTime, g=c.createGain(),f=c.createBiquadFilter();
@@ -29,9 +29,11 @@ function vozBuzina(s,n,gain=1) {
   });
   const volume=x=>g.gain.setTargetAtTime(.14*clamp(x,0,1),c.currentTime,.025);
   volume(gain);
-  return {volume,stop(){const t=c.currentTime;g.gain.setTargetAtTime(0,t,.025);for(const o of osc)o.stop(t+.14);osc[0].onended=()=>{f.disconnect();g.disconnect();};}};
+  const seq=n===9?[310,570,320,680]:n===10?[440,520,390,590,520]:n===11?[370,590,490,660,430,550]:null;
+  let tick=0, timer=seq?setInterval(()=>{const t=c.currentTime,h=seq[++tick%seq.length];osc.forEach((o,i)=>o.frequency.setTargetAtTime(h*(i?1.31:1),t,n===9?.045:.012));},n===9?180:145):null;
+  return {volume,stop(){clearInterval(timer);const t=c.currentTime;g.gain.setTargetAtTime(0,t,.025);for(const o of osc)o.stop(t+.14);osc[0].onended=()=>{f.disconnect();g.disconnect();};}};
 }
-export function buzina(s,n,gain=1) { const voz=vozBuzina(s,n,gain); if(voz)setTimeout(()=>voz.stop(),440); }
+export function buzina(s,n,gain=1) { const voz=vozBuzina(s,n,gain); if(voz)setTimeout(()=>voz.stop(),n>=9?1250:440); }
 export function buzinasAtivas(G) {
   const local=G.prova?.v||G.veh, ativo=!!local&&local.hp>0&&G.state==='play'&&!G.busy&&!G.tel?.aberto&&!G.roda?.aberta&&G.keys.has('KeyH');
   if(G.buzinaLocal&&G.buzinaLocal!==local)G.buzinaLocal.hornHeld=false;
@@ -49,15 +51,15 @@ export function buzinasAtivas(G) {
 const ponto = p => p && Number.isFinite(p.x) && Number.isFinite(p.z) && Math.abs(p.x)<10000 && Math.abs(p.z)<10000 ? {x:p.x,z:p.z} : null;
 export function cabine(G) {
   const v=G.veh;
-  return v ? [estacao(G.snd.st), volume(v.volume), ponto(G.way), v.toque||0,inteiro(G.stars,5),v.t.bike?Math.round(v.roll*100):0,Math.round((v.angulo||0)*1000),+!!v.hornHeld] : null;
+  return v ? [estacao(G.snd.st), volume(v.volume), ponto(G.way), v.toque||0,inteiro(G.stars,5),v.t.bike?Math.round(v.roll*100):0,Math.round((v.angulo||0)*1000),+!!v.hornHeld,Math.round((v.wheelie||0)*100)] : null;
 }
 export function ouveCabine(G,v,data) {
   if (!Array.isArray(data)) return;
-  const [s,g,p,h,estrelas,roll,ang,held]=data; v.hornHeld=held===1;v.hornPacket=performance.now(); v.angulo=Number.isFinite(ang)?clamp(ang/1000,-.64,.64):0; v.curva=Number.isFinite(roll)?clamp(roll/100,-.9,.9):0; v.procurado=inteiro(estrelas,5);
+  const [s,g,p,h,estrelas,roll,ang,held,wheelie]=data;v.wheelie=Number.isFinite(wheelie)?clamp(wheelie/100,0,1):0; v.hornHeld=held===1;v.hornPacket=performance.now(); v.angulo=Number.isFinite(ang)?clamp(ang/1000,-.64,.64):0; v.curva=Number.isFinite(roll)?clamp(roll/100,-.9,.9):0; v.procurado=inteiro(estrelas,5);
   v.estacao=estacao(s); v.volume=volume(g); v.rota=ponto(p);
   if (held===undefined && v.toque!==undefined && v.toque!==h && Number.isInteger(h)) {
     const d=dist(G.focus(),v);
-    if (d<55) buzina(G.snd,v.buzina,1-d/55);
+    if (d<55) buzina(G.snd,v.buzina||(v.t.bike?8:0),1-d/55);
   }
   v.toque=inteiro(h,65535);
 }

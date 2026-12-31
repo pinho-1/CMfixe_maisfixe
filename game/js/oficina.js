@@ -12,7 +12,7 @@ const chaves=['tune','jante','buzina','acabamento','cor2','spoiler','skirts','le
 const avancado={spoiler:'Spoiler',skirts:'Body kit',led:'LED inferior',rebaixar:'Altura da suspensão',offsetRoda:'Camber das rodas',livery:'Grafismo'};
 const euros=n=>n.toLocaleString('pt-PT')+' €';
 export function desempenho(v) {
-  const d=v.t.bike||v.t.trator?{motor:1,ponta:1}:dinamica(v);
+  const d=v.t.trator||v.t.pe?{motor:1,ponta:1}:dinamica(v);
   const a=v.t.acc*d.motor;
   return [Math.round(3.6/(1/(v.t.max*d.ponta)+.12/a)),Math.round(MOTOR[v.type].cv*d.motor),Math.round(100*v.hp/v.t.hp)];
 }
@@ -39,9 +39,9 @@ export function oficina(G,v,nome) {
   const o=orcamento(v,G.stars), car=new Vehicle(v.type,0,0,0,{H:()=>0,T0:()=>0},o.base.cor);
   car.chI=indice(v);
   const menus={reparar:'Reparação',tune:'Motor',cor:'Cor base',acabamento:'Acabamento',cor2:'Cor secundária',jante:'Jantes',buzina:'Buzina'};
-  if(v.t.trator||v.t.bike) delete menus.tune;
-  if(!v.t.m){delete menus.acabamento;delete menus.cor2;}
-  if(!v.t.m) delete menus.jante; else menus.avancado='Tuning avançado';
+  const moto=v.t.bike&&!v.t.pe, avancos=moto?{led:'LED inferior'}:avancado;
+  if(v.t.trator||v.t.pe) delete menus.tune;
+  if(!v.t.m&&!moto){delete menus.acabamento;delete menus.cor2;delete menus.jante;}else menus.avancado='Tuning avançado';
   const avaria=v.hp<v.t.hp||v.fu||v.vp||v.chapa||v.ja;
   const opcoes={
     reparar:[[false,'Manter estado'],[true,avaria?'Reparação completa':'Sem danos']],
@@ -50,10 +50,11 @@ export function oficina(G,v,nome) {
     acabamento:['De origem','Mate','Metálico','Perolado','Cromado','Gradiente'].map((n,i)=>[i,n]),
     cor2:[[o.base.cor2,'Cor secundária atual'],...tintas.map(([n,c])=>[c,n])],
     jante:['Origem','Estrela','GTI','F40','Multirraios','Malha 20','Rally dourada','Preta Racing','Six Spoke','Prata Luxury','Bronze','Navalha','Disco cromado','Moeda $','Neon','Hypermesh'].map((n,i)=>[i,n]),
-    buzina:BUZINAS.map((n,i)=>[i,n]),
+    buzina:BUZINAS.map((n,i)=>[i,i===0&&moto?'De origem (mota)':n]),
     led:['Desligado','Azul elétrico','Verde','Roxo','Vermelho','Âmbar','Branco gelo'].map((n,i)=>[i,n]),
     ...catalogo(v)
   };
+  if(moto)opcoes.jante=['Origem','Liga polida','Preta Racing','Bronze','Raios cromados','Malha desportiva','Três braços'].map((n,i)=>[i,n]);
   const d=G.oficina=document.createElement('dialog');
   v.cruise=0; G.keys.clear(); G.busy=true; document.exitPointerLock?.();
   d.id='oficinaAuto';
@@ -66,7 +67,7 @@ export function oficina(G,v,nome) {
   $('header small').textContent=nome; $('h2').textContent=v.t.name;
   $('p').textContent=perfil(v)+'  /  '+MOTOR[v.type].n;
   const lista=$('main'),nav=$('nav'),pagar=$('aside button:last-child');
-  let tempo=0,angulo=.86,zoom=1,aba=menus.tune?'tune':'cor',sub='spoiler',fim=false;
+  let tempo=0,angulo=.86,zoom=1,aba=menus.tune?'tune':'cor',sub=moto?'led':'spoiler',fim=false;
   d.pinta=dt=>{tempo+=dt;box.desenha(G,car,tempo,angulo,zoom);};
   $('article').onpointerdown=e=>{
     const a=angulo; e.currentTarget.setPointerCapture(e.pointerId);
@@ -106,7 +107,7 @@ export function oficina(G,v,nome) {
     lista.replaceChildren();
     if(aba==='avancado'){
       const nav2=document.createElement('div');nav2.className='tuningSub';
-      for(const [k,n] of Object.entries(avancado)){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',String(k===sub));b.onclick=()=>{sub=k;lista.scrollTop=0;angulo=k==='spoiler'?2.5:k==='offsetRoda'||k==='rebaixar'?1.45:1.9;mostra();};nav2.append(b);} lista.append(nav2);
+      for(const [k,n] of Object.entries(avancos)){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',String(k===sub));b.onclick=()=>{sub=k;lista.scrollTop=0;angulo=k==='spoiler'?2.5:k==='offsetRoda'||k==='rebaixar'?1.45:1.9;mostra();};nav2.append(b);} lista.append(nav2);
     }
     const campo=aba==='avancado'?sub:aba;
     if(aba==='cor'||aba==='cor2'){
@@ -124,7 +125,7 @@ export function oficina(G,v,nome) {
       b.onclick=()=>{
         o.atual[campo]=valor;
         if(aba==='cor2')o.atual.acabamento=5;
-        if(aba==='buzina') buzina(G.snd,valor);
+        if(aba==='buzina') buzina(G.snd,valor||(moto?8:0));
         mostra();
       };
       lista.append(b);

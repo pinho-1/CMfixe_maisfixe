@@ -18,7 +18,7 @@ export function dinamica(v) {
     motor: (1 + (v.tune || 0) * .12) * (1 - .55 * dano),
     ponta: (1 + (v.tune || 0) * .055) * (1 - .38 * dano),
     direcao: (solta ? 1.22 : rapido ? .92 : firme ? 1.13 : 1.08) * (1 - .23 * dano),
-    grip: (firme ? 1.60 : rapido ? 1.22 : solta ? .50 - .19 * fuga : 1.09) * (1 - .37 * dano),
+    grip: (firme ? 1.60 : rapido ? 1.22 : solta ? .98 - .25 * fuga : 1.09) * (1 - .37 * dano),
     tipo, travagem: (firme ? 1.09 : 1) * (1 - .28 * dano)
   };
 }
@@ -54,10 +54,11 @@ export function localCarro(v,x,z){
 export function arrastoLateral(v,s,dt,d){
   if(!d)return 7.5;
   const drift=d.tipo==='Drift',firme=d.tipo==='Aderência';
-  const pede=drift&&Math.abs(s)>5&&(v.hand||Math.abs(v.st)>.24&&v.thr>.45);
-  v.deriva=Math.max(0,(v.deriva||0)-dt*(pede?.15:.85));
-  if(pede)v.deriva=Math.min(1,v.deriva+dt*(v.hand?7:2.4));
-  if(drift)return (v.hand?.60:1.9-1.10*v.deriva)*(v.rough?.76:1)*Math.max(.7,d.grip/.5);
+  const k=limite((Math.abs(s)-5)/14,0,1), velo=k*k*(3-2*k);
+  const pede=drift&&velo>.05&&(v.hand||Math.abs(v.st)>.30&&v.thr>.52);
+  const alvo=pede?velo*(v.hand?1:.64):0;
+  v.deriva=(v.deriva||0)+(alvo-(v.deriva||0))*(1-Math.exp(-dt*(pede?4:2.5+5*(1-velo))));
+  if(drift)return (9.5*(1-velo)+(v.hand?2.1:5.0-2.6*v.deriva)*velo)*(v.rough?.76:1)*Math.max(.7,d.grip/.98);
   return (v.hand?(firme?4.7:2.4):v.rough?4:7.5)*d.grip;
 }
 // SAT nos quatro eixos locais. Resolvemos só o eixo de menor penetração.
@@ -92,9 +93,9 @@ export function direcaoCarro(v,speed,dt,d) {
     *(v.rough?.65:1)*(1-.22*Math.max(0,1-v.hp/v.t.hp));
   const pedido=speed/eixo*Math.tan(ang), lim=aderencia/Math.max(3,s*.85);
   const normal=lim*Math.tanh(pedido/lim);
-  const solta=v.hand&&s>5;
-  const deslize=solta?(drift?2.15:tipo==='Aderência'?1.05:1.28):drift?(1.10+.32*(v.deriva||0)+.16*Math.max(0,v.thr)):1;
-  const contra=drift&&s>5&&v.deriva>.12?limite((v.lat||0)/Math.max(5,s),-.7,.7)*.30:0;
+  const k=limite((s-5)/14,0,1), velo=k*k*(3-2*k), solta=v.hand&&s>5;
+  const deslize=solta?(drift?1+.60*velo:tipo==='Aderência'?1.05:1.28):drift?(1+.20*velo*(v.deriva||0)+.08*velo*Math.max(0,v.thr)):1;
+  const contra=drift&&s>5&&v.deriva>.12?limite((v.lat||0)/Math.max(5,s),-.7,.7)*.16*velo:0;
   const alvo=normal*deslize+contra;
   const yaw=(v.yaw||0)+(alvo-(v.yaw||0))*(1-Math.exp(-(solta?12:23)*dt));
   v.angulo=s<1?ang:limite(Math.atan(eixo*yaw/speed),-.64,.64);
@@ -111,10 +112,12 @@ export function curvaMota(v,speed,dt) {
   const ang=comando*(leve?.6:peso?.48:.54)/(1+.018*s);
   const maxLat=(pista?34:peso?27:leve?30:32)*(v.rough?.69:1);
   const lim=Math.min(2.35,maxLat/Math.max(2,s));
-  const alvo=lim*Math.tanh(speed*Math.tan(ang)/(2*v.t.half*lim))*(v.hand?1.13:1);
-  const yaw=(v.yaw||0)+(alvo-(v.yaw||0))*(1-Math.exp(-(peso?17:leve?24:21)*dt));
+  const levantar=v.cavalinho&&speed>3&&v.thr>.15&&!v.hand&&!v.air&&v.hp>0;
+  v.wheelie=(v.wheelie||0)+((levantar?1:0)-(v.wheelie||0))*(1-Math.exp(-dt*(levantar?3.5:5)));
+  const alvo=lim*Math.tanh(speed*Math.tan(ang)/(2*v.t.half*lim))*(v.hand?1.13:1)*(1-.80*v.wheelie);
+  const yaw=(v.yaw||0)+(alvo-(v.yaw||0))*(1-Math.exp(-(peso?5:leve?7:6)*dt));
   // A inclinação segue a aceleração lateral, mesmo ao travar ou inverter a curva.
-  v.inclinacao=limite(Math.atan(yaw*speed/21),-.78,.78);
+  v.inclinacao=(v.inclinacao||0)+(limite(Math.atan(yaw*speed/21),-.70,.70)*(1-.7*v.wheelie)-(v.inclinacao||0))*(1-Math.exp(-4.2*dt));
   return yaw;
 }
 // m/s; uma saída a passo ou a trote não se deve transformar numa queda.

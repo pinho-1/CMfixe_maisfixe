@@ -1,5 +1,7 @@
 import { THREE as T } from './util.js';
-import { Garage } from './vehicles.js';
+import { Garage, Vehicle } from './vehicles.js';
+
+import { equipa } from './habitaculo.js';
 
 export class Box {
   constructor() {
@@ -93,6 +95,20 @@ export class Box {
     ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
     this.sombra=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(tela),transparent:true,depthWrite:false}));
     this.sombra.rotation.x=-Math.PI/2; s.add(this.sombra);
+  }
+  miniatura(G,q,vReal){
+    const W=256,H=144,r=G.ren,c=this.miniCam||=new T.PerspectiveCamera(36,W/H,.07,60);
+    const v=new Vehicle(q.t,0,0,0,{H:()=>0,T0:()=>0},vReal?vReal.col.getHex():q.c);
+    equipa(v,q.kit);if(vReal)for(const k of ['jante','cor2','acabamento','livery','spoiler','skirts','led','rebaixar','offsetRoda'])v[k]=vReal[k];
+    v.driver=true;const d=Math.max(3.2,(v.t.m?.L||v.t.half*2+1)*1.25);
+    c.position.set(d*.78,d*.38,d*.68);c.lookAt(0,v.t.bike?.65:.65,0);this.garage.olho=c.position;
+    this.garage.draw([v]);this.sombra.position.set(0,.025,0);this.sombra.scale.set(v.t.w*1.95,v.t.half*5.2,1);this.portao.position.y=6;
+    const target=this.miniTarget||=new T.WebGLRenderTarget(W,H,{depthBuffer:true}), old=r.getRenderTarget(), pixels=new Uint8Array(W*H*4);
+    try{r.setRenderTarget(target);r.clear();r.render(this.scene,c);r.readRenderTargetPixels(target,0,0,W,H,pixels);}
+    finally{r.setRenderTarget(old);}
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d'),im=ctx.createImageData(W,H);
+    for(let y=0;y<H;y++)im.data.set(pixels.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);
+    ctx.putImageData(im,0,0);return cv.toDataURL('image/png');
   }
   desenha(G,v,t,angulo,zoom,saida=false) {
     const c=this.camera, u=Math.min(1,t/1.8), e=saida?1-u*u:1-(1-u)**2;

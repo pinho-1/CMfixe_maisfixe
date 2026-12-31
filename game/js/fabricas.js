@@ -1,3 +1,4 @@
+import { vaoOficina,oficinaFuros,montaPorta } from './oficinaPorta.js';
 import { w, H, BT, DT, FT, P3, sg, pole, beam, chao } from './places.js';
 import { COR as C } from './houses.js';
 import { rgb, lerp, hash, TAU } from './util.js';
@@ -14,7 +15,7 @@ const FORA = { skip: 1, open: 1, nof: [0, 1, 2, 3, 4, 5, 6, 7, 8] }, NAVE = (alt
 const AMAR = rgb(0xe2b128), BORR = rgb(0x1b1d20), BORRC = rgb(0x2d3136), ACOE = rgb(0x4a545d), VERDE = rgb(0x2e8555), LUZ = (c, l) => [c[0], c[1], c[2], 1 - l];
 export const FABRICAS = {
   3546: FORA, 3384: FORA, 2166: FORA, 2167: FORA, 2172: FORA, 3542: NAVE(10.4), 3537: NAVE(9.6), 3533: NAVE(9.8), 3540: NAVE(6), 3541: NAVE(6), 3536: NAVE(3.4, BRANCO, LISO, { roof: 'flat' }), 3543: NAVE(3.6, BRANCO, LISO, { roof: 'flat' }), 3544: NAVE(3.6, BRANCO, LISO, { roof: 'flat' }), 3545: NAVE(5, BRANCO, LISO, { roof: 'flat' }), 3538: NAVE(3.4, BRANCO, LISO, { roof: 'flat' }), 3539: NAVE(3.4, BRANCO, LISO, { roof: 'flat' }),
-  2171: NAVE(7.6, rgb(0x9b9ea0), LISO), 3548: NAVE(7.4, CREME, 1), 3549: NAVE(7, BRANCO, CHAPA), 3534: NAVE(5.4, rgb(0xe6e6e2), LISO)
+  2171: NAVE(7.6, rgb(0x9b9ea0), LISO,{furos:(f,i)=>oficinaFuros(f,i,2171)}), 3548: NAVE(7.4, CREME, 1), 3549: NAVE(7, BRANCO, CHAPA), 3534: NAVE(5.4, rgb(0xe6e6e2), LISO)
 };
 
 // antes de construir: a Rua A 3 continua até à estrada de terra, as árvores e o passeio do lado da Promayor dão lugar aos lugares em espinha
@@ -351,19 +352,17 @@ function vizinhos() {
   }
   const face = (id, fn) => { const b = w.B[id]; if (!b) return; const f = b.F.reduce((s, q) => { const k = q.nx * .6889 + q.nz * .7249; return k > .9 && q.L > (s?.L || 0) ? q : s; }, null); if (f) fn(f, Math.max(f.gy(.5), f.gy(f.L - .5)), b.eave); };
   face(2171,(f,y,t)=>{
-    const L=f.L,a=L*.46,b=L*.77,u=(a+b)/2,br=rgb(0xe5e4de),white=rgb(0xf0f1ee),grey=rgb(0x92989c),dark=rgb(0x191c1e),green=rgb(0x2d9c66);
-    f.wall(0,L,y-.25,y-.25,y+4.7,y+4.7,.025,br,LISO,{gy:y});
+    const L=f.L,g=vaoOficina(f,2171),{a,b,u}=g,br=rgb(0xe5e4de),white=rgb(0xf0f1ee),grey=rgb(0x92989c),dark=rgb(0x191c1e),green=rgb(0x2d9c66);
+    f.wall(0,a,y-.25,y-.25,y+4.7,y+4.7,.025,br,LISO,{gy:y});f.wall(b,L,y-.25,y-.25,y+4.7,y+4.7,.025,br,LISO,{gy:y});f.wall(a,b,g.y+g.h,g.y+g.h,y+4.7,y+4.7,.025,br,LISO,{gy:y});
     f.wall(0,L,y+4.7,y+4.7,t,t,.045,white,CHAPA,{gy:y+4.7});
     f.box(BT,0,L,y+4.62,y+4.78,.045,.11,grey);
-    f.plain(DT,a-.15,b+.15,y,y+4.15,.095,grey);
-    f.plain(DT,a,b,y,y+3.95,.11,dark);
-    for(let i=0;i<8;i++)f.plain(DT,a+.04,b-.04,y+2.3+i*.205,y+2.5+i*.205,.13,i%2?white:br);
+    for(const [p,q] of [[a-.15,a],[b,b+.15]])f.plain(DT,p,q,y,g.y+g.h+.14,.095,grey);
     janela(f,L*.2,y+2.05,1.8,1.35,grey,{grade:grey,vidro:VIDRO});
     f.box(DT,L*.38,L*.90,y+5.0,y+5.85,.04,.14,white);
     f.plain(DT,L*.38,L*.65,y+5.05,y+5.8,.16,green);
     letras(DT,f,'AUTO SERVICE',L*.39,L*.64,y+5.30,.32,.18,white,.12);
     letras(DT,f,'JOÃO CABAÇO',L*.66,L*.89,y+5.30,.31,.18,rgb(0x333735),.12);
-    const i=w.T.shops.findIndex(s=>s[0]==='João Cabaço');if(i>=0)w.shopAt.push({i,text:'João Cabaço',type:'o',f,u,a,b,x:f.x(u,1.1),z:f.z(u,1.1),h:Math.atan2(-f.nx,-f.nz),y});
+    const i=w.T.shops.findIndex(s=>s[0]==='João Cabaço');if(i>=0)w.shopAt.push({i,text:'João Cabaço',type:'o',f,u,a,b,x:f.x(u,1.1),z:f.z(u,1.1),h:Math.atan2(-f.nx,-f.nz),y:g.y,garagem:montaPorta(w,{...g,f},0xc5c8c8)});
   });
   face(3548, (f, y, t) => { portao(f, 4, 8.4, y, 4.2, rgb(0xb0453f)); f.wall(0, f.L, t - 1.3, t - 1.3, t + .3, t + .3, .06, rgb(0xb0453f), CHAPA, { gy: t - 1.3 }); for (const u of [13, 18, 23]) janela(f, u, y + 1.6, 1.8, 1.1, rgb(0xe9ebe8)); }); face(3549, (f, y, t) => { portao(f, 7, 11.4, y, 4.2, rgb(0x3f5f94)); f.box(BT, 0, f.L, t - .4, t + .2, 0, .08, rgb(0x3f5f94), 'ftb'); });
 }

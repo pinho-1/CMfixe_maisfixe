@@ -26,7 +26,7 @@ export function catalogo(v){
  spoiler:permiteAsa(v)?list(p.wing||(desportivo?['Lip Sport','Aero GT']:['Lip discreto']),substituiAsa(v)?'Asa original':'Origem'):[[0,'Origem · integrado']],
  skirts:list(p.kit||(alto?['Proteção lateral']:desportivo?['Sport lip','Aero Track']:['Street lip'])),
  offsetRoda:list(alto?['−3° / ligeiro']:desportivo?['−3° Street','−7° Stance','−12° Show']:['−3° Street','−7° Stance']),
- rebaixar:list(alto?['−35 mm']:desportivo?['−35 mm','−65 mm','−95 mm']:['−35 mm','−65 mm']),
+ rebaixar:list(alto?['Street']:desportivo?['Street · até −35 mm','Sport · até −65 mm','Show · até −95 mm']:['Street · até −35 mm','Sport · até −65 mm']),
  livery:[[0,'Sem grafismo'],...(p.art||[[1,v.t.name+' · ' +(alto?'Adventure':desportivo?'Circuit':'Street Stripe')]])]
  };
 }

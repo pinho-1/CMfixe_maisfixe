@@ -6,33 +6,38 @@ export class Box {
     const s=this.scene=new T.Scene();
     this.camera=new T.PerspectiveCamera(36,1,.07,60);
     this.garage=new Garage(s);
-    s.background=new T.Color(0x151d27);
+    s.background=new T.Color(0x262b2c);
     const luz=(x,y,z,cor,int)=>{
       const l=new T.DirectionalLight(cor,int); l.position.set(x,y,z); s.add(l);
     };
-    luz(5,8,2,0xfff3df,2.1); luz(-4,4,-5,0xb6d5ff,2.8);
-    s.add(new T.HemisphereLight(0xe4eeff,0xa39482,1.3));
+    luz(5,8,2,0xfff2d8,1.65); luz(-4,4,-5,0xc0d4e5,1.3);
+    s.add(new T.HemisphereLight(0xf4eee2,0x7f7b74,1.6));
     const bloco=(x,y,z,w,h,d,color,aceso=false)=>{
       const mat=aceso?new T.MeshBasicMaterial({color}):new T.MeshPhongMaterial({color,shininess:30});
       const obj=new T.Mesh(new T.BoxGeometry(w,h,d),mat);
       obj.position.set(x,y,z); s.add(obj); return obj;
     };
     const metal=0x202830,aco=0x46525c,laranja=0xffac41;
-    bloco(0,-.12,0,24,.24,27,0x535b62);
+    const piso=bloco(0,-.12,0,24,.24,27,0x74746b);
+    const texture=document.createElement('canvas');texture.width=texture.height=512;const tc=texture.getContext('2d');tc.fillStyle='#777972';tc.fillRect(0,0,512,512);let r=331;const rand=()=>((r=(r*1664525+1013904223)>>>0)/4294967296);
+    for(let i=0;i<22000;i++){const a=40+Math.floor(rand()*100);tc.fillStyle='rgba('+a+','+a+','+a+',.13)';tc.fillRect(rand()*512,rand()*512,1+rand()*2,1+rand()*2);}
+    for(let i=0;i<28;i++){const x=rand()*512,y=rand()*512;const g=tc.createRadialGradient(x,y,0,x,y,15+rand()*45);g.addColorStop(0,'rgba(39,35,27,.27)');g.addColorStop(1,'rgba(39,35,27,0)');tc.fillStyle=g;tc.fillRect(0,0,512,512);}
+    const map=new T.CanvasTexture(texture);map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(3,3);piso.material.map=map;
     bloco(0,6,0,24,.2,27,metal);
     for(let i=-6;i<=6;i++){
       bloco(i*1.7,.002,0,.013,.004,26,metal);
       bloco(0,.002,i*1.7,23,.004,.013,metal);
     }
     for(const l of [-1,1]){
-      bloco(10*l,3,0,.3,6,26,aco);
-      bloco(0,3,l*11,20,6,.25,metal);
-      bloco(0,2.3,l*10.8,20,.14,.08,laranja);
+      bloco(10*l,3,0,.3,6,26,0xc7c4b8);
+      bloco(9.80*l,.73,0,.12,1.44,26,0x555d5d);
+      if(l>0)bloco(0,3,11,20,6,.25,0xc5c3b9);else{for(const p of [-1,1])bloco(p*6.6,3,-11,6.8,6,.25,0xc5c3b9);bloco(0,5.25,-11,6.4,1.5,.25,0xc5c3b9);}
+      if(l>0)bloco(0,1.5,10.8,20,.12,.08,0x3c6170);else for(const p of [-1,1])bloco(p*6.6,1.5,-10.8,6.8,.12,.08,0x3c6170);
       bloco(1.7*l,.008,0,.075,.01,7.6,laranja);
       bloco(1.1*l,.008,3.8,1.26,.01,.075,laranja);
       for(let j=-2;j<=2;j++){
         bloco(l*9.7,3,j*4,.42,6,.38,metal);
-        bloco(l*9.44,2.8,j*4,.055,3.7,.13,0xe1f6ff,true);
+        bloco(l*9.44,3.8,j*4,.055,.9,.13,0xf5f2d9,true);
         bloco(l*2.7,5.75,j*4,.28,.08,3.2,0xe8f7ff,true);
       }
       for(let j=-1;j<=1;j++){
@@ -46,7 +51,38 @@ export class Box {
       bloco(l*3.2,2,-9,.45,4,.5,aco);
       bloco(l*3.2,2,-8.7,.13,3.7,.1,laranja,true);
     }
-    this.portao=bloco(0,2,-9,6,4,.18,0x566270);
+    // Equipamento de uma oficina portuguesa: elevadores, bancadas, ferramentas, óleo e peças.
+    const cilindro=(x,y,z,ra,rb,h,cor,axis='y')=>{const o=new T.Mesh(new T.CylinderGeometry(ra,rb,h,12),new T.MeshPhongMaterial({color:cor,shininess:30}));o.position.set(x,y,z);if(axis==='x')o.rotation.z=Math.PI/2;if(axis==='z')o.rotation.x=Math.PI/2;s.add(o);return o;};
+    const letreiro=(txt,x,y,z,w,h,ang=0,cor='#e8e4d7')=>{
+      const c=document.createElement('canvas');c.width=512;c.height=128;const p=c.getContext('2d');p.fillStyle='#333a3b';p.fillRect(0,0,512,128);p.strokeStyle='#9ca7a5';p.strokeRect(4,4,504,120);p.fillStyle=cor;p.font='bold 54px Arial';p.textAlign='center';p.textBaseline='middle';p.fillText(txt,256,64,480);
+      const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));o.position.set(x,y,z);o.rotation.y=ang;s.add(o);
+    };
+    for(const l of [-1,1]){
+      const x=l*5.25;
+      bloco(x,1.88,1.8,.30,3.76,.46,0x264f68);bloco(x,.10,1.8,.69,.20,.82,0x27323b);
+      bloco(x,2.02,1.82,.38,.28,.59,0x45535b);
+      bloco(x-l*.75,.105,1.15,1.55,.13,.22,0xbb9138);bloco(x-l*.66,.105,2.48,1.40,.13,.22,0xbb9138);
+      bloco(l*8.15,1.05,5.3,1.05,.11,3.5,0x50443a);
+      for(const z of [3.8,6.8])bloco(l*8.15,.49,z,.12,.98,.12,0x363a3c);
+      bloco(l*8.58,1.85,5.3,.09,1.25,3.4,0x68665d);
+      for(let j=0;j<12;j++){const z=3.88+j*.25;bloco(l*8.51,1.67+(j%3)*.17,z,.035,.23,.055,0x25292b);if(j%3===0)bloco(l*8.49,1.84,z,.06,.085,.12,0xb9b9b3);}
+      for(let j=0;j<4;j++){const z=4+j*.44;cilindro(l*8.0,1.25,z,.095,.095,.32,[0x957e38,0x9e3432,0x354e6b,0x8c8a83][j]);}
+      for(let level=0;level<3;level++){
+        bloco(l*8.4,.15+level*.80,-5.7,1.10,.09,2.6,0x485153);
+        for(let j=0;j<3;j++){const tire=new T.Mesh(new T.TorusGeometry(.31,.1,10,24),new T.MeshPhongMaterial({color:0x202323}));tire.rotation.y=Math.PI/2;tire.position.set(l*8.4,.53+level*.80,-6.5+j*.78);s.add(tire);}
+      }
+      for(const z of [-7,-4.4])bloco(l*8.9,1.2,z,.09,2.4,.09,0x3c4b50);
+      cilindro(l*7.9,.38,-2.8,.34,.34,1.2,0x9a3e34,'z');cilindro(l*7.9,.86,-2.8,.17,.17,.26,0x3b4143);
+      for(const z of [-3.23,-2.37])cilindro(l*7.9,.14,z,.15,.15,.09,0x292a2a,'x');
+      bloco(l*9.57,2.75,0,.11,.11,21,0x8d4932);for(let z=-9;z<10;z+=2)bloco(l*9.53,2.75,z,.14,.21,.08,0x363b3d);
+      letreiro(l>0?'PNEUS E JANTES':'MECÂNICA GERAL',l*9.60,3.15,-3,3.6,.6,l>0?-Math.PI/2:Math.PI/2);
+    }
+    bloco(0,.95,9.5,3.0,.13,1.0,0x6a5842);for(const x of [-1.25,1.25])bloco(x,.46,9.5,.12,.92,.72,0x353b3b);
+    bloco(.8,1.32,9.5,.48,.5,.18,0x202528);bloco(.8,1.36,9.39,.40,.32,.022,0x607a72,true);
+    letreiro('SERVIÇO AUTOMÓVEL',0,3.25,10.72,5.4,.8,Math.PI);
+    for(let z=-8;z<=8;z+=4){bloco(0,5.55,z,17,.16,.28,0x4b5255);bloco(0,5.43,z,1.15,.08,.23,0xfff7df,true);}
+    for(let i=0;i<12;i++)bloco((i-5.5)*.24,.006,-4.9,.14,.012,.22,0xc8a446,false);
+    this.portao=bloco(0,2,-9,6,4,.18,0x737b7d);
     for(let i=0;i<16;i++) {
       const barra=bloco(0,i*.25-2,.11,6,.03,.03,metal);
       this.portao.add(barra);
@@ -61,7 +97,7 @@ export class Box {
   desenha(G,v,t,angulo,zoom,saida=false) {
     const c=this.camera, u=Math.min(1,t/1.8), e=saida?1-u*u:1-(1-u)**2;
     v.z=-10*(1-e); v.spin=v.z;
-    this.portao.position.y=2+Math.min(1,t*3)*4;
+    const abre=saida?1:Math.min(1,t*3);this.portao.position.y=2+abre*4;
     this.sombra.scale.set(v.t.w*1.95,v.t.half*5.2,1);
     this.sombra.position.set(0,.025,v.z);
     const w=innerWidth,h=innerHeight,movel=w<=740;

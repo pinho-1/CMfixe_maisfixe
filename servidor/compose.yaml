@@ -1,0 +1,20 @@
+services:
+  cmfixe:
+    build: .
+    image: cmfixe-servidor
+    container_name: cmfixe
+    restart: unless-stopped
+    ports:
+      - "8787:8080"               # em casa: http://192.168.1.96:8787/  (de fora: pelo Tailscale Funnel)
+    volumes:
+      - ./dados:/dados            # cópia do jogo, atualizada sozinha a partir do GitHub
+      - ./substitui:/app/substitui:ro   # ficheiros que substituem os do repositório (a ligação nova, até entrar no main)
+    environment:
+      - TZ=Europe/Lisbon
+      - ATUALIZA_MIN=5            # de quantos em quantos minutos vai buscar a versão nova (além do aviso do GitHub)
+      - WEBHOOK_SEGREDO=${WEBHOOK_SEGREDO:-}   # vem do ficheiro .env; vazio = sem aviso do GitHub
+      - CODIGO_DO_REPO=1          # 1: o próprio servidor vem da pasta servidor/ do main e reinicia-se quando ela muda; 0: usa só o desta imagem
+    deploy:
+      resources:
+        limits:
+          memory: 384M
